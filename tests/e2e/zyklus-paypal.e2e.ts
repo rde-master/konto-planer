@@ -128,3 +128,73 @@ test('a PayPal purchase becomes an item of its merchant, without PayPal’s IBAN
 	await expect(form.getByLabel('IBAN (optional)')).toHaveValue('');
 	await expect(form.getByLabel('Mandatsreferenz (optional)')).toHaveValue('');
 });
+
+async function book(page: Page, payee: string, amount: string) {
+	await page.goto('/buchungen');
+	await page.getByRole('button', { name: 'Buchung erfassen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Neue Buchung' });
+	await sheet.getByLabel('Betrag in €').fill(amount);
+	await sheet.getByLabel('Konto').selectOption({ label: ACCOUNT });
+	await sheet.getByLabel('Empfänger/Zahler (optional)').fill(payee);
+	await sheet.getByRole('button', { name: 'Buchen' }).click();
+	await expect(sheet).toBeHidden();
+}
+
+test('further bookings are found and assigned from the recurring item', async ({ page }) => {
+	await login(page);
+	// Two more payments without an item: one names the merchant, the other does not.
+	await book(page, 'TONSTROM AB', '11,49');
+	await book(page, 'Zeitschrift Bezahl', '7');
+
+	await page.goto('/dauerposten');
+	await page
+		.getByRole('region', { name: ACCOUNT })
+		.getByRole('link', { name: new RegExp(MUSIC) })
+		.click();
+	await expect(page.getByRole('heading', { level: 1, name: MUSIC })).toBeVisible();
+	await openTab(page, 'Buchungen');
+	await expect(page.getByRole('region', { name: 'Buchungen', exact: true })).toContainText(
+		'1 Buchung'
+	);
+	await page.getByRole('link', { name: 'Buchungen suchen und zuordnen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Buchungen zuordnen' })).toBeVisible();
+
+	// What looks like a payment of the item comes first; the rest is listed below.
+	const fits = page.getByRole('region', { name: 'Passt zum Dauerposten' });
+	const others = page.getByRole('region', { name: 'Weitere Buchungen' });
+	await expect(fits.getByRole('listitem')).toHaveCount(1);
+	await expect(fits.getByRole('listitem')).toContainText('TONSTROM AB');
+	await expect(fits.getByRole('listitem')).toContainText('Name passt');
+	// The single PayPal purchase shows its merchant.
+	await expect(others).toContainText(`${SHOP} · PayPal`);
+	await expect(others).toContainText('Zeitschrift Bezahl');
+
+	// The search narrows the list down.
+	await page.getByRole('searchbox', { name: 'Buchungen suchen' }).fill('Zeitschrift');
+	await page.getByRole('searchbox', { name: 'Buchungen suchen' }).press('Enter');
+	await expect(others.getByRole('listitem')).toHaveCount(1);
+	await expect(fits).toHaveCount(0);
+	await page.getByRole('searchbox', { name: 'Buchungen suchen' }).fill('');
+	await page.getByRole('searchbox', { name: 'Buchungen suchen' }).press('Enter');
+	await expect(fits.getByRole('listitem')).toHaveCount(1);
+
+	// Nothing ticked, nothing to assign.
+	const bar = page.getByRole('group', { name: 'Auswahl' });
+	await expect(bar).toContainText('Nichts ausgewählt');
+	await expect(bar.getByRole('button', { name: 'Zuordnen' })).toBeDisabled();
+	await fits.getByRole('button', { name: 'Alle auswählen' }).click();
+	await expect(bar).toContainText('Eine Buchung ausgewählt');
+	await bar.getByRole('button', { name: 'Zuordnen' }).click();
+	await expect(page.getByRole('status')).toContainText(`Eine Buchung „${MUSIC}“ zugeordnet.`);
+	// It is gone from the list; the others stay.
+	await expect(fits).toHaveCount(0);
+	await expect(others).toContainText('Zeitschrift Bezahl');
+
+	// Back at the item: the booking is listed there now.
+	await page.getByRole('link', { name: 'Zum Dauerposten' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: MUSIC })).toBeVisible();
+	await openTab(page, 'Buchungen');
+	const booked = page.getByRole('region', { name: 'Buchungen', exact: true });
+	await expect(booked).toContainText('2 Buchungen');
+	await expect(booked.getByRole('link', { name: /11,49/ })).toHaveCount(1);
+});

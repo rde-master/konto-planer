@@ -69,6 +69,14 @@ Steht die Zahlung schon auf dem Konto, bevor es den Dauerposten gibt, bucht die 
 
 Auch nach dem Import geht das: An einer Buchung ohne Dauerposten steht unter „Verwaltung“ **Dauerposten zuordnen**. Die Buchung gehört dann zum gewählten Dauerposten, die nächstgelegene offene Fälligkeit gilt als bezahlt und ihre vorläufige Buchung verschwindet – so steht die Zahlung nicht doppelt da. Mit **Zuordnung lösen** machst du das rückgängig; die Fälligkeit ist dann wieder offen. Gibt es den Dauerposten noch nicht, nimm stattdessen **Dauerposten daraus machen**.
 
+### Vom Dauerposten aus zuordnen
+
+Fehlen einem Dauerposten Zahlungen, musst du nicht jede Buchung einzeln öffnen: Am Dauerposten im Reiter **Buchungen** führt **Buchungen suchen und zuordnen** zu allen Buchungen des Kontos, die noch zu keinem Dauerposten gehören.
+
+- Unter **Passt zum Dauerposten** stehen die Buchungen, bei denen der Name passt (bei PayPal der Händler) oder der Betrag einer ist, den der Dauerposten hatte. „Alle auswählen“ hakt sie an.
+- Darunter folgen die übrigen Buchungen; die Suche findet nach Empfänger oder Verwendungszweck, auch ältere.
+- Anhaken und **Zuordnen**: Jede Buchung gilt als Zahlung der nächstgelegenen Fälligkeit, und die App merkt sich den Namen für den nächsten Import.
+
 ## Abweichungen und Abgleich
 
 Weicht ein Betrag vom Dauerposten ab, kannst du den neuen Betrag übernehmen. Regelmäßige Zahlungen ohne Dauerposten schlägt der Import als neue Dauerposten vor. Nach dem Übernehmen vergleicht die App den Kontostand mit dem Saldo laut Bank.

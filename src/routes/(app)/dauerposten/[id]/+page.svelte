@@ -492,6 +492,11 @@
 	{/if}
 
 	{#if tab === 'buchungen'}
+		{#if item.canEdit && !item.archivedAt}
+			<ul class="mb-8 overflow-hidden rounded-[var(--radius-row)] bg-card">
+				<ListRow label="Buchungen suchen und zuordnen" href={`dauerposten/${item.id}/zuordnen`} />
+			</ul>
+		{/if}
 		<section class="kp-flow mb-8" aria-label="Buchungen">
 			<h2 class="mb-1.5 flex px-4 text-[13px] text-label-2 uppercase">
 				<span class="flex-1">

@@ -320,6 +320,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.85.0 | Reiter auf den langen Seiten: Konto, Buchung, Benachrichtigungen (Meldungen aufklappbar), Meine Benachrichtigungen (aus den manuellen Tests) |
 | 0.86.0 | Übersicht: je Girokonto oben der Stand von heute, darunter der Betrag bis zum Stichtag (aus den manuellen Tests) |
 | 0.87.0 | Über PayPal bezahlte Dauerposten: Händler aus dem Verwendungszweck für Zuordnung, gemerkte Namen, Kategorien und Vorschläge (aus den manuellen Tests) |
+| 0.88.0 | Vom Dauerposten aus weitere Buchungen suchen und zuordnen, mehrere auf einmal (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.

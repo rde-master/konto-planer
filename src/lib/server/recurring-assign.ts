@@ -1,10 +1,11 @@
 // A booking the import did not recognise is assigned to its recurring item by hand – and
 // released again. The assignment fulfils the nearest open due date like an imported row.
-import { and, eq, isNull, or, sql } from 'drizzle-orm';
+import { and, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { bookings, dueItems, recurringAliases, recurringItems } from './db/schema.js';
 import { audit, type Actor } from './audit.js';
-import type { Viewer } from './account-rules.js';
+import { canEditAccount, type Viewer } from './account-rules.js';
+import { getAccountFor } from './accounts.js';
 import { getBookingFor, type BookingSummary } from './bookings.js';
 import { getRecurringFor } from './recurring.js';
 import { fulfilDue, learnAlias, loadContext } from './imports.js';
@@ -14,6 +15,7 @@ import { syncInterest } from './interest.js';
 import { syncSettlements } from './credit-cards.js';
 import { analyzeRows, sideOf } from '../import-match.js';
 import { canBecomeRecurring } from '../recurring-from-booking.js';
+import { candidateFit, type CandidateFit } from '../assign-candidates.js';
 
 export class AssignError extends Error {}
 
@@ -220,4 +222,131 @@ export async function removeAlias(
 			before: { importName: gone.name }
 		});
 	});
+}
+
+export type AssignCandidate = {
+	id: string;
+	bookingDate: string;
+	/** Signed cents. */
+	amount: number;
+	counterparty: string | null;
+	purpose: string | null;
+	accountName: string;
+	/** Why it is suggested (null: listed among the others). */
+	fit: CandidateFit;
+};
+
+/** Most bookings looked at for one item; the search narrows down beyond that. */
+export const CANDIDATE_LIMIT = 300;
+
+/**
+ * "Buchungen suchen und zuordnen": real bookings without an item on the item's account(s), in
+ * its direction, that the viewer may edit – those that look like its payments first.
+ */
+export async function assignCandidates(
+	viewer: Viewer,
+	item: {
+		id: string;
+		name: string;
+		kind: 'expense' | 'income' | 'transfer';
+		accountId: string;
+		targetAccountId: string | null;
+		counterparty: string | null;
+		amounts: { amount: number }[];
+	},
+	text: string
+): Promise<{ suggested: AssignCandidate[]; others: AssignCandidate[]; more: boolean }> {
+	// The sides of the item the viewer may book on, with the direction of the money there.
+	const sides: { id: string; name: string; sign: number }[] = [];
+	for (const id of [item.accountId, item.targetAccountId]) {
+		if (!id) continue;
+		const account = await getAccountFor(viewer, id);
+		const sign = sideOf(item, id);
+		if (account && sign !== 0 && canEditAccount(account.level, account.archivedAt !== null))
+			sides.push({ id, name: account.name, sign });
+	}
+	if (!sides.length) return { suggested: [], others: [], more: false };
+	const like = `%${text.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+	const rows = await db
+		.select({
+			id: bookings.id,
+			accountId: bookings.accountId,
+			bookingDate: bookings.bookingDate,
+			amount: bookings.amount,
+			counterparty: bookings.counterparty,
+			purpose: bookings.purpose
+		})
+		.from(bookings)
+		.where(
+			and(
+				inArray(bookings.source, ['manual', 'import']),
+				isNull(bookings.recurringId),
+				isNull(bookings.counterBookingId),
+				ne(bookings.amount, 0),
+				or(
+					...sides.map((s) =>
+						and(
+							eq(bookings.accountId, s.id),
+							s.sign < 0 ? sql`${bookings.amount} < 0` : sql`${bookings.amount} > 0`
+						)
+					)
+				),
+				text.trim()
+					? or(
+							ilike(bookings.counterparty, like),
+							ilike(bookings.purpose, like),
+							ilike(bookings.bookingText, like)
+						)
+					: undefined
+			)
+		)
+		.orderBy(desc(bookings.bookingDate), desc(bookings.createdAt))
+		.limit(CANDIDATE_LIMIT + 1);
+	const aliases = (await listAliases(item.id)).map((a) => a.name);
+	const named = { name: item.name, counterparty: item.counterparty, aliases };
+	const amounts = [...new Set(item.amounts.map((a) => a.amount))];
+	const accountName = new Map(sides.map((s) => [s.id, s.name]));
+	const all = rows.slice(0, CANDIDATE_LIMIT).map(({ accountId, ...r }) => ({
+		...r,
+		accountName: accountName.get(accountId) ?? '',
+		// Transfers carry no payee: only the amount can speak for them.
+		fit: candidateFit(
+			item.kind === 'transfer' ? { ...named, counterparty: null } : named,
+			amounts,
+			r
+		)
+	}));
+	return {
+		suggested: all.filter((c) => c.fit !== null),
+		others: all.filter((c) => c.fit === null),
+		more: rows.length > CANDIDATE_LIMIT
+	};
+}
+
+/**
+ * Assigns several bookings to the item, oldest first so that each takes the due date nearest
+ * to it. Bookings that no longer fit (changed in the meantime) are left out and counted.
+ */
+export async function assignMany(
+	actor: NonNullable<Actor> & Viewer,
+	recurringId: string,
+	bookingIds: string[]
+): Promise<{ assigned: number; skipped: number; name: string | null }> {
+	const ids = [...new Set(bookingIds)].filter((id) => /^[0-9a-f-]{36}$/i.test(id)).slice(0, 200);
+	if (!ids.length) throw new AssignError('Bitte mindestens eine Buchung auswählen.');
+	const dates = await db
+		.select({ id: bookings.id, date: bookings.bookingDate })
+		.from(bookings)
+		.where(inArray(bookings.id, ids));
+	const ordered = dates.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+	let assigned = 0;
+	let name: string | null = null;
+	for (const { id } of ordered)
+		try {
+			name = (await assignBooking(actor, id, recurringId)).name;
+			assigned++;
+		} catch (e) {
+			if (!(e instanceof AssignError)) throw e;
+		}
+	return { assigned, skipped: ids.length - assigned, name };
 }
