@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.88.0] – Buchungen vom Dauerposten aus zuordnen
+
+### Neu
+
+- Am Dauerposten gibt es im Reiter „Buchungen“ jetzt „Buchungen suchen und zuordnen“. Die Seite listet alle Buchungen des Kontos, die noch zu keinem Dauerposten gehören – oben unter „Passt zum Dauerposten“ die, bei denen der Name passt (bei PayPal der Händler) oder der Betrag einer ist, den der Dauerposten hatte
+- Mehrere Buchungen auf einmal: anhaken, „Zuordnen“ – jede gilt als Zahlung der nächstgelegenen Fälligkeit, eine vorläufige Buchung dazu verschwindet, und die App merkt sich den Namen für den nächsten Import. „Alle auswählen“ hakt alle passenden an
+- Die Suche findet Buchungen nach Empfänger oder Verwendungszweck, auch ältere
+
 ## [0.87.0] – Dauerposten, die über PayPal bezahlt werden
 
 ### Neu
