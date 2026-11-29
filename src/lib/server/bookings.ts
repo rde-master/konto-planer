@@ -501,7 +501,12 @@ export async function setBookingCategory(
 		if (!cat) throw new BookingError('Diese Kategorie gibt es nicht.');
 	}
 	if (categoryId === current.categoryId) return;
-	const key = payeeKey({ counterpartyIban: current.iban, counterparty: current.counterparty });
+	// Remembered for the payee – through PayPal for the merchant, not for PayPal as a whole.
+	const key = payeeKey({
+		counterpartyIban: current.iban,
+		counterparty: current.counterparty,
+		purpose: current.purpose
+	});
 	await db.transaction(async (tx) => {
 		await tx.update(bookings).set({ categoryId, updatedAt: new Date() }).where(eq(bookings.id, id));
 		if (key)

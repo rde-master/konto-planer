@@ -611,3 +611,129 @@ describe('savings accounts', () => {
 		expect(analyzeRows([closing], savings)[0].status).toBe('new');
 	});
 });
+
+describe('payment services (PayPal)', () => {
+	const PAYPAL = 'PayPal Europe S.a.r.l. et Cie S.C.A';
+	const PAYPAL_IBAN = 'LU89751000135104200E';
+	const MANDATE = '4ABC2256EQ4EU';
+	/** A debit by PayPal: always the same payee, IBAN and mandate – the merchant in the purpose. */
+	const paypalRow = (
+		line: number,
+		bookingDate: string,
+		merchant: string | null,
+		amount: number
+	) => ({
+		...cardRow(line, bookingDate, PAYPAL, amount),
+		counterpartyIban: PAYPAL_IBAN,
+		bookingText: 'Lastschrift',
+		purpose: merchant ? `PP.6789.PP . ${merchant}, Ihr Einkauf bei ${merchant}` : 'PP.6789.PP',
+		mandateReference: MANDATE,
+		creditorId: 'LU96ZZZ0000000000000000058'
+	});
+	const music = item({
+		id: 'music',
+		name: 'Musik',
+		counterparty: 'Tonstrom',
+		startDate: '2026-09-05',
+		amounts: [{ amount: 10_99, validFrom: '2026-01-01' }]
+	});
+	const films = item({
+		id: 'films',
+		name: 'Filmdienst',
+		startDate: '2026-09-07',
+		amounts: [{ amount: 13_99, validFrom: '2026-01-01' }]
+	});
+	const ctx = { ...base, items: [music, films] };
+
+	it('tells the items apart by the merchant in the purpose', () => {
+		const [a, b, shop] = analyzeRows(
+			[
+				paypalRow(2, '2026-11-06', 'FILMDIENST GMBH', -13_99),
+				paypalRow(3, '2026-11-06', 'TONSTROM AB', -10_99),
+				paypalRow(4, '2026-11-06', 'Buchladen Muster', -24_90)
+			],
+			ctx
+		);
+		expect(a.recurring).toMatchObject({ id: 'films', via: 'name' });
+		expect(b.recurring).toMatchObject({ id: 'music', via: 'name' });
+		// A single purchase belongs to no item, although PayPal debits it the same way.
+		expect(shop.status).toBe('new');
+	});
+
+	it('accepts a new price by the merchant, not by the name PayPal', () => {
+		const [raised, other] = analyzeRows(
+			[
+				paypalRow(2, '2026-11-06', 'TONSTROM AB', -12_99),
+				paypalRow(3, '2026-11-07', 'Gartenmarkt Muster', -12_99)
+			],
+			ctx
+		);
+		expect(raised.recurring).toMatchObject({ id: 'music', via: 'name', amountDiffers: true });
+		expect(other.status).toBe('new');
+	});
+
+	it('never goes by the IBAN or the mandate of the service', () => {
+		// Entered as the bank shows them: every purchase through PayPal would fit.
+		const wrong = item({
+			id: 'wrong',
+			name: 'Zeitung',
+			counterparty: PAYPAL,
+			iban: PAYPAL_IBAN,
+			mandateReference: MANDATE,
+			startDate: '2026-09-06',
+			amounts: [{ amount: 30_00, validFrom: '2026-01-01' }]
+		});
+		const [shop, exact] = analyzeRows(
+			[
+				paypalRow(2, '2026-11-06', 'Buchladen Muster', -24_90),
+				paypalRow(3, '2026-11-06', null, -30_00)
+			],
+			{ ...base, items: [wrong] }
+		);
+		expect(shop.status).toBe('new');
+		// The planned amount on its day still counts, as for any payee.
+		expect(exact.recurring).toMatchObject({ id: 'wrong', via: 'amount' });
+	});
+
+	it('knows a merchant by a name learned from an assignment by hand', () => {
+		const learned = { ...films, aliases: ['kinowelt digital'] };
+		const [row] = analyzeRows([paypalRow(2, '2026-11-08', 'KINOWELT DIGITAL', -13_99)], {
+			...base,
+			items: [learned]
+		});
+		expect(row.recurring).toMatchObject({ id: 'films', via: 'name' });
+	});
+
+	it('suggests an item per merchant, without the IBAN of the service', () => {
+		const analyzed = analyzeRows(
+			[
+				paypalRow(2, '2026-10-06', 'LERNPORTAL MUSTER', -7_99),
+				paypalRow(3, '2026-11-06', 'LERNPORTAL MUSTER', -7_99),
+				paypalRow(4, '2026-10-20', 'Buchladen Muster', -24_90),
+				paypalRow(5, '2026-11-12', 'Gartenmarkt Muster', -18_00)
+			],
+			base
+		);
+		expect(suggestItems(analyzed, [])).toMatchObject([
+			{ name: 'LERNPORTAL MUSTER', iban: null, interval: 'monthly', amount: 7_99, count: 2 }
+		]);
+	});
+
+	it('takes a PayPal booking for the payment of a due date only by its merchant', () => {
+		const side = { accountId: OWN, amount: -10_99, date: '2026-11-05' };
+		const paid = (merchant: string, date: string): PaidCandidate => ({
+			id: merchant,
+			accountId: OWN,
+			date,
+			amount: -10_99,
+			counterparty: PAYPAL,
+			purpose: `PP.6789.PP . ${merchant}, Ihr Einkauf bei ${merchant}`,
+			iban: PAYPAL_IBAN,
+			mandateReference: MANDATE
+		});
+		const withMandate = { ...music, iban: PAYPAL_IBAN, mandateReference: MANDATE };
+		// Nine days off: only the name can carry that – and the IBAN of PayPal is none.
+		expect(paidBy(withMandate, side, [paid('Gartenmarkt Muster', '2026-11-14')])).toBeNull();
+		expect(paidBy(withMandate, side, [paid('TONSTROM AB', '2026-11-14')])?.id).toBe('TONSTROM AB');
+	});
+});

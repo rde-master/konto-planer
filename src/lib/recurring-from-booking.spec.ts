@@ -59,6 +59,28 @@ describe('recurringPrefill', () => {
 	});
 });
 
+describe('recurringPrefill through PayPal', () => {
+	it("makes the item the merchant's and leaves out what belongs to PayPal", () => {
+		const p = recurringPrefill({
+			...booking,
+			counterparty: 'PayPal Europe S.a.r.l. et Cie S.C.A',
+			purpose: 'PP.6789.PP . TONSTROM AB, Ihr Einkauf bei TONSTROM AB',
+			iban: 'LU89751000135104200E',
+			mandateReference: '4ABC2256EQ4EU',
+			creditorId: 'LU96ZZZ0000000000000000058'
+		});
+		expect(p).toMatchObject({
+			name: 'TONSTROM AB',
+			counterparty: 'TONSTROM AB',
+			iban: null,
+			mandateReference: null,
+			creditorId: null,
+			// Still a direct debit.
+			paymentMethod: 'direct_debit'
+		});
+	});
+});
+
 describe('isFirstPayment', () => {
 	it('within ten days of the booking', () => {
 		expect(isFirstPayment('2026-11-20', '2026-11-20')).toBe(true);

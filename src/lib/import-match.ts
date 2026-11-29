@@ -5,6 +5,7 @@ import { duesBetween, type ExpectedDue } from './due.js';
 import { addDays, type AmountEntry, type Interval, type Schedule } from './recurring.js';
 import { payeeCore, payeeLabel, samePayee } from './payee-name.js';
 import { creditPeriod, type InterestRhythm } from './interest.js';
+import { effectivePayee, paymentService, serviceMerchant } from './payment-service.js';
 
 export type MatchItem = Schedule & {
 	id: string;
@@ -144,12 +145,23 @@ function containsWords(text: string | null, part: string | null): boolean {
 /**
  * The row names the item: its payee matches the row's (or stands in the purpose when the
  * bank gives no payee), the item's own name stands there as whole words, or the payee is a
- * name learned from an assignment by hand.
+ * name learned from an assignment by hand. For a payment service (PayPal) the merchant from
+ * the purpose is the payee; without a readable merchant the row names nothing.
  */
 export function rowNamesItem(
 	item: { name: string; counterparty: string | null; aliases?: string[] },
 	row: { counterparty: string | null; purpose: string | null }
 ): boolean {
+	if (paymentService(row.counterparty)) {
+		// Every purchase through the service bears its name: only the merchant tells them apart.
+		const merchant = serviceMerchant(row);
+		if (!merchant || paymentService(item.counterparty)) return false;
+		return (
+			(item.counterparty !== null && samePayee(item.counterparty, merchant)) ||
+			containsWords(merchant, item.name) ||
+			(item.aliases?.includes(payeeCore(merchant)) ?? false)
+		);
+	}
 	if (row.counterparty)
 		return (
 			(item.counterparty !== null && samePayee(item.counterparty, row.counterparty)) ||
@@ -223,10 +235,12 @@ export function paidBy<T extends PaidCandidate>(
 			exact: c.amount === side.amount,
 			named:
 				item.kind !== 'transfer' &&
-				((item.mandateReference !== null &&
-					c.mandateReference !== null &&
-					norm(item.mandateReference) === norm(c.mandateReference)) ||
-					(item.iban !== null && c.iban !== null && norm(item.iban) === norm(c.iban)) ||
+				// A payment service shares mandate and IBAN among all its merchants.
+				((!paymentService(c.counterparty) &&
+					((item.mandateReference !== null &&
+						c.mandateReference !== null &&
+						norm(item.mandateReference) === norm(c.mandateReference)) ||
+						(item.iban !== null && c.iban !== null && norm(item.iban) === norm(c.iban)))) ||
 					rowNamesItem(item, c))
 		}))
 		.filter((x) =>
@@ -331,15 +345,18 @@ export function analyzeRows(
 		const near = (item: MatchItem, tolerance: number) => openDues(item, r.bookingDate, tolerance);
 
 		let found: Found | null = byHand.get(r.line) ?? null;
-		const byMandate = found
-			? undefined
-			: candidates.find(
-					({ item }) =>
-						item.mandateReference &&
-						r.mandateReference &&
-						norm(item.mandateReference) === norm(r.mandateReference) &&
-						(!item.creditorId || !r.creditorId || norm(item.creditorId) === norm(r.creditorId))
-				);
+		// PayPal and the like: mandate and IBAN are the service's, the same for every merchant.
+		const service = paymentService(r.counterparty) !== null;
+		const byMandate =
+			found || service
+				? undefined
+				: candidates.find(
+						({ item }) =>
+							item.mandateReference &&
+							r.mandateReference &&
+							norm(item.mandateReference) === norm(r.mandateReference) &&
+							(!item.creditorId || !r.creditorId || norm(item.creditorId) === norm(r.creditorId))
+					);
 		if (byMandate)
 			found = { item: byMandate.item, via: 'mandate', due: near(byMandate.item, 10)[0] ?? null };
 		const amount = Math.abs(r.amount);
@@ -370,7 +387,7 @@ export function analyzeRows(
 						same(o)
 				);
 
-		if (!found && r.counterpartyIban) {
+		if (!found && r.counterpartyIban && !service) {
 			// Same IBAN. The payee's name may have changed – then a due date nearby must confirm it.
 			const byIban = best(
 				candidates
@@ -503,7 +520,11 @@ export function analyzeRows(
 export function payeeKey(r: {
 	counterpartyIban: string | null;
 	counterparty: string | null;
+	/** With the purpose given, a purchase through a payment service is keyed by its merchant. */
+	purpose?: string | null;
 }): string | null {
+	const merchant = r.purpose === undefined ? null : serviceMerchant(r);
+	if (merchant) return payeeCore(merchant) || null;
 	if (r.counterpartyIban) return r.counterpartyIban;
 	return payeeCore(r.counterparty) || null;
 }
@@ -550,6 +571,7 @@ export function suggestItems(
 		amount: number;
 		counterparty: string | null;
 		counterpartyIban: string | null;
+		purpose?: string | null;
 	}[],
 	min = 2
 ): Suggestion[] {
@@ -562,15 +584,19 @@ export function suggestItems(
 		}
 	>();
 	const add = (
-		r: { counterparty: string | null; counterpartyIban: string | null },
+		r: { counterparty: string | null; counterpartyIban: string | null; purpose?: string | null },
 		entry: { date: string; amount: number; line?: number }
 	) => {
-		const key = payeeKey(r);
+		// A payment service without a readable merchant is no payee to suggest an item for.
+		const merchant = serviceMerchant(r);
+		if (paymentService(r.counterparty) && !merchant) return;
+		const key = payeeKey({ ...r, purpose: r.purpose ?? null });
 		if (!key) return;
 		const g = groups.get(key) ?? {
 			// Without the date or receipt number of this one booking.
-			name: payeeLabel(r.counterparty) || key,
-			iban: r.counterpartyIban,
+			name: payeeLabel(effectivePayee(r)) || key,
+			// The IBAN of the service is not the merchant's.
+			iban: merchant ? null : r.counterpartyIban,
 			entries: []
 		};
 		g.entries.push(entry);
@@ -580,7 +606,7 @@ export function suggestItems(
 		if (r.status === 'new' && !r.transfer)
 			add(r, { date: r.bookingDate, amount: r.amount, line: r.line });
 	for (const h of history) {
-		const key = payeeKey(h);
+		const key = payeeKey({ ...h, purpose: h.purpose ?? null });
 		if (key && groups.has(key)) add(h, { date: h.date, amount: h.amount });
 	}
 	const out: Suggestion[] = [];
