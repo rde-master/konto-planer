@@ -50,6 +50,7 @@ import { categoryByRules } from '../rules.js';
 import { formatIban } from '../iban.js';
 import { addDays } from '../recurring.js';
 import { payeeCore } from '../payee-name.js';
+import { effectivePayee, paymentService, serviceMerchant } from '../payment-service.js';
 
 export class ImportError extends Error {}
 
@@ -348,7 +349,9 @@ async function historyOf(executor: Executor, accountId: string, before: string) 
 			date: bookings.bookingDate,
 			amount: bookings.amount,
 			counterparty: bookings.counterparty,
-			counterpartyIban: bookings.iban
+			counterpartyIban: bookings.iban,
+			// PayPal: the merchant stands here.
+			purpose: bookings.purpose
 		})
 		.from(bookings)
 		.where(
@@ -582,9 +585,12 @@ export async function learnAlias(
 	tx: Tx,
 	actor: Actor,
 	item: { id: string; name: string; counterparty: string | null },
-	counterparty: string | null
+	payee: { counterparty: string | null; purpose: string | null }
 ): Promise<string | null> {
-	const name = payeeCore(counterparty);
+	// Through a payment service only the merchant is worth remembering: its own name stands on
+	// every purchase.
+	if (paymentService(payee.counterparty) && !serviceMerchant(payee)) return null;
+	const name = payeeCore(effectivePayee(payee));
 	if (!name || name === payeeCore(item.counterparty) || name === payeeCore(item.name)) return null;
 	const [created] = await tx
 		.insert(recurringAliases)
@@ -735,7 +741,7 @@ export async function commitImport(
 				createdByLine.set(r.line, booking.id);
 				const due = r.recurring.due;
 				if (r.recurring.via === 'manual') {
-					const alias = await learnAlias(tx, actor, item, r.counterparty);
+					const alias = await learnAlias(tx, actor, item, r);
 					if (alias) undo.aliases!.push(alias);
 				}
 				if (due) {
@@ -919,6 +925,10 @@ export async function commitImport(
 			const latestBooking = latestLine !== undefined ? createdByLine.get(latestLine) : undefined;
 			if (!latestBooking) continue;
 			const latestRow = analyzed.find((r) => r.line === latestLine)!;
+			// Through a payment service the mandate is the service's: it fits every merchant.
+			const mandate = paymentService(latestRow.counterparty)
+				? { mandateReference: null, creditorId: null }
+				: { mandateReference: latestRow.mandateReference, creditorId: latestRow.creditorId };
 			const [item] = await tx
 				.insert(recurringItems)
 				.values({
@@ -927,8 +937,7 @@ export async function commitImport(
 					name: s.name.slice(0, 60),
 					counterparty: s.name.slice(0, 100),
 					iban: s.iban,
-					mandateReference: latestRow.mandateReference,
-					creditorId: latestRow.creditorId,
+					...mandate,
 					categoryId: categoryOf(latestRow),
 					interval: s.interval,
 					startDate: s.lastDate,

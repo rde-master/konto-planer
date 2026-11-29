@@ -1,6 +1,8 @@
 // "Dauerposten daraus machen": a booking becomes the first payment of a new recurring item.
 import { formatEuroInput } from './money.js';
 import { addDays } from './recurring.js';
+import { payeeLabel } from './payee-name.js';
+import { serviceMerchant } from './payment-service.js';
 
 /** Bookings that can become a recurring item: real payments not belonging to one yet. */
 export function canBecomeRecurring(b: {
@@ -31,17 +33,23 @@ type BookingLike = {
 
 /** Form values of the new item, taken from the booking (monthly as the usual case). */
 export function recurringPrefill(b: BookingLike) {
-	const name = (b.counterparty ?? b.purpose ?? '').trim().replace(/\s+/g, ' ').slice(0, 60);
+	// Paid through PayPal: the item is the merchant's; IBAN and mandate are PayPal's and would
+	// fit every other purchase, too.
+	const merchant = serviceMerchant(b);
+	const name = (merchant ? payeeLabel(merchant) : (b.counterparty ?? b.purpose ?? ''))
+		.trim()
+		.replace(/\s+/g, ' ')
+		.slice(0, 60);
 	return {
 		accountId: b.accountId,
 		kind: b.amount < 0 ? 'expense' : 'income',
 		targetAccountId: null,
 		name,
 		amount: formatEuroInput(Math.abs(b.amount)),
-		counterparty: b.counterparty?.trim().slice(0, 70) || null,
-		iban: b.iban,
-		mandateReference: b.mandateReference,
-		creditorId: b.creditorId,
+		counterparty: (merchant ? payeeLabel(merchant) : b.counterparty)?.trim().slice(0, 70) || null,
+		iban: merchant ? null : b.iban,
+		mandateReference: merchant ? null : b.mandateReference,
+		creditorId: merchant ? null : b.creditorId,
 		categoryId: b.categoryId,
 		interval: 'monthly',
 		customEvery: null,

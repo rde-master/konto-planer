@@ -2,6 +2,19 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.87.0] – Dauerposten, die über PayPal bezahlt werden
+
+### Neu
+
+- Import: Abbuchungen von PayPal werden jetzt am Händler im Verwendungszweck erkannt („… Ihr Einkauf bei SPOTIFY“) und nicht mehr am Namen PayPal. Mehrere Dauerposten, die über PayPal laufen, landen so beim richtigen Dauerposten; ein einzelner PayPal-Einkauf bleibt eine normale Buchung
+- So legst du sie an: als Empfänger den Händler eintragen, wie er im Verwendungszweck steht (z. B. „Spotify“) – oder die Bezeichnung gleich so wählen. IBAN, Mandatsreferenz und Gläubiger-ID bleiben leer, denn die gehören PayPal und sind bei jedem Einkauf gleich
+- „Dauerposten daraus machen“ an einer PayPal-Buchung füllt Bezeichnung und Empfänger mit dem Händler und lässt IBAN und Mandat weg. Auch die Vorschläge für neue Dauerposten im Import und „Neues Abo?“ gelten je Händler
+- Ordnest du eine PayPal-Buchung von Hand zu, merkt sich die App den Händler als „Namen im Import“ – nicht PayPal. Die gemerkte Kategorie gilt ebenfalls je Händler
+
+### Behoben
+
+- Import: War an einem Dauerposten die IBAN oder das Mandat von PayPal eingetragen, wurden ihm beliebige andere PayPal-Einkäufe zugeordnet
+
 ## [0.86.0] – Übersicht: Stand heute und bis zum Stichtag
 
 ### Geändert

@@ -111,7 +111,7 @@ export async function assignBooking(
 			})
 			.where(eq(bookings.id, booking.id));
 		if (match.due) await fulfilDue(tx, item, booking.accountId, booking.id, match.due);
-		await learnAlias(tx, actor, item, booking.counterparty);
+		await learnAlias(tx, actor, item, booking);
 		await audit(tx, {
 			actor,
 			entityType: 'booking',
