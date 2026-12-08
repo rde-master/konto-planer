@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.89.0] – Abgleich mit der Bank
+
+### Neu
+
+- Jede Buchung trägt in der Buchungsliste hinter dem Betrag ein Zeichen: **grüner Haken** = von der Bank gebucht (sie stammt aus dem Auszug), **rotes Kreuz** = sie liegt in einem importierten Zeitraum, stand aber nicht im Auszug, **Fragezeichen** = noch nicht von der Bank gebucht (vorläufige Buchungen und alles nach dem letzten Auszug)
+- Rotes Kreuz heißt: bitte prüfen. Die Buchung sagt, was zu tun ist – eine vorläufige Buchung verschieben oder zurücknehmen, eine von Hand erfasste korrigieren oder löschen, oder die schon importierte Zahlung dem Dauerposten zuordnen. Ein Tag gilt erst als geprüft, wenn er vorbei ist: Der letzte Tag einer Datei zählt nur, wenn sie an einem späteren Tag importiert wurde
+- Kontoseite: Der neue Abschnitt „Abgleich mit der Bank“ stellt den Saldo der Bank aus dem letzten Auszug dem Stand der App am selben Tag gegenüber, zeigt die Differenz und nennt die Ursache – etwa „entspricht genau den Buchungen, die nicht im Auszug standen“ – mit einem Verweis auf genau diese Buchungen
+- Übersicht: Abschnitt „Nicht im Import“ nennt je Konto, wie viele Buchungen zu prüfen sind. In der Buchungsliste gibt es dazu den Filter „Nur nicht im Import“
+
+### Geändert
+
+- Das Fragezeichen der vorläufigen Buchungen steht jetzt hinter dem Betrag statt am Symbol
+- Konto anlegen und bearbeiten: Der Hinweis bei „Stand am“ sagt jetzt eindeutig, dass der Kontostand am Morgen dieses Tages gemeint ist (der Endstand des Vortags) – die Buchungen dieses Tages kommen dazu. Wer den Stand vom Abend eingetragen hat, bekommt im Abgleich den passenden Hinweis
+
+### Behoben
+
+- Import rückgängig: Ein Import ließ sich nicht mehr zurücknehmen, sobald ein dabei angelegter Dauerposten seine nächste Fälligkeit erreicht hatte („… hat inzwischen weitere Buchungen“). Die vorläufige Buchung dieser Fälligkeit zählt nicht als Zahlung und verschwindet jetzt mit dem Dauerposten; nur echte Zahlungen verhindern das Zurücknehmen
+
 ## [0.88.0] – Buchungen vom Dauerposten aus zuordnen
 
 ### Neu

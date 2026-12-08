@@ -7,6 +7,8 @@
 	import { resolve } from '$app/paths';
 	import Page from '#lib/components/Page.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
+	import BankMark from '#lib/components/BankMark.svelte';
+	import { differenceText } from '#lib/reconcile.js';
 	import ListGroup from '#lib/components/ListGroup.svelte';
 	import ListRow from '#lib/components/ListRow.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
@@ -211,6 +213,68 @@
 	<Tabs {tabs} bind:active={tab} />
 
 	{#if tab === 'uebersicht'}
+		{#if data.reconciliation}
+			{@const r = data.reconciliation}
+			<section class="mb-8" aria-label="Abgleich mit der Bank">
+				<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Abgleich mit der Bank</h2>
+				<ul
+					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+				>
+					<li class="flex min-h-11 items-center gap-3 px-4 py-2.5">
+						<span class="flex-1">Bank am {formatDay(r.checkDate)}</span>
+						<span class="text-label-2 tabular" aria-label="Saldo der Bank">
+							{formatEuro(r.bankBalance)}
+						</span>
+					</li>
+					<li class="flex min-h-11 items-center gap-3 px-4 py-2.5">
+						<span class="flex-1">In der App an diesem Tag</span>
+						<span class="text-label-2 tabular" aria-label="Stand der App am Tag des Abgleichs">
+							{formatEuro(r.appBalance)}
+						</span>
+					</li>
+					<li class="flex min-h-11 items-center gap-3 px-4 py-2.5">
+						<span class="flex-1">Differenz</span>
+						<span
+							class={[
+								'flex items-center gap-1.5 tabular',
+								r.diff === 0 ? 'text-income' : 'text-danger'
+							]}
+							aria-label="Differenz zur Bank"
+						>
+							{#if r.diff === 0}
+								<BankMark state="confirmed" />
+								keine
+							{:else}
+								{r.diff > 0 ? '+' : ''}{formatEuro(r.diff)}
+							{/if}
+						</span>
+					</li>
+					{#if r.toCheck.count}
+						<li>
+							<a
+								href={resolve(`buchungen?konto=${account.id}&abgleich=pruefen`)}
+								class="flex min-h-11 items-center gap-3 px-4 py-2.5 active:bg-fill"
+							>
+								<BankMark state="check" />
+								<span class="min-w-0 flex-1">
+									{r.toCheck.count === 1
+										? 'Eine Buchung nicht im Import'
+										: `${r.toCheck.count} Buchungen nicht im Import`}
+								</span>
+								<span class="text-label-2 tabular" aria-label="Summe der Buchungen zum Prüfen">
+									{formatEuro(r.toCheck.sum)}
+								</span>
+								<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
+							</a>
+						</li>
+					{/if}
+				</ul>
+				<p class="mt-1.5 px-4 text-[13px] text-label-2">
+					{differenceText({ ...r, toCheckCount: r.toCheck.count }, account.openingDate)} Grundlage ist
+					der Saldo aus „{r.fileName}“, importiert am {formatDay(r.importedOn)}.
+				</p>
+			</section>
+		{/if}
 		{#if data.card}
 			{@const limit = account.overdraftLimit}
 			{#if limit && data.balance < -limit}

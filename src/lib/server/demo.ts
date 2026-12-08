@@ -9,6 +9,8 @@ import {
 	budgets,
 	categories,
 	categoryRules,
+	dueItems,
+	imports,
 	payeeGroupMembers,
 	payeeGroups,
 	recurringAliases,
@@ -409,6 +411,72 @@ export async function seedDemo(today = todayBerlin()) {
 		createdBy: alex.id
 	});
 	await syncDues();
+	await seedDemoImport(haushalt, alex.id, opening, today);
+}
+
+/**
+ * Reconciliation with the bank in the demo: the household account was imported up to four days
+ * ago. Its bookings of that period become rows of the export (green check) – all but the
+ * latest one entered by hand, which the bank does not know: it is the one to check.
+ */
+async function seedDemoImport(
+	account: { id: string; openingBalance: number },
+	userId: string,
+	opening: string,
+	today: string
+) {
+	const to = addDays(today, -4);
+	const inPeriod = sql`${bookings.accountId} = ${account.id} and ${bookings.bookingDate} >= ${opening} and ${bookings.bookingDate} <= ${to}`;
+	const [left] = await db
+		.select({ id: bookings.id })
+		.from(bookings)
+		.where(sql`${inPeriod} and ${bookings.source} = 'manual'`)
+		.orderBy(sql`${bookings.bookingDate} desc, ${bookings.id}`)
+		.limit(1);
+	if (!left) return;
+	const [{ sum }] = await db
+		.select({ sum: sql<string | null>`sum(${bookings.amount})` })
+		.from(bookings)
+		.where(sql`${inPeriod} and ${bookings.id} <> ${left.id}`);
+	const bankBalance = account.openingBalance + Number(sum ?? 0);
+	const [file] = await db
+		.insert(imports)
+		.values({
+			accountId: account.id,
+			userId,
+			fileName: 'Umsaetze_Haushaltskonto.csv',
+			status: 'done',
+			encoding: 'windows-1252',
+			dateFormat: 'DD.MM.YYYY',
+			numberFormat: 'de',
+			periodFrom: opening,
+			periodTo: to,
+			checkDate: to,
+			bankBalance,
+			appBalance: bankBalance,
+			completedAt: new Date(Date.now() - 3 * 86_400_000)
+		})
+		.returning({ id: imports.id });
+	const confirmed = await db
+		.update(bookings)
+		.set({
+			source: 'import',
+			importId: file.id,
+			checksum: sql`md5(${bookings.id}::text)`
+		})
+		.where(sql`${inPeriod} and ${bookings.id} <> ${left.id}`)
+		.returning({ id: bookings.id });
+	await db.update(imports).set({ newCount: confirmed.length }).where(eq(imports.id, file.id));
+	// The due dates these bookings paid are settled, as after a real import.
+	const ids = sql.join(
+		confirmed.map((b) => sql`${b.id}`),
+		sql`, `
+	);
+	if (confirmed.length)
+		await db
+			.update(dueItems)
+			.set({ status: 'booked' })
+			.where(sql`${dueItems.bookingId} in (${ids}) or ${dueItems.targetBookingId} in (${ids})`);
 }
 
 /** Empties every table of the app and fills the demo again. */

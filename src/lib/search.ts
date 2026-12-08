@@ -17,6 +17,8 @@ export type BookingFilter = {
 	direction: Direction;
 	categoryId: string | null;
 	tagId: string | null;
+	/** Only bookings in an imported period that were not in the bank's export ("zu prüfen"). */
+	check?: boolean;
 };
 
 export const EMPTY_FILTER: BookingFilter = {
@@ -42,6 +44,8 @@ const PARAMS = {
 	categoryId: 'kategorie',
 	tagId: 'tag'
 } as const;
+/** `abgleich=pruefen`: bookings the bank's export did not confirm. */
+const CHECK = { param: 'abgleich', value: 'pruefen' } as const;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -79,7 +83,8 @@ export function parseFilter(
 		max,
 		direction: DIRECTIONS.find((d) => d === get('direction')) ?? 'all',
 		categoryId: id(get('categoryId'), known.categoryIds),
-		tagId: id(get('tagId'), known.tagIds)
+		tagId: id(get('tagId'), known.tagIds),
+		...(params.get(CHECK.param) === CHECK.value ? { check: true } : {})
 	};
 }
 
@@ -95,6 +100,7 @@ export function filterQuery(f: BookingFilter, extra: Record<string, string> = {}
 	if (f.direction !== 'all') p.set(PARAMS.direction, f.direction);
 	if (f.categoryId) p.set(PARAMS.categoryId, f.categoryId);
 	if (f.tagId) p.set(PARAMS.tagId, f.tagId);
+	if (f.check) p.set(CHECK.param, CHECK.value);
 	for (const [k, v] of Object.entries(extra)) p.set(k, v);
 	const s = p.toString();
 	return s ? `?${s}` : '';
@@ -110,7 +116,8 @@ export function isFiltered(f: BookingFilter): boolean {
 		f.max !== null ||
 		f.direction !== 'all' ||
 		!!f.categoryId ||
-		!!f.tagId
+		!!f.tagId ||
+		!!f.check
 	);
 }
 
@@ -151,5 +158,6 @@ export function filterChips(
 	if (f.categoryId)
 		chips.push({ label: names.category(f.categoryId), without: { ...f, categoryId: null } });
 	if (f.tagId) chips.push({ label: `#${names.tag(f.tagId)}`, without: { ...f, tagId: null } });
+	if (f.check) chips.push({ label: 'Nicht im Import', without: { ...f, check: false } });
 	return chips;
 }

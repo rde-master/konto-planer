@@ -38,6 +38,7 @@ import {
 	hintsFor,
 	increasesOn
 } from '#lib/server/watch.js';
+import { toCheckCounts } from '#lib/server/reconcile.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /** Start page: household totals, available per giro account, next payments, cancel soon. */
@@ -114,16 +115,21 @@ export const load: PageServerLoad = async ({ locals }) => {
 			)
 		: [];
 	const suggestions = await suggestionsFor(user, today);
-	const [hints, increases, drafts] = await Promise.all([
+	const [hints, increases, drafts, unchecked] = await Promise.all([
 		hintsFor(user),
 		increasesOn([...ids], today),
-		openDrafts(user)
+		openDrafts(user),
+		toCheckCounts(accounts.map((a) => a.id))
 	]);
 	const targets = suggestions.length ? await savingsTargets(user) : [];
 	return {
 		today,
 		/** Uploaded bank exports (from the app or a shortcut) that still wait for the preview. */
 		drafts,
+		/** Bookings in imported periods that were not in the bank's export, per account. */
+		toCheck: accounts
+			.filter((a) => unchecked.has(a.id))
+			.map((a) => ({ accountId: a.id, accountName: a.name, ...unchecked.get(a.id)! })),
 		suggestions,
 		targets,
 		hints: hints.map((h) => ({

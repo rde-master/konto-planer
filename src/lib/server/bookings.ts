@@ -2,6 +2,8 @@ import { and, asc, desc, eq, gte, ilike, inArray, lte, or, sql, type SQL } from 
 import { isFiltered, type BookingFilter } from '../search.js';
 import { categoryByRules } from '../rules.js';
 import { activeRules } from './rules.js';
+import { importPeriods, toCheckCondition } from './reconcile.js';
+import { bankState, type BankState } from '../reconcile.js';
 import { db } from './db/index.js';
 import {
 	accounts,
@@ -65,6 +67,11 @@ export type BookingSummary = Booking & {
 	logoChosen: string | null;
 	/** False for bookings before the account's opening date. */
 	counts: boolean;
+	/**
+	 * Reconciliation with the bank: `confirmed` = a row of the bank's export, `check` = in an
+	 * imported period but not in the export (the user has to look at it), null = nothing to say.
+	 */
+	bank: BankState;
 	/** Name of the recurring item the booking belongs to (null without one). */
 	recurringName: string | null;
 	/** Alternative name of that item: shown instead of the payee if the user wants it. */
@@ -211,6 +218,7 @@ async function filterConditions(f: BookingFilter): Promise<SQL[]> {
 			)!
 		);
 	}
+	if (f.check) out.push(toCheckCondition());
 	if (f.tagId)
 		out.push(
 			or(
@@ -263,10 +271,12 @@ export async function listBookingsFor(
 	);
 	const overrides = await logoOverrides(rows.map(keyOf));
 	const names = await recurringNames(rows.map((b) => b.recurringId));
+	const periods = await importPeriods(rows.map((b) => b.accountId));
 	return {
 		bookings: rows.slice(0, limit).map((b) => {
 			const account = byId.get(b.accountId)!;
 			return {
+				bank: bankState(b, periods.get(b.accountId) ?? [], account.openingDate),
 				...logoFields(b, overrides),
 				canSplit: splittable(account, b),
 				canTag: canEditAccount(account.level, account.archivedAt !== null),
@@ -305,8 +315,10 @@ export async function getBookingFor(viewer: Viewer, id: string): Promise<Booking
 	const parts = await partsOf(db, [b.id]);
 	const overrides = await logoOverrides([keyOf(b)]);
 	const item = (await recurringNames([b.recurringId])).get(b.recurringId ?? '');
+	const periods = await importPeriods([b.accountId]);
 	return {
 		...b,
+		bank: bankState(b, periods.get(b.accountId) ?? [], account.openingDate),
 		...logoFields(b, overrides),
 		canSplit: splittable(account, b),
 		canTag: canEditAccount(account.level, account.archivedAt !== null),

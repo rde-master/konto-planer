@@ -17,6 +17,7 @@
 	import { formatEuro } from '#lib/money.js';
 	import { dayLabel, formatDateTime, formatDay } from '#lib/dates.js';
 	import { INTERVAL_LABELS } from '#lib/recurring.js';
+	import BankMark from '#lib/components/BankMark.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -227,6 +228,38 @@
 				/>
 				<p class="mt-1.5 px-4 text-[13px] text-label-2">
 					Summe aller Konten; gestrichelt die erwarteten Zahlungen der nächsten 30 Tage.
+				</p>
+			</section>
+		{/if}
+
+		{#if data.toCheck.length}
+			<section class="mb-8" aria-label="Nicht im Import">
+				<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Nicht im Import</h2>
+				<ul
+					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+				>
+					{#each data.toCheck as c (c.accountId)}
+						<li>
+							<a
+								href={resolve(`buchungen?konto=${c.accountId}&abgleich=pruefen`)}
+								class="flex min-h-11 items-center gap-3 px-4 py-2 active:bg-fill"
+							>
+								<BankMark state="check" />
+								<span class="min-w-0 flex-1">
+									<span class="block truncate">{c.accountName}</span>
+									<span class="block truncate text-[13px] text-label-2">
+										{c.count === 1 ? 'Eine Buchung' : `${c.count} Buchungen`} zu prüfen
+									</span>
+								</span>
+								<span class="shrink-0 text-label-2 tabular">{formatEuro(c.sum)}</span>
+								<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
+							</a>
+						</li>
+					{/each}
+				</ul>
+				<p class="mt-1.5 px-4 text-[13px] text-label-2">
+					Diese Buchungen liegen in einem importierten Zeitraum, standen aber nicht im Auszug der
+					Bank. Solange sie offen sind, kann der Kontostand von der Bank abweichen.
 				</p>
 			</section>
 		{/if}

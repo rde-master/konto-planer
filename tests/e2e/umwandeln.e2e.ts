@@ -59,7 +59,10 @@ test('a booking becomes a recurring item without being booked twice', async ({ p
 	// Straight to the new item; the booking is its first, already booked payment.
 	await expect(page.getByRole('heading', { level: 1, name: PAYEE })).toBeVisible();
 	await expect(page).toHaveURL(/\/dauerposten\/[0-9a-f-]{36}$/);
-	await expect(page.getByRole('main')).toContainText(formatDay(today));
+	await openTab(page, 'Buchungen');
+	await expect(page.getByRole('region', { name: 'Buchungen', exact: true })).toContainText(
+		formatDay(today)
+	);
 	// Back leads to the booking, not to the filled form again.
 	await expect(page.locator('main header').getByRole('link')).toHaveText(PAYEE);
 

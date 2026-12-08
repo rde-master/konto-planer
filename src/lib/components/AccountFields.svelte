@@ -131,7 +131,8 @@
 			/>
 		</ul>
 		<p class="mt-1.5 px-4 text-[13px] text-label-2">
-			Kontostand laut Bank an diesem Tag. Buchungen ab diesem Tag kommen dazu, ältere zählen nicht.
+			Kontostand laut Bank am Morgen dieses Tages, also der Endstand des Vortags. Buchungen ab
+			diesem Tag kommen dazu, ältere zählen nicht.
 			{#if type === 'kreditkarte'}
 				Offene Umsätze auf der Karte sind ein Minusbetrag – das Vorzeichen wechselt der Knopf „+/−“.
 			{:else if type === 'giro'}
