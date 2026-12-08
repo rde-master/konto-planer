@@ -38,6 +38,7 @@ import { fieldError, formString } from '#lib/server/validation.js';
 import { nextSettlements } from '#lib/server/credit-cards.js';
 import { balanceDates } from '#lib/server/import-reminder.js';
 import { accountMonths } from '#lib/server/account-months.js';
+import { reconciliationFor } from '#lib/server/reconcile.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -73,6 +74,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		access: isAdmin ? await listAccess(account.id) : [],
 		hasData: isAdmin ? await accountHasData(account.id) : true,
 		bookingCount: await countBookings(account.id),
+		/** The balance against the bank's on the day of the latest export. */
+		reconciliation: await reconciliationFor(account),
 		/** What came in and went out in each of the last twelve months. */
 		months: await accountMonths(account),
 		balance,

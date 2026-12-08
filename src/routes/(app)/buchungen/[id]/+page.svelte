@@ -34,6 +34,8 @@
 	import { bookingTitle } from '#lib/booking-list.js';
 	import AltNameToggle from '#lib/components/AltNameToggle.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
+	import BankMark from '#lib/components/BankMark.svelte';
+	import { checkAdvice, pendingText } from '#lib/reconcile.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -420,6 +422,37 @@
 	{/if}
 
 	<AltNameToggle prefs={data.altNames} show={booking.altName !== null} class="mb-8" />
+
+	{#if booking.bank === 'check'}
+		<div
+			role="note"
+			aria-label="Abgleich mit der Bank"
+			class="mb-8 rounded-[var(--radius-card)] bg-card p-4"
+		>
+			<p class="flex items-center gap-2 text-[17px] font-semibold text-danger">
+				<BankMark state="check" size="lg" />
+				Nicht im Import der Bank
+			</p>
+			<p class="mt-1 text-[15px] text-label-2">{checkAdvice(booking.source)}</p>
+		</div>
+	{:else if booking.bank}
+		<p
+			role="note"
+			aria-label="Abgleich mit der Bank"
+			class="-mt-4 mb-6 flex items-center gap-2 px-4 text-[15px] text-label-2"
+		>
+			<BankMark state={booking.bank} />
+			<span>
+				{#if booking.bank === 'confirmed'}
+					Von der Bank gebucht{data.confirmedBy
+						? ` · Import vom ${formatDay(data.confirmedBy.importedOn)}`
+						: ''}
+				{:else}
+					{pendingText(booking.source)}
+				{/if}
+			</span>
+		</p>
+	{/if}
 
 	<Tabs {tabs} bind:active={tab} />
 

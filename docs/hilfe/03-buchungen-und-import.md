@@ -83,6 +83,26 @@ Weicht ein Betrag vom Dauerposten ab, kannst du den neuen Betrag übernehmen. Re
 
 Ein Import lässt sich rückgängig machen, solange er der jüngste auf dem Konto ist.
 
+### Haken, Kreuz und Fragezeichen
+
+Hinter dem Betrag jeder Buchung steht, was die Bank dazu sagt:
+
+- **Grüner Haken**: Die Buchung stammt aus dem Auszug der Bank – sie ist gebucht.
+- **Rotes Kreuz** („nicht im Import“): Die Buchung liegt in einem importierten Zeitraum, stand aber nicht im Auszug. Das ist eine vorläufige Buchung, die die Bank nicht gebucht hat, eine von Hand erfasste Buchung oder eine, die die App selbst berechnet hat. Diese Buchungen musst du prüfen – die Buchung selbst nennt die Möglichkeiten: verschieben oder zurücknehmen (vorläufige Buchung), Betrag und Tag korrigieren oder löschen (von Hand erfasst), oder die schon importierte Zahlung dem Dauerposten zuordnen, wenn sie unter anderem Namen oder Betrag kam.
+- **Fragezeichen**: Die Bank hat die Buchung noch nicht gebucht, soweit die App weiß – vorläufige Buchungen und alles nach dem letzten Auszug. Der nächste Import macht daraus einen Haken oder ein Kreuz.
+
+Der letzte Tag einer Datei zählt erst, wenn sie an einem späteren Tag importiert wurde – am selben Tag kann die Bank noch buchen. Konten, für die nie ein Auszug importiert wurde, zeigen nur bei vorläufigen Buchungen ein Fragezeichen.
+
+Den Filter für die Kreuze findest du in der Buchungsliste unter **Filter › Nur nicht im Import**; die Übersicht nennt je Konto, wie viele Buchungen offen sind.
+
+### Stimmt der Kontostand?
+
+Auf der Kontoseite vergleicht **Abgleich mit der Bank** den Saldo aus dem letzten Auszug mit dem Stand der App am selben Tag. Gibt es eine Differenz, steht die Ursache darunter:
+
+- Sie entspricht genau den Buchungen, die **nicht im Auszug** standen: Kläre diese Buchungen, dann stimmt der Stand.
+- Sie entspricht den Buchungen vom Tag des **Startsaldos**: Der Startsaldo ist der Stand am Morgen dieses Tages. Hast du den Stand vom Abend eingetragen, zählen die Buchungen des Tages doppelt – setze „Stand am“ auf den Folgetag.
+- Sonst passt der Startsaldo nicht, oder für einen Zeitraum seit dem Startsaldo fehlt der Import.
+
 ## Kategorien und Regeln
 
 Kategorien haben zwei Ebenen (Haupt- und Unterkategorie); die Farbe kommt von der Hauptkategorie. **Regeln** (Kategorien › Regeln) ordnen importierte Buchungen automatisch zu, z. B. „Empfänger enthält REWE → Lebensmittel“. Wählst du bei einer Buchung eine Kategorie, merkt sich die App das für den Empfänger.

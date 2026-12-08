@@ -50,6 +50,7 @@ import {
 import { categorizeAlways, ruleOptions } from '#lib/server/payee-category.js';
 import { RuleError } from '#lib/server/rules.js';
 import { validateRule } from '#lib/server/rule-rules.js';
+import { confirmedBy } from '#lib/server/reconcile.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -106,6 +107,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 			inherited: booking.recurringId ? (tagMap.recurring.get(booking.recurringId) ?? []) : []
 		},
 		booking,
+		/** The import that brought the booking from the bank (green check). */
+		confirmedBy: booking.bank === 'confirmed' ? await confirmedBy(booking.importId) : null,
 		/** "Immer so einordnen": what a category rule for this booking can go by. */
 		ruleOptions: ruleOptions(booking),
 		due,

@@ -55,3 +55,21 @@ describe('chips', () => {
 		expect(isFiltered(chips[3].without)).toBe(true);
 	});
 });
+
+describe('filter "nicht im Import"', () => {
+	it('is read from the URL, written back and shown as a chip', () => {
+		const f = parseFilter(new URLSearchParams('konto=a1&abgleich=pruefen'), known);
+		expect(f.check).toBe(true);
+		expect(isFiltered(f)).toBe(true);
+		expect(filterQuery(f)).toBe('?konto=a1&abgleich=pruefen');
+		const chips = filterChips(f, { category: () => '', tag: () => '' });
+		expect(chips.map((c) => c.label)).toEqual(['Nicht im Import']);
+		expect(filterQuery(chips[0].without)).toBe('?konto=a1');
+	});
+
+	it('is off for any other value', () => {
+		const f = parseFilter(new URLSearchParams('abgleich=ja'), known);
+		expect(f).toEqual(EMPTY_FILTER);
+		expect(isFiltered(f)).toBe(false);
+	});
+});

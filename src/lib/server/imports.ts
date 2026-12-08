@@ -43,7 +43,7 @@ import {
 	type StoredDue,
 	type Suggestion
 } from '../import-match.js';
-import { syncDues } from './due.js';
+import { deleteDuesOf, syncDues } from './due.js';
 import { syncWebLogos } from './web-logos.js';
 import { activeRules } from './rules.js';
 import { categoryByRules } from '../rules.js';
@@ -1246,15 +1246,18 @@ export async function undoImport(
 			if (other === null) await tx.delete(dueItems).where(eq(dueItems.id, d.id));
 		}
 		if (undo.items.length) {
+			// Only real payments stand in the way. A due date that came since is booked
+			// provisionally – that booking is the app's own and goes with the item.
 			const [used] = await tx
 				.select({ id: bookings.id })
 				.from(bookings)
-				.where(inArray(bookings.recurringId, undo.items))
+				.where(and(inArray(bookings.recurringId, undo.items), ne(bookings.source, 'provisional')))
 				.limit(1);
 			if (used)
 				throw new ImportError(
 					'Ein beim Import angelegter Dauerposten hat inzwischen weitere Buchungen.'
 				);
+			for (const id of undo.items) await deleteDuesOf(tx, id);
 			await tx.delete(recurringItems).where(inArray(recurringItems.id, undo.items));
 		}
 		if (undo.createdDues.length)

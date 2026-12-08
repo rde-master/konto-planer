@@ -12,6 +12,8 @@
 	import X from '@lucide/svelte/icons/x';
 	import FormField from '#lib/components/FormField.svelte';
 	import SegmentedField from '#lib/components/SegmentedField.svelte';
+	import ToggleField from '#lib/components/ToggleField.svelte';
+	import BankMark from '#lib/components/BankMark.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import {
 		filterChips,
@@ -157,7 +159,8 @@
 			['max', v('max')],
 			['richtung', v('richtung')],
 			['kategorie', v('kategorie')],
-			['tag', v('tag')]
+			['tag', v('tag')],
+			['abgleich', v('abgleich') === 'on' ? 'pruefen' : null]
 		] as const)
 			if (val && !(k === 'richtung' && val === 'all'))
 				pairs.push(`${k}=${encodeURIComponent(val)}`);
@@ -333,16 +336,6 @@
 										<Icon class="size-5" strokeWidth={2.2} />
 									</span>
 								{/if}
-								{#if b.source === 'provisional'}
-									<!-- Not confirmed by the bank yet; the word stands in the line below. -->
-									<span
-										class="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-provisional text-[11px] leading-none font-bold text-black shadow-sm"
-										aria-hidden="true"
-										data-provisional-mark
-									>
-										?
-									</span>
-								{/if}
 							</span>
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-[17px]">{title(b)}</span>
@@ -350,13 +343,24 @@
 									{#if b.source === 'provisional'}
 										<span class="font-medium text-provisional-text">vorläufig</span> ·
 									{/if}
+									{#if b.bank === 'check'}
+										<span class="font-medium text-danger">nicht im Import</span> ·
+									{/if}
 									{subtitle(b)}
 								</span>
 							</span>
 							<span class={['shrink-0 text-[17px] tabular', b.amount > 0 && 'text-income']}>
 								{b.amount > 0 ? '+' : ''}{formatEuro(b.amount)}
 							</span>
-							<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
+							<!-- Behind the amount: booked by the bank (check), missing in its export (cross) or
+							     not booked yet (question mark). The mark takes the place of the arrow. -->
+							{#if b.bank}
+								<BankMark state={b.bank} />
+							{:else}
+								<span class="grid size-5 shrink-0 place-items-center" data-bank="none">
+									<ChevronRight class="size-5 text-label-3" strokeWidth={2.5} />
+								</span>
+							{/if}
 						</a>
 					</li>
 				{/each}
@@ -456,6 +460,12 @@
 					name="tag"
 					options={[{ value: '', label: 'Alle' }, ...data.tags]}
 					value={data.filter.tagId ?? ''}
+				/>
+				<ToggleField
+					label="Nur nicht im Import"
+					name="abgleich"
+					initial={data.filter.check ?? false}
+					hint="Buchungen im importierten Zeitraum, die im Auszug der Bank fehlten"
 				/>
 			</ul>
 		{/key}
