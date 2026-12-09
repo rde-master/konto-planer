@@ -190,6 +190,22 @@
 	const dueSaved = $derived(
 		(form?.action === 'changeDue' || form?.action === 'creditAmount') && 'success' in form
 	);
+	// Computed credit card statement: amount and day of the bank, or gone altogether.
+	const settlement = $derived(data.settlement);
+	let settlementOpen = $state(false);
+	let settlementDeleteOpen = $state(false);
+	const settlementErrors = $derived(
+		form?.action === 'settlementCorrect' && 'errors' in form ? form.errors : undefined
+	);
+	const settlementSaved = $derived(form?.action === 'settlementCorrect' && 'success' in form);
+	const settlementEnhance: SubmitFunction = () => {
+		duePending = true;
+		return async ({ result, update }) => {
+			duePending = false;
+			if (result.type !== 'failure') settlementOpen = false;
+			await update({ reset: false });
+		};
+	};
 	const credit = $derived(data.credit);
 	let creditOpen = $state(false);
 	const creditErrors = $derived(
@@ -387,6 +403,10 @@
 		<p role="status" class="mb-4 rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px]">
 			Vorläufige Buchung geändert.
 		</p>
+	{:else if settlementSaved}
+		<p role="status" class="mb-4 rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px]">
+			Abrechnung geändert. Was auf der Karte offen bleibt, steht in der nächsten Abrechnung.
+		</p>
 	{:else if templateSaved}
 		<p role="status" class="mb-4 rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px]">
 			Vorlage „{templateSaved}“ gesichert. Sie steht jetzt in der Schnellerfassung.
@@ -446,7 +466,7 @@
 				{#if booking.bank === 'confirmed'}
 					Von der Bank gebucht{data.confirmedBy
 						? ` · Import vom ${formatDay(data.confirmedBy.importedOn)}`
-						: ''}
+						: ''}{booking.correctedAt ? ' · von Hand korrigiert' : ''}
 				{:else}
 					{pendingText(booking.source)}
 				{/if}
@@ -480,6 +500,23 @@
 					<Button type="submit" disabled={savePending}>Sichern</Button>
 				</div>
 			</form>
+			{#if booking.source === 'import'}
+				<ListGroup
+					header="Von der Bank"
+					footer="Diese Buchung stammt aus dem Import der Karte. Ändere sie, wenn die Bank sie später anders abgerechnet hat – etwa bei vorgemerkten Umsätzen oder Zahlungen in fremder Währung."
+				>
+					{#if booking.iban}<ListRow label="IBAN" value={formatIban(booking.iban)} />{/if}
+					{#if booking.bookingText}<ListRow label="Buchungstext" value={booking.bookingText} />{/if}
+					{#if booking.bankCategory}<ListRow
+							label="Kategorie der Bank"
+							value={booking.bankCategory}
+						/>{/if}
+					<ListRow
+						label="Quelle"
+						value={booking.correctedAt ? 'Import, von Hand korrigiert' : 'Import'}
+					/>
+				</ListGroup>
+			{/if}
 		{:else}
 			<ListGroup header="Details">
 				<ListRow label="Datum" value={formatDay(booking.bookingDate)} />
@@ -555,6 +592,41 @@
 					</ListGroup>
 				{/if}
 			{/if}
+			{#if settlement}
+				<ListGroup
+					header="Kartenabrechnung"
+					footer={settlement.amountSet
+						? 'Betrag und Tag von Hand gesetzt; sie bleiben, auch wenn sich die Umsätze der Karte ändern.'
+						: 'Berechnet aus dem Saldo der Karte am Abrechnungstag. Hat die Bank anders abgebucht, korrigiere die Abrechnung; steht ihre Abbuchung schon als eigene Buchung da, lösche diese hier.'}
+				>
+					<ListRow label="Karte" value={settlement.cardName} />
+					<ListRow label="Abrechnung vom" value={formatDay(settlement.statementDate)} />
+					{#if settlement.amountSet}<ListRow label="Betrag" value="von Hand korrigiert" />{/if}
+				</ListGroup>
+				{#if settlement.canEdit}
+					<ListGroup>
+						<ListRow label="Abrechnung korrigieren" onclick={() => (settlementOpen = true)} />
+						{#if settlement.canReset}
+							<li>
+								<form method="POST" action="?/settlementCorrect" use:enhance>
+									<input type="hidden" name="reset" value="on" />
+									<button
+										type="submit"
+										class="flex min-h-11 w-full items-center px-4 py-2.5 text-left text-[17px] text-accent active:bg-fill"
+									>
+										Wieder berechnen
+									</button>
+								</form>
+							</li>
+						{/if}
+						<ListRow
+							label="Abrechnung löschen"
+							destructive
+							onclick={() => (settlementDeleteOpen = true)}
+						/>
+					</ListGroup>
+				{/if}
+			{/if}
 			{#if data.goalTransfer}
 				{@const gt = data.goalTransfer}
 				<ListGroup
@@ -610,7 +682,9 @@
 							? 'Vorläufige Buchungen ergeben sich aus dem Dauerposten.'
 							: booking.source === 'adjustment'
 								? 'Anpassungen entstehen beim Korrigieren des Kontostands. Ändern lassen sie sich nicht, nur löschen.'
-								: 'Du kannst diese Buchung nur ansehen.'}
+								: booking.source === 'settlement'
+									? 'Kartenabrechnungen bucht die App selbst – auf der Karte und auf dem Abrechnungskonto.'
+									: 'Du kannst diese Buchung nur ansehen.'}
 			</p>
 		{/if}
 		{#if data.transfer || data.assigned}
@@ -882,6 +956,71 @@
 	</Sheet>
 {/if}
 
+{#if settlement?.canEdit}
+	<Sheet
+		bind:open={settlementOpen}
+		title="Abrechnung korrigieren"
+		confirmLabel="Sichern"
+		formId="settlement-correct"
+		confirmDisabled={duePending}
+	>
+		<form
+			id="settlement-correct"
+			method="POST"
+			action="?/settlementCorrect"
+			use:enhance={settlementEnhance}
+		>
+			<ul
+				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+			>
+				<FormField
+					label="Abgebucht in €"
+					name="amount"
+					value={formatEuroInput(settlement.amount)}
+					inputmode="decimal"
+					autocomplete="off"
+					required
+					error={settlementErrors?.amount}
+				/>
+				<FormField
+					label="Abgebucht am"
+					name="debitDate"
+					type="date"
+					value={settlement.debitDate}
+					required
+					error={settlementErrors?.debitDate}
+				/>
+			</ul>
+			<p class="mt-1.5 px-4 text-[13px] text-label-2">
+				Trag ein, was die Bank wirklich abgebucht hat.
+				{#if settlement.state === 'imported'}
+					Eine Seite hat die Bank schon gebucht – sie bleibt, wie sie ist; geändert wird nur die
+					berechnete Buchung.
+				{:else}
+					Die Buchung auf der Karte und die auf dem Abrechnungskonto ändern sich gemeinsam.
+				{/if}
+				Die App rechnet diese Abrechnung dann nicht mehr neu.
+			</p>
+		</form>
+	</Sheet>
+
+	<Sheet bind:open={settlementDeleteOpen} title="Abrechnung löschen">
+		<p class="mb-6 px-4 text-center text-[15px]">
+			{#if settlement.state === 'imported'}
+				Die berechnete Buchung über {formatEuro(settlement.amount)} wird gelöscht und nicht wieder gebucht.
+				Die Seite, die die Bank schon gebucht hat, bleibt stehen.
+			{:else}
+				Die berechnete Abrechnung über {formatEuro(settlement.amount)} verschwindet von der Karte und
+				vom Abrechnungskonto und wird nicht wieder gebucht. Auf der Seite der Karte lässt sie sich unter
+				„Bisher abgebucht“ wieder berechnen.
+			{/if}
+		</p>
+		<form method="POST" action="?/settlementDelete" use:enhance>
+			<Button type="submit" variant="destructive">Löschen</Button>
+		</form>
+	</Sheet>
+{/if}
+
 {#if booking.canDelete}
 	<Sheet
 		bind:open={deleteOpen}
@@ -891,6 +1030,9 @@
 			Die {booking.source === 'adjustment' ? 'Anpassung' : 'Buchung'} über {formatEuro(
 				booking.amount
 			)} wird gelöscht. Im Papierkorb lässt sie sich 30 Tage lang wiederherstellen.
+			{#if booking.source === 'import'}
+				Der nächste Import bringt sie nicht zurück.
+			{/if}
 		</p>
 		<form method="POST" action="?/delete" use:enhance>
 			<Button type="submit" variant="destructive">Löschen</Button>

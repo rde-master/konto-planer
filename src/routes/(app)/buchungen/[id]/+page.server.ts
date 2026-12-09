@@ -8,7 +8,7 @@ import {
 	setSplit,
 	updateBooking
 } from '#lib/server/bookings.js';
-import { validateBooking } from '#lib/server/booking-rules.js';
+import { unchangedText, validateBooking } from '#lib/server/booking-rules.js';
 import { readBookingForm } from '#lib/server/booking-form.js';
 import { TemplateError, createTemplate } from '#lib/server/templates.js';
 import { validateTemplate } from '#lib/server/template-rules.js';
@@ -51,16 +51,31 @@ import { categorizeAlways, ruleOptions } from '#lib/server/payee-category.js';
 import { RuleError } from '#lib/server/rules.js';
 import { validateRule } from '#lib/server/rule-rules.js';
 import { confirmedBy } from '#lib/server/reconcile.js';
+import {
+	SettlementError,
+	correctSettlement,
+	deleteSettlement,
+	resetSettlement,
+	settlementForBooking
+} from '#lib/server/credit-cards.js';
+import { validateSettlement } from '#lib/credit-card.js';
+import { todayBerlin } from '#lib/dates.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
 	const booking = await getBookingFor(locals.user!, params.id);
 	if (!booking) error(404, 'Buchung nicht gefunden.');
 	const { options } = await bookingFormContext(locals.user!);
-	// The current account stays selectable while editing.
-	const accounts = options.bookingAccounts.some((a) => a.value === booking.accountId)
-		? options.bookingAccounts
-		: [{ value: booking.accountId, label: booking.account.name }, ...options.bookingAccounts];
+	// The current account stays selectable while editing; a row of a statement never moves.
+	const own = { value: booking.accountId, label: booking.account.name };
+	const accounts =
+		booking.source === 'import'
+			? [own]
+			: options.bookingAccounts.some((a) => a.value === booking.accountId)
+				? options.bookingAccounts
+				: [own, ...options.bookingAccounts];
+	const settlement =
+		booking.source === 'settlement' ? await settlementForBooking(locals.user!, booking.id) : null;
 	const due =
 		booking.source === 'provisional' ? await dueForBooking(locals.user!, booking.id) : null;
 	const credit =
@@ -113,6 +128,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		ruleOptions: ruleOptions(booking),
 		due,
 		credit,
+		/** Computed credit card statement behind the booking: editors of the card correct it. */
+		settlement,
 		goalTransfer,
 		accounts,
 		categoryGroups: options.categoryGroups,
@@ -229,8 +246,21 @@ export const actions: Actions = {
 		const booking = await getBookingFor(user, params.id);
 		if (!booking) error(404, 'Buchung nicht gefunden.');
 		ctx.accountIds.add(booking.accountId);
-		const { values, errors } = validateBooking(input, ctx);
+		// What the bank wrote may be longer than a note typed by hand: untouched, it stays.
+		const bank = booking.source === 'import';
+		const keepPayee = bank && unchangedText(input.counterparty, booking.counterparty);
+		const keepPurpose = bank && unchangedText(input.purpose, booking.purpose);
+		const { values, errors } = validateBooking(
+			{
+				...input,
+				...(keepPayee ? { counterparty: '' } : {}),
+				...(keepPurpose ? { purpose: '' } : {})
+			},
+			ctx
+		);
 		if (!values) return fail(400, { action: 'update', input, errors });
+		if (keepPayee) values.counterparty = booking.counterparty;
+		if (keepPurpose) values.purpose = booking.purpose;
 		try {
 			await updateBooking(user, params.id, values);
 		} catch (e) {
@@ -315,6 +345,51 @@ export const actions: Actions = {
 			throw e;
 		}
 		return { action: 'creditAmount', success: true };
+	},
+
+	/** Card statement: the amount and day of the bank, or back to the computed ones. */
+	settlementCorrect: async ({ request, locals, params }) => {
+		const user = locals.user!;
+		const settlement = await settlementForBooking(user, params.id);
+		if (!settlement) error(404, 'Buchung nicht gefunden.');
+		const data = await request.formData();
+		try {
+			if (formString(data, 'reset') === 'on') await resetSettlement(user, settlement.id);
+			else {
+				const { values, errors } = validateSettlement(
+					{
+						amount: parseEuro(formString(data, 'amount')),
+						debitDate: formString(data, 'debitDate')
+					},
+					{ statementDate: settlement.statementDate, today: todayBerlin() }
+				);
+				if (!values) return fail(400, { action: 'settlementCorrect' as const, errors });
+				await correctSettlement(user, settlement.id, values);
+			}
+		} catch (e) {
+			if (e instanceof SettlementError)
+				return fail(400, { action: 'settlementCorrect' as const, message: e.message });
+			throw e;
+		}
+		// Recomputing replaces both bookings: this one may be gone.
+		if (!(await getBookingFor(user, params.id)))
+			redirect(303, `/konten/${settlement.cardAccountId}`);
+		return { action: 'settlementCorrect' as const, success: true };
+	},
+
+	/** Card statement: the computed bookings go and are not booked again. */
+	settlementDelete: async ({ locals, params }) => {
+		const user = locals.user!;
+		const settlement = await settlementForBooking(user, params.id);
+		if (!settlement) error(404, 'Buchung nicht gefunden.');
+		try {
+			await deleteSettlement(user, settlement.id);
+		} catch (e) {
+			if (e instanceof SettlementError)
+				return fail(400, { action: 'settlementDelete' as const, message: e.message });
+			throw e;
+		}
+		redirect(303, `/konten/${settlement.cardAccountId}`);
 	},
 
 	skipDue: async ({ locals, params }) => {

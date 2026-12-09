@@ -17,7 +17,7 @@
 	import AccountFields from '#lib/components/AccountFields.svelte';
 	import CreditCard from '@lucide/svelte/icons/credit-card';
 	import { ACCOUNT_TYPE_LABELS } from '#lib/account-types.js';
-	import { settlementText } from '#lib/credit-card.js';
+	import { SETTLEMENT_STATE_LABELS, settlementText } from '#lib/credit-card.js';
 	import FormField from '#lib/components/FormField.svelte';
 	import GoalRow from '#lib/components/GoalRow.svelte';
 	import BalanceChart from '#lib/components/BalanceChart.svelte';
@@ -127,7 +127,8 @@
 			cutoff: 'Stichtag gesichert.',
 			rate: 'Zinssatz gesichert.',
 			rateDelete: 'Zinssatz gelöscht.',
-			rhythm: 'Rhythmus der Gutschrift gesichert.'
+			rhythm: 'Rhythmus der Gutschrift gesichert.',
+			settlementReset: 'Die Abrechnung wird wieder berechnet.'
 		}[form.action];
 	});
 
@@ -333,6 +334,50 @@
 					Buchung.
 				</p>
 			</section>
+			{#if data.card.past.length}
+				<section class="mb-8" aria-label="Bisher abgebucht">
+					<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Bisher abgebucht</h2>
+					<ul
+						class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+					>
+						{#each data.card.past as s (s.id)}
+							<li
+								class="flex min-h-11 items-center gap-3 px-4 py-2.5"
+								aria-label="Abbuchung für {formatDay(s.statementDate)}"
+								data-settlement={s.state}
+							>
+								<span class="min-w-0 flex-1">
+									{#if s.cardBookingId}
+										<a class="block text-accent" href={resolve(`buchungen/${s.cardBookingId}`)}>
+											Abrechnung {formatDay(s.statementDate)}
+										</a>
+									{:else}
+										<span class="block">Abrechnung {formatDay(s.statementDate)}</span>
+									{/if}
+									<span class="block text-[13px] text-label-2">
+										{s.state === 'deleted' || s.state === 'none'
+											? SETTLEMENT_STATE_LABELS[s.state]
+											: `${formatDay(s.debitDate)} · ${SETTLEMENT_STATE_LABELS[s.state]}`}
+									</span>
+								</span>
+								{#if s.canReset}
+									<form method="POST" action="?/settlementReset" use:enhance>
+										<input type="hidden" name="settlementId" value={s.id} />
+										<button type="submit" class="kp-text-button text-[15px] text-accent">
+											Wieder berechnen
+										</button>
+									</form>
+								{/if}
+								{#if s.amount}<span class="tabular">{formatEuro(s.amount)}</span>{/if}
+							</li>
+						{/each}
+					</ul>
+					<p class="mt-1.5 px-4 text-[13px] text-label-2">
+						Hat die Bank anders abgebucht als berechnet, öffne die Abrechnung und korrigiere oder
+						lösche sie.
+					</p>
+				</section>
+			{/if}
 		{/if}
 
 		{#if data.plan}

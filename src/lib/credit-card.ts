@@ -105,3 +105,66 @@ export function pendingSettlements(
 export function settlementText(statementDay: number, debitDay: number): string {
 	return `Abrechnung am ${statementDay}., Abbuchung am ${debitDay}.`;
 }
+
+/**
+ * On a credit card the rows of the statement can be corrected and deleted by hand, too:
+ * card exports list pending payments that change later, and amounts in foreign currency.
+ */
+export function cardCorrectable(accountType: string, source: string): boolean {
+	return accountType === 'kreditkarte' && source === 'import';
+}
+
+/** Whether a correction changed what counts for the balance (amount or day). */
+export function balanceChanged(
+	before: { amount: number; bookingDate: string },
+	after: { amount: number; bookingDate: string }
+): boolean {
+	return before.amount !== after.amount || before.bookingDate !== after.bookingDate;
+}
+
+export type SettlementInput = { amount: string; debitDate: string };
+
+/**
+ * A settlement set by hand: the amount the bank debited (positive cents) and the day.
+ * The day must not lie before the statement or in the future.
+ */
+export function validateSettlement(
+	input: { amount: number | null; debitDate: string },
+	ctx: { statementDate: string; today: string }
+): { values?: { amount: number; debitDate: string }; errors?: Record<string, string> } {
+	const errors: Record<string, string> = {};
+	if (input.amount === null || !(input.amount > 0))
+		errors.amount = 'Bitte einen Betrag größer 0 eingeben, z. B. 412,30.';
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(input.debitDate) || Number.isNaN(Date.parse(input.debitDate)))
+		errors.debitDate = 'Bitte einen Tag wählen.';
+	else if (input.debitDate < ctx.statementDate)
+		errors.debitDate = 'Die Abbuchung kann nicht vor dem Abrechnungstag liegen.';
+	else if (input.debitDate > ctx.today)
+		errors.debitDate = 'Die Abbuchung kann nicht in der Zukunft liegen.';
+	if (Object.keys(errors).length) return { errors };
+	return { values: { amount: input.amount!, debitDate: input.debitDate } };
+}
+
+/** State of a stored settlement in the user's words (account page, booking page). */
+export function settlementState(s: {
+	amount: number;
+	amountSet: boolean;
+	/** Bookings of the settlement the app computed (0–2). */
+	computedSides: number;
+	/** Bookings the bank's import put in their place (0–2). */
+	bankSides: number;
+}): 'computed' | 'set' | 'deleted' | 'imported' | 'none' {
+	if (s.amountSet && s.computedSides > 0) return 'set';
+	if (s.bankSides > 0) return 'imported';
+	if (s.amountSet) return 'deleted';
+	if (s.computedSides > 0) return 'computed';
+	return s.amount ? 'imported' : 'none';
+}
+
+export const SETTLEMENT_STATE_LABELS: Record<ReturnType<typeof settlementState>, string> = {
+	computed: 'berechnet',
+	set: 'von Hand korrigiert',
+	deleted: 'von Hand gelöscht',
+	imported: 'von der Bank gebucht',
+	none: 'nichts abzubuchen'
+};

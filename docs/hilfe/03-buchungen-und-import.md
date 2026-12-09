@@ -10,7 +10,7 @@ In der Liste erkennst du auf einen Blick, was eine Buchung ist: Zahlungen, die z
 
 ### Die Seite einer Buchung
 
-Die Seite einer Buchung hat drei Reiter: **Buchung** zeigt die Angaben (bei von Hand erfassten Buchungen zum Ändern) und unter „Gehört zu“ den Dauerposten oder die Umbuchung, zu der sie gehört. **Einordnen** enthält Aufteilen, Tags, gemeinsame Ausgabe und Logo. Unter **Aktionen** stehen Dauerposten zuordnen, als Umbuchung kennzeichnen, „Immer so einordnen“, Vorlage und Löschen.
+Die Seite einer Buchung hat drei Reiter: **Buchung** zeigt die Angaben (bei von Hand erfassten Buchungen und bei importierten Buchungen einer Kreditkarte zum Ändern, siehe [Kreditkarte](04-planen-und-sparen.md#umsaetze-der-karte-korrigieren-oder-loeschen)) und unter „Gehört zu“ den Dauerposten oder die Umbuchung, zu der sie gehört. **Einordnen** enthält Aufteilen, Tags, gemeinsame Ausgabe und Logo. Unter **Aktionen** stehen Dauerposten zuordnen, als Umbuchung kennzeichnen, „Immer so einordnen“, Vorlage und Löschen.
 
 ## Umbuchung zwischen zwei Konten
 
@@ -35,7 +35,7 @@ Auf der Kontoseite **CSV importieren** wählen und den Export deiner Bank hochla
 - **neu**: wird als Buchung übernommen
 - **Dauerposten**: gehört zu einer erwarteten Zahlung; die vorläufige Buchung wird ersetzt
 - **ersetzt**: ersetzt eine manuelle Buchung mit gleichem Betrag (±3 Tage) – oder eine Buchung, die die App selbst angelegt hat: die Gegenbuchung aus dem Import des anderen Kontos, die Umbuchung für ein Sparziel, die berechnete Kreditkarten-Abrechnung
-- **Dublette**: schon importiert, wird übersprungen
+- **Dublette**: schon importiert („schon vorhanden“) oder von dir nach einem früheren Import gelöscht („von dir gelöscht“), wird übersprungen
 
 Einen Dauerposten erkennt der Import der Reihe nach an Mandat und Gläubiger-ID, an der IBAN, am Namen (mit einer Fälligkeit in den zehn Tagen davor oder danach) und zuletzt an Betrag und Datum (±3 Tage; bei Zahlungen ohne IBAN wie auf der Kreditkarte ±10 Tage, wenn nur ein Dauerposten mit genau diesem Betrag in Frage kommt). Beim Namen zählt nur, was bleibt: Datum, Uhrzeit und Belegnummern, die vor allem Kreditkartenabrechnungen an den Namen hängen („FILMDIENST 24.11.“), werden nicht mitverglichen. Hat ein Empfänger bei gleicher IBAN einen neuen Namen, gilt die Zahlung weiter als sein Dauerposten, wenn eine Fälligkeit in der Nähe liegt. Nur über den Namen erkannt wird eine Zahlung, wenn der Betrag höchstens 30 % vom Plan abweicht – außer bei Dauerposten mit schwankendem Betrag. So wird eine regelmäßige Kartenzahlung nicht doppelt geführt (vorläufig und importiert), sondern ersetzt die vorläufige Buchung.
 
@@ -88,7 +88,7 @@ Ein Import lässt sich rückgängig machen, solange er der jüngste auf dem Kont
 Hinter dem Betrag jeder Buchung steht, was die Bank dazu sagt:
 
 - **Grüner Haken**: Die Buchung stammt aus dem Auszug der Bank – sie ist gebucht.
-- **Rotes Kreuz** („nicht im Import“): Die Buchung liegt in einem importierten Zeitraum, stand aber nicht im Auszug. Das ist eine vorläufige Buchung, die die Bank nicht gebucht hat, eine von Hand erfasste Buchung oder eine, die die App selbst berechnet hat. Diese Buchungen musst du prüfen – die Buchung selbst nennt die Möglichkeiten: verschieben oder zurücknehmen (vorläufige Buchung), Betrag und Tag korrigieren oder löschen (von Hand erfasst), oder die schon importierte Zahlung dem Dauerposten zuordnen, wenn sie unter anderem Namen oder Betrag kam.
+- **Rotes Kreuz** („nicht im Import“): Die Buchung liegt in einem importierten Zeitraum, stand aber nicht im Auszug. Das ist eine vorläufige Buchung, die die Bank nicht gebucht hat, eine von Hand erfasste Buchung oder eine, die die App selbst berechnet hat. Diese Buchungen musst du prüfen – die Buchung selbst nennt die Möglichkeiten: verschieben oder zurücknehmen (vorläufige Buchung), Betrag und Tag korrigieren oder löschen (von Hand erfasst), oder die schon importierte Zahlung dem Dauerposten zuordnen, wenn sie unter anderem Namen oder Betrag kam. Eine berechnete Kartenabrechnung korrigierst oder löschst du (siehe [Kreditkarte](04-planen-und-sparen.md#abrechnung-korrigieren-oder-loeschen)).
 - **Fragezeichen**: Die Bank hat die Buchung noch nicht gebucht, soweit die App weiß – vorläufige Buchungen und alles nach dem letzten Auszug. Der nächste Import macht daraus einen Haken oder ein Kreuz.
 
 Der letzte Tag einer Datei zählt erst, wenn sie an einem späteren Tag importiert wurde – am selben Tag kann die Bank noch buchen. Konten, für die nie ein Auszug importiert wurde, zeigen nur bei vorläufigen Buchungen ein Fragezeichen.

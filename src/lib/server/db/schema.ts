@@ -418,6 +418,11 @@ export const bookings = pgTable(
 		 * the due sync never takes it for the payment of a due date.
 		 */
 		noRecurring: boolean('no_recurring').notNull().default(false),
+		/**
+		 * An imported booking whose amount or day was changed by hand (credit cards only): it is
+		 * still the row of the statement, but no longer says what the bank said.
+		 */
+		correctedAt: timestamp('corrected_at', { withTimezone: true }),
 		/** Category of the bank export (a hint only). */
 		bankCategory: text('bank_category'),
 		creditorId: text('creditor_id'),
@@ -1117,9 +1122,31 @@ export const cardSettlements = pgTable(
 		amount: bigint('amount', { mode: 'number' }).notNull(),
 		giroBookingId: uuid('giro_booking_id').references(() => bookings.id, { onDelete: 'set null' }),
 		cardBookingId: uuid('card_booking_id').references(() => bookings.id, { onDelete: 'set null' }),
+		/**
+		 * Corrected or deleted by hand: the app no longer recomputes it. Deleted = no bookings and
+		 * amount 0.
+		 */
+		amountSet: boolean('amount_set').notNull().default(false),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(t) => [uniqueIndex('card_settlements_card_statement_idx').on(t.cardAccountId, t.statementDate)]
+);
+
+/**
+ * Rows of a statement the user deleted after the import (credit cards): the next import of an
+ * overlapping period skips them instead of bringing them back. Restoring the booking from the
+ * trash removes the entry.
+ */
+export const importIgnores = pgTable(
+	'import_ignores',
+	{
+		accountId: uuid('account_id')
+			.notNull()
+			.references(() => accounts.id, { onDelete: 'cascade' }),
+		checksum: text('checksum').notNull(),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(t) => [primaryKey({ columns: [t.accountId, t.checksum] })]
 );
 
 /**

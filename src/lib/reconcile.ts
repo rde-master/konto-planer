@@ -101,7 +101,7 @@ export function checkAdvice(source: string): string {
 	if (source === 'adjustment')
 		return 'Eine Korrektur des Kontostands im importierten Zeitraum. Stimmt der Stand nach dem Import, lösche sie.';
 	if (source === 'settlement')
-		return 'Von der App berechnete Kartenabrechnung. Die Bank hat sie so nicht gebucht – prüfe die Umsätze der Karte und die tatsächliche Abbuchung.';
+		return 'Von der App berechnete Kartenabrechnung. Die Bank hat sie so nicht gebucht: Hat sie einen anderen Betrag oder an einem anderen Tag abgebucht, korrigiere die Abrechnung; steht ihre Abbuchung schon als eigene Buchung da, lösche die Abrechnung.';
 	if (source === 'interest')
 		return 'Von der App berechnete Zinsen. Die Bank hat in diesem Zeitraum keine Gutschrift dafür gebucht – prüfe Zinssatz und Rhythmus.';
 	if (source === 'goal')

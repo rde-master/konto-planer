@@ -351,6 +351,13 @@
       "when": 1795850490070,
       "tag": "0049_pushover",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1796799502678,
+      "tag": "0050_card_corrections",
+      "breakpoints": true
     }
   ]
 }

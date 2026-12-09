@@ -42,6 +42,15 @@ function optional(value: string, max: number, field: string, errors: FieldErrors
 	return v || null;
 }
 
+/**
+ * A text of the bank left as it was in the form of an imported booking. It may be longer than
+ * a note typed by hand, so it is kept as stored instead of being validated.
+ */
+export function unchangedText(input: string, stored: string | null): boolean {
+	const norm = (v: string) => v.trim().replace(/\s+/g, ' ');
+	return norm(input) === norm(stored ?? '');
+}
+
 /** Validates a manual booking. The amount is entered positive; the kind gives the sign. */
 export function validateBooking(
 	input: BookingInput,

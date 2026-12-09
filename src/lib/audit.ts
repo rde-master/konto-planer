@@ -253,6 +253,9 @@ const FIELD_LABELS: Record<string, string> = {
 	debitDay: 'Abbuchungstag',
 	cardSettlement: 'Kreditkartenabrechnung vom',
 	settlementAccount: 'Abgebucht von',
+	debitDate: 'Abbuchung am',
+	settlementDeleted: 'Abrechnung gelöscht',
+	settlementComputed: 'Abrechnung wieder berechnet',
 	bookingsCategorized: 'Kategorisierte Buchungen',
 	bankBalance: 'Saldo laut Bank',
 	appBalanceAfter: 'Stand laut App'

@@ -148,6 +148,18 @@ describe('analyzeRows', () => {
 		expect(result.filter((r) => r.status === 'replace').map((r) => r.replace?.id)).toEqual(['m1']);
 		expect(result.filter((r) => r.status === 'duplicate')).toHaveLength(1);
 	});
+
+	it('skips rows whose booking the user deleted, and says so', () => {
+		const gone = rows[0].checksum;
+		const result = analyzeRows(rows, { ...base, removed: new Set([gone]) });
+		const skipped = result.filter((r) => r.checksum === gone);
+		expect(skipped.every((r) => r.status === 'duplicate' && r.removed === true)).toBe(true);
+		// Duplicates for another reason are not marked.
+		const known = analyzeRows(rows, { ...base, known: new Set([gone]) });
+		expect(known.filter((r) => r.checksum === gone).every((r) => r.removed === undefined)).toBe(
+			true
+		);
+	});
 });
 
 /** A card statement row: no IBAN, the day of purchase in the name. */
