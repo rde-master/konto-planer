@@ -34,7 +34,7 @@
 	};
 
 	function statusText(r: (typeof view.rows)[number]): string {
-		if (r.status === 'duplicate') return 'schon vorhanden';
+		if (r.status === 'duplicate') return r.removed ? 'von dir gelöscht' : 'schon vorhanden';
 		if (r.status === 'recurring' && r.recurring)
 			return `Dauerposten „${r.recurring.name}“ (${VIA[r.recurring.via]})`;
 		if (r.status === 'interest' && r.interest)

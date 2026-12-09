@@ -67,6 +67,8 @@ export type CounterCandidate = { id: string; accountId: string; date: string; am
 export type ImportContext = {
 	accountId: string;
 	known: Set<string>;
+	/** Checksums of rows the user deleted after an earlier import: skipped like duplicates. */
+	removed?: Set<string>;
 	items: MatchItem[];
 	dues: StoredDue[];
 	replaceable: Replaceable[];
@@ -89,6 +91,8 @@ export type RecurringMatch = {
 export type AnalyzedRow = ImportRow & {
 	checksum: string;
 	status: 'new' | 'duplicate' | 'recurring' | 'replace' | 'interest';
+	/** A duplicate only because the user deleted the booking of this row by hand. */
+	removed?: boolean;
 	recurring: RecurringMatch | null;
 	/**
 	 * Interest credited by the bank (savings accounts): the period it closes and the credit the
@@ -266,7 +270,8 @@ export function analyzeRows(
 	rows: (ImportRow & { checksum: string; assign?: Assignment })[],
 	ctx: ImportContext
 ): AnalyzedRow[] {
-	const seen = new Set(ctx.known);
+	const stored = new Set([...ctx.known, ...(ctx.removed ?? [])]);
+	const seen = new Set(stored);
 	const freeReplace = [...ctx.replaceable];
 	const freeCounter = [...ctx.counterCandidates];
 	const taken = new Set(
@@ -298,7 +303,7 @@ export function analyzeRows(
 	type Found = { item: MatchItem; via: RecurringMatch['via']; due: ExpectedDue | null };
 	// Assigned by hand: these rows choose their due date first.
 	const byHand = new Map<number, Found>();
-	const first = new Set(ctx.known);
+	const first = new Set(stored);
 	for (const r of ordered) {
 		if (first.has(r.checksum)) continue;
 		first.add(r.checksum);
@@ -315,7 +320,11 @@ export function analyzeRows(
 	for (const [position, r] of ordered.entries()) {
 		const base = { ...r, recurring: null, interest: null, replace: null, transfer: null };
 		if (seen.has(r.checksum)) {
-			out.set(r.line, { ...base, status: 'duplicate' });
+			out.set(r.line, {
+				...base,
+				status: 'duplicate',
+				...(ctx.removed?.has(r.checksum) ? { removed: true } : {})
+			});
 			continue;
 		}
 		seen.add(r.checksum);

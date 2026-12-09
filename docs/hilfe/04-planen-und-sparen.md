@@ -26,6 +26,25 @@ Am **Gehaltstag** schlägt die Übersicht vor, wie viel aufs Sparbuch kann, ohne
 
 Eine Kreditkarte bekommt ein **Abrechnungskonto** (Girokonto), einen **Abrechnungstag** und einen **Abbuchungstag**. Am Abrechnungstag wird der Saldo festgestellt, am Abbuchungstag bucht die App ihn automatisch vom Girokonto auf die Karte. Die nächste Abbuchung – Saldo plus geplante Kartenzahlungen – zählt schon vorher im Mindestbestand des Girokontos. Kommt die echte Abbuchung per Import, ersetzt sie die berechnete.
 
+### Abrechnung korrigieren oder löschen
+
+Die berechnete Abrechnung stimmt nur, wenn alle Umsätze der Karte in der App stehen. Hat die Bank anders abgebucht, öffne die Buchung „Kreditkartenabrechnung vom …“ (auf der Karte oder auf dem Girokonto; auf der Seite der Karte auch über **Bisher abgebucht**):
+
+- **Abrechnung korrigieren**: Trag den Betrag ein, den die Bank abgebucht hat, und den Tag. Die Buchung auf der Karte und die auf dem Girokonto ändern sich gemeinsam. Die App rechnet diese Abrechnung dann nicht mehr neu; was auf der Karte offen bleibt, steht in der nächsten Abrechnung.
+- **Abrechnung löschen**: Die berechnete Abrechnung verschwindet von beiden Konten und wird nicht wieder gebucht – richtig, wenn die Abbuchung der Bank schon als eigene importierte Buchung dasteht und die Abrechnung nun doppelt ist.
+- **Wieder berechnen** (an der Buchung oder unter „Bisher abgebucht“) nimmt beides zurück: Die App berechnet und bucht die Abrechnung wieder selbst.
+
+Hat die Bank eine Seite der Abrechnung schon per Import gebucht, bleibt diese Seite, wie die Bank sie gebucht hat.
+
+### Umsätze der Karte korrigieren oder löschen
+
+Auf einer Kreditkarte kannst du auch **importierte** Buchungen ändern und löschen – anders als auf dem Girokonto, wo der Auszug der Bank gilt. Kartenabrechnungen enthalten oft vorgemerkte Umsätze, die später mit anderem Betrag oder Tag gebucht werden, und Zahlungen in fremder Währung, die nachträglich angepasst werden.
+
+- **Ändern**: Die Seite der Buchung zeigt das Formular wie bei einer von Hand erfassten Buchung. Nach einer Änderung von Betrag oder Tag steht dort „von Hand korrigiert“. Das Konto lässt sich nicht wechseln.
+- **Löschen**: Reiter **Aktionen › Buchung löschen**. Die Buchung liegt 30 Tage im Papierkorb. Der nächste Import bringt sie nicht zurück; in der Vorschau steht bei der Zeile „von dir gelöscht“. Stellst du sie aus dem Papierkorb wieder her, gilt sie wieder als Zeile des Auszugs.
+
+Von Hand erfasste Kartenbuchungen änderst und löschst du wie überall; vorläufige Buchungen eines Dauerpostens verschiebst du, passt ihren Betrag an oder nimmst sie zurück.
+
 ## Was wäre wenn
 
 Unter **Was wäre wenn** probierst du Änderungen aus, ohne echte Daten zu verändern: neuen Vertrag hinzufügen, einen kündigen, einen Betrag ändern. Die App zeigt, wie sich Verfügbar, Mindestbestand und der tiefste Stand ändern.

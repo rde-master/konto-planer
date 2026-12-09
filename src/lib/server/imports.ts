@@ -5,10 +5,12 @@ import {
 	accounts,
 	bookingParts,
 	bookings,
+	cardSettlements,
 	categories,
 	counterpartyCategories,
 	dueItems,
 	goalTransfers,
+	importIgnores,
 	imports,
 	interestCredits,
 	recurringAliases,
@@ -142,71 +144,90 @@ export async function loadContext(executor: Executor, accountId: string, rows: S
 	const dates = rows.map((r) => r.bookingDate).sort();
 	const from = addDays(dates[0] ?? '2000-01-01', -CONTEXT_DAYS);
 	const to = addDays(dates.at(-1) ?? '2000-01-01', CONTEXT_DAYS);
-	const [stored, items, ownAccounts, near, others, mapping, cats, rules] = await Promise.all([
-		rows.length
-			? executor
-					.select({ checksum: bookings.checksum })
-					.from(bookings)
-					.where(
-						and(
-							eq(bookings.accountId, accountId),
-							inArray(
-								bookings.checksum,
-								rows.map((r) => r.checksum)
+	const [stored, removed, items, ownAccounts, near, others, mapping, cats, rules] =
+		await Promise.all([
+			rows.length
+				? executor
+						.select({ checksum: bookings.checksum })
+						.from(bookings)
+						.where(
+							and(
+								eq(bookings.accountId, accountId),
+								inArray(
+									bookings.checksum,
+									rows.map((r) => r.checksum)
+								)
 							)
 						)
+				: [],
+			// Rows the user deleted by hand stay away.
+			rows.length
+				? executor
+						.select({ checksum: importIgnores.checksum })
+						.from(importIgnores)
+						.where(
+							and(
+								eq(importIgnores.accountId, accountId),
+								inArray(
+									importIgnores.checksum,
+									rows.map((r) => r.checksum)
+								)
+							)
+						)
+				: [],
+			executor
+				.select()
+				.from(recurringItems)
+				.where(
+					and(
+						isNull(recurringItems.archivedAt),
+						or(
+							eq(recurringItems.accountId, accountId),
+							eq(recurringItems.targetAccountId, accountId)
+						)
 					)
-			: [],
-		executor
-			.select()
-			.from(recurringItems)
-			.where(
-				and(
-					isNull(recurringItems.archivedAt),
-					or(eq(recurringItems.accountId, accountId), eq(recurringItems.targetAccountId, accountId))
-				)
-			),
-		executor
-			.select({
-				id: accounts.id,
-				name: accounts.name,
-				iban: accounts.iban,
-				type: accounts.type,
-				interestRhythm: accounts.interestRhythm,
-				archivedAt: accounts.archivedAt
-			})
-			.from(accounts),
-		executor
-			.select()
-			.from(bookings)
-			.where(
-				and(
-					eq(bookings.accountId, accountId),
-					gte(bookings.bookingDate, from),
-					lte(bookings.bookingDate, to)
-				)
-			),
-		executor
-			.select({
-				id: bookings.id,
-				accountId: bookings.accountId,
-				date: bookings.bookingDate,
-				amount: bookings.amount
-			})
-			.from(bookings)
-			.where(
-				and(
-					ne(bookings.accountId, accountId),
-					isNull(bookings.counterBookingId),
-					inArray(bookings.source, ['manual', 'import']),
-					gte(bookings.bookingDate, from),
-					lte(bookings.bookingDate, to)
-				)
-			),
-		executor.select().from(counterpartyCategories),
-		executor.select({ id: categories.id, name: categories.name }).from(categories),
-		activeRules(executor)
-	]);
+				),
+			executor
+				.select({
+					id: accounts.id,
+					name: accounts.name,
+					iban: accounts.iban,
+					type: accounts.type,
+					interestRhythm: accounts.interestRhythm,
+					archivedAt: accounts.archivedAt
+				})
+				.from(accounts),
+			executor
+				.select()
+				.from(bookings)
+				.where(
+					and(
+						eq(bookings.accountId, accountId),
+						gte(bookings.bookingDate, from),
+						lte(bookings.bookingDate, to)
+					)
+				),
+			executor
+				.select({
+					id: bookings.id,
+					accountId: bookings.accountId,
+					date: bookings.bookingDate,
+					amount: bookings.amount
+				})
+				.from(bookings)
+				.where(
+					and(
+						ne(bookings.accountId, accountId),
+						isNull(bookings.counterBookingId),
+						inArray(bookings.source, ['manual', 'import']),
+						gte(bookings.bookingDate, from),
+						lte(bookings.bookingDate, to)
+					)
+				),
+			executor.select().from(counterpartyCategories),
+			executor.select({ id: categories.id, name: categories.name }).from(categories),
+			activeRules(executor)
+		]);
 	const itemIds = items.map((i) => i.id);
 	const [amounts, dues, aliases] = itemIds.length
 		? await Promise.all([
@@ -274,6 +295,7 @@ export async function loadContext(executor: Executor, accountId: string, rows: S
 	const ctx: ImportContext = {
 		accountId,
 		known: new Set(stored.map((s) => s.checksum).filter((c) => c !== null)),
+		removed: new Set(removed.map((r) => r.checksum)),
 		items: matchItems,
 		dues: storedDues,
 		replaceable: near
@@ -486,6 +508,7 @@ function bookingValues(r: StoredRow, accountId: string, importId: string, actorI
 function stripAnalysis(r: AnalyzedRow): StoredRow {
 	const copy: Partial<AnalyzedRow> & { categoryId?: unknown } = { ...r };
 	delete copy.status;
+	delete copy.removed;
 	delete copy.recurring;
 	delete copy.interest;
 	delete copy.replace;
@@ -524,6 +547,8 @@ type UndoData = {
 	createdCredits?: string[];
 	/** Goal transfers whose booking the bank's row replaced. */
 	goalLinks?: { id: string; bookingId: string | null; targetBookingId: string | null }[];
+	/** Card settlements whose computed booking the bank's row replaced (the side and its old id). */
+	settlementLinks?: { id: string; side: 'giroBookingId' | 'cardBookingId'; bookingId: string }[];
 };
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -663,7 +688,8 @@ export async function commitImport(
 			aliases: [],
 			credits: [],
 			createdCredits: [],
-			goalLinks: []
+			goalLinks: [],
+			settlementLinks: []
 		};
 		let created = 0;
 		let matched = 0;
@@ -803,6 +829,26 @@ export async function commitImport(
 						.update(bookings)
 						.set({ counterBookingId: old.counterBookingId })
 						.where(eq(bookings.id, booking.id));
+				}
+				// A computed card settlement: its row keeps track, now with the bank's booking.
+				if (old?.source === 'settlement') {
+					const [row] = await tx
+						.select()
+						.from(cardSettlements)
+						.where(
+							or(
+								eq(cardSettlements.giroBookingId, old.id),
+								eq(cardSettlements.cardBookingId, old.id)
+							)
+						);
+					if (row) {
+						const side = row.giroBookingId === old.id ? 'giroBookingId' : 'cardBookingId';
+						undo.settlementLinks!.push({ id: row.id, side, bookingId: old.id });
+						await tx
+							.update(cardSettlements)
+							.set({ [side]: booking.id })
+							.where(eq(cardSettlements.id, row.id));
+					}
 				}
 				// A transfer booked for a savings goal: the goal keeps it, now with the bank's row,
 				// and both sides stay linked (so it still counts as internal).
@@ -1303,6 +1349,12 @@ export async function undoImport(
 				.update(goalTransfers)
 				.set({ bookingId: g.bookingId, targetBookingId: g.targetBookingId })
 				.where(eq(goalTransfers.id, g.id));
+		// The computed settlement is back: its row points to it again and is recomputed.
+		for (const s of undo.settlementLinks ?? [])
+			await tx
+				.update(cardSettlements)
+				.set({ [s.side]: s.bookingId })
+				.where(eq(cardSettlements.id, s.id));
 		for (const a of undo.amounts) {
 			const where = and(
 				eq(recurringAmounts.recurringId, a.recurringId),

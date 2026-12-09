@@ -7,9 +7,16 @@ import {
 	recurringAmounts,
 	recurringItems
 } from './db/schema.js';
-import { audit } from './audit.js';
+import { audit, type Actor } from './audit.js';
+import { canEditAccount, type Viewer } from './account-rules.js';
+import { getAccountFor } from './accounts.js';
 import { openPayments, type PlannedItem } from '../due.js';
-import { pendingSettlements, type CardEvent, type Settlement } from '../credit-card.js';
+import {
+	pendingSettlements,
+	settlementState,
+	type CardEvent,
+	type Settlement
+} from '../credit-card.js';
 import { addDays } from '../recurring.js';
 import { formatDay, todayBerlin } from '../dates.js';
 
@@ -138,6 +145,8 @@ async function storedRows(cardId: string): Promise<StoredRow[]> {
 
 /** Still computed: nothing to settle, or both bookings untouched (no import replaced one). */
 function isOpen(r: StoredRow): boolean {
+	// Corrected or deleted by hand: stays as the user left it.
+	if (r.amountSet) return false;
 	if (!r.giroBookingId && !r.cardBookingId) return r.amount === 0;
 	return r.giroSource === 'settlement' && r.cardSource === 'settlement';
 }
@@ -329,4 +338,216 @@ export async function nextSettlements(cardId: string, today = todayBerlin(), cou
 		.filter((s) => s.debitDate > today)
 		.slice(0, count)
 		.map((s) => ({ ...s, giroName: entry.giro.name }));
+}
+
+// --- a settlement corrected by hand ------------------------------------------------------
+
+export class SettlementError extends Error {}
+
+export type SettlementInfo = {
+	id: string;
+	cardAccountId: string;
+	cardName: string;
+	statementDate: string;
+	debitDate: string;
+	/** Positive cents; 0 = nothing settled. */
+	amount: number;
+	amountSet: boolean;
+	state: ReturnType<typeof settlementState>;
+	/** Booking on the card, if it still exists (link from the account page). */
+	cardBookingId: string | null;
+	/** Editors of the card may correct and delete what the app computed. */
+	canEdit: boolean;
+	/** Back to the computed amount: only while no side is the bank's own booking. */
+	canReset: boolean;
+};
+
+function infoOf(r: StoredRow, card: { name: string }, mayEdit: boolean): SettlementInfo {
+	const sources = [r.giroSource, r.cardSource].filter((x) => x !== null);
+	const computed = sources.filter((x) => x === 'settlement').length;
+	const untouched = sources.length === computed;
+	// Imports before 0.90 dropped the link of the side they replaced.
+	const lost = !r.amountSet && r.amount !== 0 && sources.length < 2 ? 1 : 0;
+	return {
+		id: r.id,
+		cardAccountId: r.cardAccountId,
+		cardName: card.name,
+		statementDate: r.statementDate,
+		debitDate: r.debitDate,
+		amount: r.amount,
+		amountSet: r.amountSet,
+		state: settlementState({
+			amount: r.amount,
+			amountSet: r.amountSet,
+			computedSides: computed,
+			bankSides: sources.length - computed + lost
+		}),
+		cardBookingId: r.cardBookingId,
+		canEdit: mayEdit && computed > 0,
+		canReset: mayEdit && r.amountSet && (sources.length ? untouched : r.amount === 0)
+	};
+}
+
+async function mayEditCard(viewer: Viewer, cardId: string): Promise<boolean> {
+	const card = await getAccountFor(viewer, cardId);
+	return card !== null && canEditAccount(card.level, card.archivedAt !== null);
+}
+
+/**
+ * The settlement behind a booking (either side). Viewers of the giro account alone see it,
+ * too, but only editors of the card may change it.
+ */
+export async function settlementForBooking(
+	viewer: Viewer,
+	bookingId: string
+): Promise<SettlementInfo | null> {
+	const [row] = await db
+		.select({ id: cardSettlements.id, cardAccountId: cardSettlements.cardAccountId })
+		.from(cardSettlements)
+		.where(
+			or(eq(cardSettlements.giroBookingId, bookingId), eq(cardSettlements.cardBookingId, bookingId))
+		);
+	if (!row) return null;
+	const [card] = await db
+		.select({ name: accounts.name })
+		.from(accounts)
+		.where(eq(accounts.id, row.cardAccountId));
+	const stored = (await storedRows(row.cardAccountId)).find((r) => r.id === row.id);
+	if (!card || !stored) return null;
+	return infoOf(stored, card, await mayEditCard(viewer, row.cardAccountId));
+}
+
+/** The latest stored settlements of a card, newest first (account page). */
+export async function recentSettlements(
+	viewer: Viewer,
+	card: { id: string; name: string },
+	count = 6
+): Promise<SettlementInfo[]> {
+	const mayEdit = await mayEditCard(viewer, card.id);
+	return (await storedRows(card.id))
+		.sort((a, b) => b.statementDate.localeCompare(a.statementDate))
+		.slice(0, count)
+		.map((r) => infoOf(r, card, mayEdit));
+}
+
+async function requireSettlement(actor: Viewer, id: string) {
+	const [row] = /^[0-9a-f-]{36}$/i.test(id)
+		? await db.select().from(cardSettlements).where(eq(cardSettlements.id, id))
+		: [];
+	if (!row || !(await mayEditCard(actor, row.cardAccountId)))
+		throw new SettlementError('Abrechnung nicht gefunden.');
+	const [card] = await db.select().from(accounts).where(eq(accounts.id, row.cardAccountId));
+	const stored = (await storedRows(row.cardAccountId)).find((r) => r.id === row.id)!;
+	return { row: stored, card, info: infoOf(stored, card, true) };
+}
+
+/** Ids of the bookings the app computed; an archived account among them is read-only. */
+async function computedBookings(row: StoredRow): Promise<string[]> {
+	const ids = [
+		row.giroSource === 'settlement' ? row.giroBookingId : null,
+		row.cardSource === 'settlement' ? row.cardBookingId : null
+	].filter((x) => x !== null);
+	if (!ids.length) return ids;
+	const owners = await db
+		.select({ archivedAt: accounts.archivedAt })
+		.from(bookings)
+		.innerJoin(accounts, eq(accounts.id, bookings.accountId))
+		.where(inArray(bookings.id, ids));
+	if (owners.some((a) => a.archivedAt))
+		throw new SettlementError('Das Abrechnungskonto ist archiviert und damit schreibgeschützt.');
+	return ids;
+}
+
+/**
+ * "Abrechnung korrigieren": the amount the bank really debited and the day. Both bookings the
+ * app computed follow; the settlement is no longer recomputed. What is left open on the card
+ * goes into the next statement.
+ */
+export async function correctSettlement(
+	actor: NonNullable<Actor> & Viewer,
+	id: string,
+	values: { amount: number; debitDate: string }
+) {
+	const { row, card, info } = await requireSettlement(actor, id);
+	if (!info.canEdit) throw new SettlementError('Diese Abrechnung hat die Bank schon gebucht.');
+	await computedBookings(row);
+	await db.transaction(async (tx) => {
+		const set = { bookingDate: values.debitDate, updatedAt: new Date() };
+		if (row.giroBookingId && row.giroSource === 'settlement')
+			await tx
+				.update(bookings)
+				.set({ ...set, amount: -values.amount })
+				.where(eq(bookings.id, row.giroBookingId));
+		if (row.cardBookingId && row.cardSource === 'settlement')
+			await tx
+				.update(bookings)
+				.set({ ...set, amount: values.amount })
+				.where(eq(bookings.id, row.cardBookingId));
+		await tx
+			.update(cardSettlements)
+			.set({ amount: values.amount, debitDate: values.debitDate, amountSet: true })
+			.where(eq(cardSettlements.id, id));
+		await audit(tx, {
+			actor,
+			entityType: 'account',
+			action: 'update',
+			entityId: card.id,
+			entityLabel: card.name,
+			before: { amount: row.amount, debitDate: row.debitDate },
+			after: {
+				cardSettlement: formatDay(row.statementDate),
+				amount: values.amount,
+				debitDate: values.debitDate
+			}
+		});
+	});
+	await syncSettlements();
+}
+
+/**
+ * "Abrechnung löschen": the bookings the app computed go (a side the bank booked stays), and
+ * the app does not book this statement again. The card keeps what was not paid.
+ */
+export async function deleteSettlement(actor: NonNullable<Actor> & Viewer, id: string) {
+	const { row, card, info } = await requireSettlement(actor, id);
+	if (!info.canEdit) throw new SettlementError('Diese Abrechnung hat die Bank schon gebucht.');
+	const own = await computedBookings(row);
+	// Nothing of the bank involved: the statement counts as not settled at all.
+	const alone = own.length === [row.giroSource, row.cardSource].filter((x) => x !== null).length;
+	await db.transaction(async (tx) => {
+		await tx.delete(bookings).where(inArray(bookings.id, own));
+		await tx
+			.update(cardSettlements)
+			.set({ amountSet: true, ...(alone ? { amount: 0 } : {}) })
+			.where(eq(cardSettlements.id, id));
+		await audit(tx, {
+			actor,
+			entityType: 'account',
+			action: 'update',
+			entityId: card.id,
+			entityLabel: card.name,
+			before: { amount: row.amount },
+			after: { cardSettlement: formatDay(row.statementDate), settlementDeleted: true }
+		});
+	});
+	await syncSettlements();
+	return { cardAccountId: card.id };
+}
+
+/** "Wieder berechnen": the app computes and books the settlement again. */
+export async function resetSettlement(actor: NonNullable<Actor> & Viewer, id: string) {
+	const { row, card, info } = await requireSettlement(actor, id);
+	if (!info.canReset) throw new SettlementError('Diese Abrechnung lässt sich nicht neu berechnen.');
+	await db.transaction(async (tx) => {
+		await tx.update(cardSettlements).set({ amountSet: false }).where(eq(cardSettlements.id, id));
+		await audit(tx, {
+			actor,
+			entityType: 'account',
+			action: 'update',
+			entityId: card.id,
+			entityLabel: card.name,
+			after: { cardSettlement: formatDay(row.statementDate), settlementComputed: true }
+		});
+	});
+	await syncSettlements();
 }

@@ -2,6 +2,24 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.90.0] – Kreditkartenbuchungen korrigieren und löschen
+
+### Neu
+
+- **Importierte Kartenumsätze ändern:** Auf einer Kreditkarte lässt sich eine importierte Buchung jetzt wie eine von Hand erfasste bearbeiten – Betrag, Tag, Art, Empfänger, Notiz und Kategorie. Das hilft, wenn die Bank einen vorgemerkten Umsatz später mit anderem Betrag oder Tag abrechnet oder eine Zahlung in fremder Währung nachträglich anpasst. Die Buchung trägt danach den Hinweis „von Hand korrigiert“
+- **Importierte Kartenumsätze löschen:** Unter „Aktionen“ steht dort jetzt „Buchung löschen“. Die Buchung liegt 30 Tage im Papierkorb, und der nächste Import bringt sie nicht zurück – in der Vorschau steht bei der Zeile „von dir gelöscht“. Holst du sie aus dem Papierkorb zurück, gilt sie wieder als Zeile des Auszugs
+- **Kartenabrechnung korrigieren:** An der von der App berechneten Abrechnung (auf der Karte wie auf dem Abrechnungskonto) gibt es „Abrechnung korrigieren“: Trag ein, was die Bank wirklich abgebucht hat und an welchem Tag. Beide Buchungen ändern sich gemeinsam, die App rechnet diese Abrechnung nicht mehr neu, und was auf der Karte offen bleibt, steht in der nächsten Abrechnung
+- **Kartenabrechnung löschen:** „Abrechnung löschen“ entfernt die berechnete Abrechnung von beiden Konten, ohne dass die App sie wieder bucht – etwa wenn die Abbuchung der Bank schon als eigene Buchung importiert ist und nun doppelt dasteht
+- Seite der Kreditkarte: Der neue Abschnitt „Bisher abgebucht“ listet die letzten Abrechnungen mit ihrem Zustand (berechnet, von Hand korrigiert, von Hand gelöscht, von der Bank gebucht). „Wieder berechnen“ macht eine Korrektur oder ein Löschen rückgängig
+
+### Geändert
+
+- Steht an einer berechneten Kartenabrechnung das rote Kreuz „nicht im Import“, nennt der Hinweis jetzt die beiden neuen Möglichkeiten
+
+### Behoben
+
+- Import rückgängig: Hatte ein Import die berechnete Kartenabrechnung durch die Abbuchung der Bank ersetzt, stand die Abrechnung nach dem Zurücknehmen zwar wieder da, wurde aber nicht mehr neu berechnet, wenn sich die Umsätze der Karte änderten. Jetzt rechnet die App sie danach wieder wie vorher
+
 ## [0.89.0] – Abgleich mit der Bank
 
 ### Neu

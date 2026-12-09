@@ -15,6 +15,7 @@ import {
 	contracts,
 	counterpartyCategories,
 	goalTransfers,
+	importIgnores,
 	loanExtraPayments,
 	loans,
 	manualTransfersDone,
@@ -29,6 +30,7 @@ import {
 	tags,
 	trash,
 	users,
+	type Booking,
 	type TrashEntry
 } from './db/schema.js';
 import { audit, type Actor } from './audit.js';
@@ -40,6 +42,16 @@ export class TrashError extends Error {}
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 type Executor = Pick<typeof db, 'select'>;
+
+/** The restored booking is a row of a statement again: later imports know it as a duplicate. */
+async function unignore(tx: Tx, row: Partial<Booking>) {
+	if (!row.accountId || !row.checksum) return;
+	await tx
+		.delete(importIgnores)
+		.where(
+			and(eq(importIgnores.accountId, row.accountId), eq(importIgnores.checksum, row.checksum))
+		);
+}
 
 /** Tables a snapshot may hold, in the order they are restored (parents first). */
 const TABLES = {
@@ -390,6 +402,8 @@ export async function restoreFromTrash(actor: NonNullable<Actor> & Viewer, id: s
 						await tx.execute(sql`savepoint restore_row`);
 						await tx.insert(table).values(revive(table, row) as never);
 						await tx.execute(sql`release savepoint restore_row`);
+						// A deleted row of a statement is wanted again: the import no longer skips it.
+						if (g.table === 'bookings') await unignore(tx, row);
 					} catch (e) {
 						await tx.execute(sql`rollback to savepoint restore_row`);
 						const optional = ['bookingTags', 'recurringTags', 'bookingParts'].includes(g.table);

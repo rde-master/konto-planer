@@ -11,6 +11,7 @@ import {
 	bookings,
 	categories,
 	counterpartyCategories,
+	importIgnores,
 	recurringItems,
 	type Booking
 } from './db/schema.js';
@@ -32,6 +33,7 @@ import type { AdjustmentValues, BookingContext, BookingValues } from './booking-
 import { adjustmentAmount, countsToBalance } from '../balance.js';
 import { syncInterest } from './interest.js';
 import { syncSettlements } from './credit-cards.js';
+import { balanceChanged, cardCorrectable } from '../credit-card.js';
 import { todayBerlin } from '../dates.js';
 
 export class BookingError extends Error {}
@@ -48,8 +50,9 @@ export type PartSummary = {
 export type BookingSummary = Booking & {
 	account: { id: string; name: string; color: string; level: AccessLevel };
 	category: { name: string; color: string | null; parentName: string | null } | null;
+	/** Manual entries, and on a credit card the imported ones, can be changed in full. */
 	canEdit: boolean;
-	/** Manual entries and adjustments can be deleted by editors. */
+	/** Manual entries, adjustments and imported card bookings can be deleted by editors. */
 	canDelete: boolean;
 	/** Imported bookings: only the category can be changed. */
 	canCategorize: boolean;
@@ -93,22 +96,26 @@ async function recurringNames(
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Only manual entries can be changed in full; imports and adjustments follow other rules. */
-function editable(
-	account: { level: AccessLevel; archivedAt: Date | null },
-	booking: Pick<Booking, 'source'>
-) {
-	return canEditAccount(account.level, account.archivedAt !== null) && booking.source === 'manual';
+type RuleAccount = { level: AccessLevel; archivedAt: Date | null; type: string };
+
+/**
+ * Manual entries can be changed in full; on a credit card also the rows of the statement
+ * (`cardCorrectable()`). Other imports and adjustments follow other rules.
+ */
+function editable(account: RuleAccount, booking: Pick<Booking, 'source'>) {
+	return (
+		canEditAccount(account.level, account.archivedAt !== null) &&
+		(booking.source === 'manual' || cardCorrectable(account.type, booking.source))
+	);
 }
 
 /** Adjustments cannot be changed, but deleted (e.g. a mistyped correction). */
-function deletable(
-	account: { level: AccessLevel; archivedAt: Date | null },
-	booking: Pick<Booking, 'source'>
-) {
+function deletable(account: RuleAccount, booking: Pick<Booking, 'source'>) {
 	return (
 		canEditAccount(account.level, account.archivedAt !== null) &&
-		(booking.source === 'manual' || booking.source === 'adjustment')
+		(booking.source === 'manual' ||
+			booking.source === 'adjustment' ||
+			cardCorrectable(account.type, booking.source))
 	);
 }
 
@@ -444,7 +451,10 @@ export async function updateBooking(
 				'Der Betrag passt nicht mehr zur Aufteilung. Bitte erst die Aufteilung ändern.'
 			);
 	}
+	const imported = current.source === 'import';
 	if (values.accountId !== current.accountId) {
+		// A row of the statement belongs to the account it was imported for.
+		if (imported) throw new BookingError('Eine importierte Buchung bleibt auf ihrem Konto.');
 		const account = await getAccountFor(actor, values.accountId);
 		if (
 			!account ||
@@ -453,6 +463,9 @@ export async function updateBooking(
 		)
 			throw new BookingError('Auf diesem Konto darfst du nicht buchen.');
 	}
+	// Amount or day of the bank changed by hand: the booking says so from now on.
+	const corrected = imported && balanceChanged(current, values);
+	const recategorized = imported && values.categoryId !== current.categoryId;
 	const counterAccountId = await db.transaction(async (tx) => {
 		// The other side of a transfer made by hand follows amount and day.
 		let counterAccount: string | null = null;
@@ -473,8 +486,10 @@ export async function updateBooking(
 		}
 		await tx
 			.update(bookings)
-			.set({ ...values, updatedAt: new Date() })
+			.set({ ...values, ...(corrected ? { correctedAt: new Date() } : {}), updatedAt: new Date() })
 			.where(eq(bookings.id, id));
+		// Like the category select of an imported booking: the payee keeps the choice.
+		if (recategorized) await rememberCategory(tx, current, values.categoryId);
 		const after = await auditFields(tx, values);
 		const changes = diff(await auditFields(tx, valuesOf(current)), after);
 		if (changes)
@@ -490,6 +505,33 @@ export async function updateBooking(
 	});
 	if (counterAccountId) await syncInterest([counterAccountId]);
 	await syncSettlements();
+	if (recategorized && values.categoryId && current.recurringId) await adoptCategories();
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
+ * The payee keeps the category for later imports (`counterparty_categories`) – through PayPal
+ * for the merchant, not for PayPal as a whole.
+ */
+async function rememberCategory(
+	tx: Tx,
+	booking: Pick<Booking, 'iban' | 'counterparty' | 'purpose'>,
+	categoryId: string | null
+) {
+	const key = payeeKey({
+		counterpartyIban: booking.iban,
+		counterparty: booking.counterparty,
+		purpose: booking.purpose
+	});
+	if (!key) return;
+	await tx
+		.insert(counterpartyCategories)
+		.values({ key, categoryId })
+		.onConflictDoUpdate({
+			target: counterpartyCategories.key,
+			set: { categoryId, updatedAt: new Date() }
+		});
 }
 
 /**
@@ -513,22 +555,9 @@ export async function setBookingCategory(
 		if (!cat) throw new BookingError('Diese Kategorie gibt es nicht.');
 	}
 	if (categoryId === current.categoryId) return;
-	// Remembered for the payee – through PayPal for the merchant, not for PayPal as a whole.
-	const key = payeeKey({
-		counterpartyIban: current.iban,
-		counterparty: current.counterparty,
-		purpose: current.purpose
-	});
 	await db.transaction(async (tx) => {
 		await tx.update(bookings).set({ categoryId, updatedAt: new Date() }).where(eq(bookings.id, id));
-		if (key)
-			await tx
-				.insert(counterpartyCategories)
-				.values({ key, categoryId })
-				.onConflictDoUpdate({
-					target: counterpartyCategories.key,
-					set: { categoryId, updatedAt: new Date() }
-				});
+		await rememberCategory(tx, current, categoryId);
 		const before = await auditFields(tx, valuesOf(current));
 		const after = await auditFields(tx, { ...valuesOf(current), categoryId });
 		const changes = diff(before, after);
@@ -596,6 +625,12 @@ export async function deleteBooking(actor: NonNullable<Actor> & Viewer, id: stri
 			snapshot: await snapshotBooking(tx, id)
 		});
 		await tx.delete(bookings).where(eq(bookings.id, id));
+		// A deleted row of the statement stays away at the next import (until restored).
+		if (current.source === 'import' && current.checksum)
+			await tx
+				.insert(importIgnores)
+				.values({ accountId: current.accountId, checksum: current.checksum })
+				.onConflictDoNothing();
 		await audit(tx, {
 			actor,
 			entityType: 'booking',

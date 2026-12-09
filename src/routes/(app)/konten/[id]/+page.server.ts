@@ -35,7 +35,12 @@ import {
 import { ACCESS_LEVELS, validateAccount, type AccessLevel } from '#lib/server/account-rules.js';
 import { readAccountForm } from '#lib/server/account-form.js';
 import { fieldError, formString } from '#lib/server/validation.js';
-import { nextSettlements } from '#lib/server/credit-cards.js';
+import {
+	SettlementError,
+	nextSettlements,
+	recentSettlements,
+	resetSettlement
+} from '#lib/server/credit-cards.js';
 import { balanceDates } from '#lib/server/import-reminder.js';
 import { accountMonths } from '#lib/server/account-months.js';
 import { reconciliationFor } from '#lib/server/reconcile.js';
@@ -55,6 +60,8 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 	const card = isCard
 		? {
 				settlements: account.archivedAt ? [] : await nextSettlements(account.id),
+				/** Statements already booked (or deleted by hand), newest first. */
+				past: await recentSettlements(user, account),
 				giroName: visible.find((a) => a.id === account.settlementAccountId)?.name ?? null,
 				giroAccounts: visible
 					.filter(
@@ -93,6 +100,24 @@ function accountError(action: string, e: unknown) {
 }
 
 export const actions: Actions = {
+	/** "Wieder berechnen": a card statement corrected or deleted by hand is computed again. */
+	settlementReset: async ({ request, locals, params }) => {
+		const user = locals.user!;
+		const account = await getAccountFor(user, params.id);
+		if (!account) error(404, 'Konto nicht gefunden.');
+		const id = formString(await request.formData(), 'settlementId');
+		const known = (await recentSettlements(user, account, 1000)).some((s) => s.id === id);
+		try {
+			if (!known) throw new SettlementError('Abrechnung nicht gefunden.');
+			await resetSettlement(user, id);
+		} catch (e) {
+			if (e instanceof SettlementError)
+				return fail(400, { action: 'settlementReset' as const, message: e.message });
+			throw e;
+		}
+		return { action: 'settlementReset' as const, success: true };
+	},
+
 	update: async ({ request, locals, params }) => {
 		const user = locals.user!;
 		const account = await getAccountFor(user, params.id);

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { validateAdjustment, validateBooking, type BookingInput } from './booking-rules';
+import {
+	unchangedText,
+	validateAdjustment,
+	validateBooking,
+	type BookingInput
+} from './booking-rules';
 
 const ctx = {
 	accountIds: new Set(['giro']),
@@ -82,5 +87,16 @@ describe('validateAdjustment', () => {
 		expect(validateAdjustment({ actual: '1', date: '2026-10-31' }, c).errors?.date).toBe(
 			'Das Datum darf nicht vor dem Startsaldo liegen.'
 		);
+	});
+});
+
+describe('unchangedText', () => {
+	it('ignores how the form trims and joins spaces', () => {
+		expect(unchangedText(' Kartenzahlung  vom 03.11. ', 'Kartenzahlung vom 03.11.')).toBe(true);
+		expect(unchangedText('', null)).toBe(true);
+	});
+	it('sees a changed or removed text', () => {
+		expect(unchangedText('Kartenzahlung', 'Kartenzahlung vom 03.11.')).toBe(false);
+		expect(unchangedText('', 'Kartenzahlung')).toBe(false);
 	});
 });
