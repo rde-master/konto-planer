@@ -28,6 +28,7 @@
 		intervalLabel,
 		isPausedOn,
 		monthlyEquivalent,
+		monthlyFraction,
 		pauseLabel
 	} from '#lib/recurring.js';
 	import { cancelSoon, contractStatus } from '#lib/contracts.js';
@@ -328,6 +329,7 @@
 	{@const change = nextChange(item)}
 	{@const rest = notes({ item, accountId, effect })}
 	{@const category = categoryLabel(item)}
+	{@const fraction = monthlyFraction(item)}
 	<li>
 		<a
 			href={resolve(`dauerposten/${item.id}`)}
@@ -376,6 +378,12 @@
 						</span>
 					{/if}
 				</span>
+				{#if fraction && item.amount}
+					<!-- What the payment means per month, as the sums count it. -->
+					<span class="block truncate text-[13px] text-label-2 tabular" data-monthly-share>
+						1/{fraction} = {formatEuro(monthlyEquivalent(item.amount, item))} im Monat
+					</span>
+				{/if}
 				{#if change}
 					<span class="block truncate text-[13px] text-accent tabular">
 						ab {formatDay(change.validFrom)}: {formatEuro(change.amount)}

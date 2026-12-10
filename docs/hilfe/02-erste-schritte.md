@@ -64,6 +64,8 @@ Der Reiter bleibt beim Sichern stehen; wer von einer Buchung zurückkommt, lande
 
 Über der Liste steht ein Suchfeld: Es sucht in Name, alternativer Bezeichnung, Empfänger, Kategorie, IBAN und Notiz. Darunter wechselst du das Konto und filterst nach Art (Ausgaben, Einnahmen, Umbuchungen), Kategorie und Rhythmus und wählst die Reihenfolge – nächste Fälligkeit, Name, Betrag oder Kategorie. Die Liste bleibt nach Konten gruppiert; die Monatssummen gelten dann für die Auswahl. So siehst du zum Beispiel mit dem Filter „Versicherungen“, was sie dich im Monat kosten.
 
+Läuft ein Dauerposten jährlich, halbjährlich, vierteljährlich oder alle paar Monate, steht in seiner Zeile und oben auf seiner Seite der Monatsanteil – etwa „1/12 = 10,00 € im Monat“ bei 120 € im Jahr. Mit diesem Anteil rechnen alle Monatssummen.
+
 Jede Zeile zeigt den Rhythmus farbig hinterlegt und die Kategorie – mit einem Punkt in ihrer Farbe links oben, wie in der Buchungsliste.
 
 ### Alternative Bezeichnung

@@ -327,6 +327,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.92.0 | Finanzfluss: Ausgaben nach Kategorien oder Empfängern aufgefächert, Umschalter über dem Diagramm, Einstellungen je Benutzer (Standard-Ansicht, Anzahl einzeln, Empfänger immer einzeln, Unterkategorien) (aus den manuellen Tests) |
 | 0.93.0 | PayPal-Einkäufe mit dem Händler als Titel („über PayPal“) in Buchungsliste und Empfänger-Auswertung; lange Kontonamen in der Übersicht umbrechen (aus den manuellen Tests) |
 | 0.94.0 | Dauerposten-Übersicht: Summen pro Monat, Karten je Konto (Tipp öffnet die Liste des Kontos), Kategorien als Ring und Liste (aus den manuellen Tests) |
+| 0.95.0 | Monatsanteil („1/12 = … im Monat“) an Dauerposten mit längerem Rhythmus in Liste und Seite, Hinweis in der Übersicht (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.

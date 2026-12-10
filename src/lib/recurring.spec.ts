@@ -7,6 +7,7 @@ import {
 	intervalLabel,
 	isPausedOn,
 	monthlyEquivalent,
+	monthlyFraction,
 	nextDue,
 	pauseLabel,
 	type Schedule
@@ -239,5 +240,28 @@ describe('effectOn', () => {
 		expect(effectOn(expense, 'giro', 100)).toBe(-100);
 		expect(effectOn({ ...expense, kind: 'income' }, 'giro', 100)).toBe(100);
 		expect(effectOn(expense, 'savings', 100)).toBe(0);
+	});
+});
+
+describe('monthlyFraction', () => {
+	const f = (
+		interval: Schedule['interval'],
+		customEvery: number | null = null,
+		customUnit: Schedule['customUnit'] = null
+	) => monthlyFraction({ interval, customEvery, customUnit });
+
+	it('gives the share of a month for longer rhythms', () => {
+		expect(f('yearly')).toBe(12);
+		expect(f('semiannual')).toBe(6);
+		expect(f('quarterly')).toBe(3);
+		expect(f('custom', 2, 'month')).toBe(2);
+	});
+
+	it('is null for monthly and shorter rhythms and one-off payments', () => {
+		expect(f('monthly')).toBeNull();
+		expect(f('weekly')).toBeNull();
+		expect(f('once')).toBeNull();
+		expect(f('custom', 1, 'month')).toBeNull();
+		expect(f('custom', 90, 'day')).toBeNull();
 	});
 });

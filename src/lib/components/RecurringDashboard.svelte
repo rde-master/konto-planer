@@ -128,9 +128,10 @@
 				: ''}
 		</p>
 	</div>
-	<p class="mt-1.5 px-4 text-[13px] text-label-2">
-		Monatlich gerechnet: Jährliches zählt ein Zwölftel, Wöchentliches entsprechend mehr. Umbuchungen
-		zwischen deinen Konten zählen hier nicht.
+	<p class="mt-1.5 px-4 text-[13px] text-label-2" data-monthly-hint>
+		Alles monatlich gerechnet: Jahresbeiträge zählen mit <strong class="font-semibold">1/12</strong>
+		ihres Betrags, halbjährliche mit 1/6, vierteljährliche mit 1/3. Umbuchungen zwischen deinen Konten
+		zählen hier nicht.
 	</p>
 </section>
 

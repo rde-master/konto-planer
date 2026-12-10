@@ -70,6 +70,9 @@ test('the list is searched, filtered and ordered; rows show rhythm and category'
 	await expect(film.locator('[data-category-dots]')).toHaveCount(1);
 	const funk = rows(page).filter({ hasText: 'Listenfunk' });
 	await expect(funk.locator('[data-interval="quarterly"]')).toHaveText('vierteljährlich');
+	// Longer rhythms say what they mean per month; monthly ones need no such line.
+	await expect(funk.locator('[data-monthly-share]')).toHaveText(/1\/3 = 18,36\s€ im Monat/);
+	await expect(film.locator('[data-monthly-share]')).toHaveCount(0);
 	await expect(funk.locator('[data-category-dots]')).toHaveCount(0);
 	const colors = await Promise.all(
 		[film, funk].map((r) =>
@@ -175,6 +178,7 @@ test('the overview sums up each account and the categories, and opens the list o
 	await page.goto('/dauerposten');
 	await expect(page.getByRole('heading', { level: 1, name: 'Dauerposten' })).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Pro Monat' })).toContainText('Einnahmen');
+	await expect(page.locator('[data-monthly-hint]')).toContainText('Jahresbeiträge zählen mit 1/12');
 
 	// Listenfilm 13,99 € monthly and Listenfunk 55,08 € quarterly (18,36 € a month), Listenlohn.
 	const card = page.getByRole('link', { name: `${ACCOUNT}: 3 Dauerposten` });
