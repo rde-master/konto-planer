@@ -111,6 +111,14 @@ Schneller geht es an der Buchung selbst: **Immer so einordnen** (unter „Verwal
 
 Auch unter Kategorien › Regeln kann eine Regel mehrere Bedingungen haben: **Weitere Bedingung** fügt eine hinzu (höchstens fünf), und die Regel gilt nur, wenn alle zutreffen. Buchungstext und Kategorie der Bank gibt es nur bei importierten Buchungen.
 
+### Buchungen ohne Kategorie
+
+Oben in der Buchungsliste steht **Ohne Kategorie** mit der Anzahl der Buchungen, denen noch eine Kategorie fehlt. Die Seite dahinter zeigt zuerst die Kennzahlen: Anzahl und ältestes Datum, die Summe der Ausgaben ohne Kategorie, wie viele einen Vorschlag haben und welcher Anteil deiner Ausgaben der letzten 90 Tage schon eingeordnet ist. Darunter stehen die Empfänger mit den meisten Buchungen ohne Kategorie. Umbuchungen zwischen deinen Konten und aufgeteilte Buchungen fehlen hier, weil sie keine Kategorie brauchen.
+
+Tippst du auf eine Buchung, öffnet sich ein Blatt mit ihren Angaben und allen Kategorien zum Antippen; das Suchfeld grenzt sie ein. Ein Tipp auf eine Kategorie ordnet die Buchung sofort zu. Ist **Auch die gleichartigen Buchungen** eingeschaltet, bekommen alle anderen Buchungen desselben Empfängers ohne Kategorie sie mit.
+
+**Vorschläge:** Die App schlägt eine Kategorie vor, wenn sie etwas über die Buchung weiß – in dieser Reihenfolge: eine Kategorie-Regel trifft zu, für den Empfänger ist eine Wahl gemerkt, frühere Buchungen desselben Empfängers haben meist diese Kategorie, oder es gibt eine eigene Kategorie mit dem Namen der Kategorie der Bank. Über der Liste filterst du nach Vorschlag: „Mit Vorschlag“, „Ohne Vorschlag“ oder eine vorgeschlagene Kategorie. Mit einer Kategorie gewählt übernimmt **Vorschlag für alle übernehmen** sie für alle angezeigten Buchungen; bei „Mit Vorschlag“ übernimmt **Alle Vorschläge übernehmen** jeden Vorschlag. Die gewählte Kategorie merkt sich die App für den Empfänger, damit der nächste Import sie selbst setzt.
+
 ## Papierkorb
 
 Gelöschte Buchungen, Dauerposten, Kategorien und mehr liegen 30 Tage im **Papierkorb** und lassen sich mit einem Tipp wiederherstellen.

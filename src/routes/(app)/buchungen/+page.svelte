@@ -10,6 +10,7 @@
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import X from '@lucide/svelte/icons/x';
+	import Tags from '@lucide/svelte/icons/tags';
 	import FormField from '#lib/components/FormField.svelte';
 	import SegmentedField from '#lib/components/SegmentedField.svelte';
 	import ToggleField from '#lib/components/ToggleField.svelte';
@@ -245,6 +246,20 @@
 				</li>
 			{/each}
 		</ul>
+	{/if}
+
+	{#if data.uncategorized > 0 && !filtered}
+		<a
+			href={resolve('buchungen/ohne-kategorie')}
+			class="kp-span mb-3 flex min-h-11 items-center gap-3 rounded-[var(--radius-row)] bg-card px-4 py-2 active:bg-fill"
+		>
+			<Tags class="size-5 shrink-0 text-accent" />
+			<span class="flex-1 text-[17px] text-accent">Ohne Kategorie</span>
+			<span class="text-[17px] text-label-2 tabular" aria-label="Anzahl ohne Kategorie">
+				{data.uncategorized}
+			</span>
+			<ChevronRight class="size-5 text-label-3" strokeWidth={2.5} />
+		</a>
 	{/if}
 
 	{#if data.total}

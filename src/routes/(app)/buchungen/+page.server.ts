@@ -18,16 +18,18 @@ import { listTags } from '#lib/server/tags.js';
 import { budgetHint } from '#lib/server/budgets.js';
 import { TransferError, counterAccounts, linkTransfer } from '#lib/server/transfers.js';
 import { transferLabel } from '#lib/transfers.js';
+import { uncategorizedCount } from '#lib/server/uncategorized.js';
 import type { Actions, PageServerLoad } from './$types';
 
 const PAGE = 100;
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = locals.user!;
-	const [accounts, cats, allTags] = await Promise.all([
+	const [accounts, cats, allTags, uncategorized] = await Promise.all([
 		listAccountsFor(user),
 		listCategories(),
-		listTags()
+		listTags(),
+		uncategorizedCount(user)
 	]);
 	const filter = parseFilter(url.searchParams, {
 		accountIds: new Set(accounts.map((a) => a.id)),
@@ -57,6 +59,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			})
 		),
 		tags: allTags.map((t) => ({ value: t.id, label: t.name })),
+		/** Bookings the user could still give a category ("Ohne Kategorie"). */
+		uncategorized,
 		/** "Umbuchung auf/von" in the form: every active account, by name. */
 		counterAccounts: await counterAccounts()
 	};

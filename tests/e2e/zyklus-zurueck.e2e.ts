@@ -68,7 +68,8 @@ test('back leads to the page visited before', async ({ page }) => {
 
 test('opened directly, back leads to the parent page', async ({ page, context }) => {
 	await login(page);
-	await page.goto('/buchungen');
+	// More than the first hundred: other files book a lot after this booking.
+	await page.goto('/buchungen?anzahl=1000');
 	await expect(back(page)).toHaveCount(0);
 	await page.getByRole('link', { name: new RegExp(PAYEE) }).click();
 	await expect(page.getByRole('heading', { level: 1, name: PAYEE })).toBeVisible();

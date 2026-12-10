@@ -508,13 +508,13 @@ export async function updateBooking(
 	if (recategorized && values.categoryId && current.recurringId) await adoptCategories();
 }
 
-type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 /**
  * The payee keeps the category for later imports (`counterparty_categories`) – through PayPal
  * for the merchant, not for PayPal as a whole.
  */
-async function rememberCategory(
+export async function rememberCategory(
 	tx: Tx,
 	booking: Pick<Booking, 'iban' | 'counterparty' | 'purpose'>,
 	categoryId: string | null

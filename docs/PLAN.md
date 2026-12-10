@@ -323,6 +323,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.88.0 | Vom Dauerposten aus weitere Buchungen suchen und zuordnen, mehrere auf einmal (aus den manuellen Tests) |
 | 0.89.0 | Abgleich mit der Bank: grüner Haken an importierten Buchungen, „nicht im Import“ für ungeprüfte Buchungen im importierten Zeitraum, Saldo-Vergleich mit Ursache auf der Kontoseite (aus den manuellen Tests) |
 | 0.90.0 | Kreditkartenbuchungen korrigieren und löschen: importierte Kartenumsätze voll änderbar und löschbar (gelöschte bleiben beim nächsten Import weg), berechnete Kartenabrechnung korrigieren, löschen und wieder berechnen (aus den manuellen Tests) |
+| 0.91.0 | Buchungen ohne Kategorie: eigene Seite unter Buchungen mit Kennzahlen, Zuordnen im großen Blatt (auch für gleichartige Buchungen), Vorschläge aus Regeln, gemerkten Kategorien, früheren Buchungen und der Bank, filterbar nach vorgeschlagener Kategorie und für alle übernehmbar (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.

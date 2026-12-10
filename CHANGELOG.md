@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.91.0] – Buchungen ohne Kategorie
+
+### Neu
+
+- **Ohne Kategorie:** Oben in der Buchungsliste führt „Ohne Kategorie“ mit der Anzahl auf eine eigene Seite. Sie zeigt alle Buchungen deiner Konten, denen noch eine Kategorie fehlt – Umbuchungen zwischen deinen Konten und aufgeteilte Buchungen zählen nicht dazu
+- Oben auf der Seite stehen die Kennzahlen: wie viele Buchungen ohne Kategorie es gibt und seit wann, wie viel Geld dabei ausgegeben wurde, wie viele davon einen Vorschlag haben und welcher Anteil der Ausgaben der letzten 90 Tage schon eingeordnet ist. Darunter die Empfänger mit den meisten Buchungen ohne Kategorie
+- **Zuordnen im großen Blatt:** Ein Tipp auf eine Buchung öffnet ein Blatt mit allen Angaben der Buchung und allen Kategorien zum Antippen, mit Suchfeld. Ein Tipp auf eine Kategorie ordnet sofort zu. Gibt es weitere Buchungen vom selben Empfänger ohne Kategorie, bekommen sie die Kategorie gleich mit (abschaltbar)
+- **Vorschläge:** Für gleichartige Buchungen schlägt die App eine Kategorie vor – nach einer Kategorie-Regel, nach der für den Empfänger gemerkten Wahl, nach der Kategorie, die frühere Buchungen desselben Empfängers am häufigsten haben, oder nach der Kategorie der Bank. Der Vorschlag steht an jeder Buchung und ganz oben im Blatt; darunter steht, woher er kommt
+- **Nach Vorschlag filtern:** Die Auswahl über der Liste zeigt „Mit Vorschlag“, „Ohne Vorschlag“ und jede vorgeschlagene Kategorie mit Anzahl. Wählst du eine Kategorie, übernimmt „Vorschlag für alle übernehmen“ sie mit einem Tipp für alle angezeigten Buchungen; bei „Mit Vorschlag“ heißt der Knopf „Alle Vorschläge übernehmen“
+- Wie beim Ändern an der Buchung merkt sich die App die gewählte Kategorie für den Empfänger, und der nächste Import ordnet seine Buchungen von selbst ein
+
 ## [0.90.0] – Kreditkartenbuchungen korrigieren und löschen
 
 ### Neu
