@@ -37,6 +37,12 @@ export type FlowMove = {
 	payout?: boolean;
 	/** The booking belongs to a recurring item (a planned payment). */
 	recurring?: boolean;
+	/** Expenses: who was paid (bank's payee, merchant of a payment service, or the item). */
+	payee?: string | null;
+	/** Expenses: amount per category (`categoryShares()`, signed like `amount`). */
+	shares?: { categoryId: string | null; amount: number }[];
+	/** Planned everyday spending (no payee, no category). */
+	everyday?: boolean;
 };
 
 /** Ids of the nodes that are not accounts. */

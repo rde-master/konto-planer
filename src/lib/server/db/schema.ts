@@ -36,6 +36,8 @@ export const users = pgTable('users', {
 	monthlyReport: boolean('monthly_report').notNull().default(false),
 	/** Bookings show the alternative name of their recurring item instead of the payee. */
 	altNames: boolean('alt_names').notNull().default(true),
+	/** "Finanzfluss": how the expenses are broken down (`FlowOptions`, null = defaults). */
+	flowOptions: jsonb('flow_options'),
 	/** Last version whose "Was ist neu" the user has seen. */
 	lastSeenVersion: text('last_seen_version'),
 	/** Sender address for letters (cancellations). */

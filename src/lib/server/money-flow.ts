@@ -3,12 +3,34 @@
 import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { db } from './db/index.js';
-import { accounts, bookings, goalTransfers, recurringItems } from './db/schema.js';
+import {
+	accounts,
+	bookingParts,
+	bookings,
+	goalTransfers,
+	recurringItems,
+	users
+} from './db/schema.js';
 import type { Viewer } from './account-rules.js';
 import { listAccountsFor, type AccountWithLevel } from './accounts.js';
 import { listRecurringFor, type RecurringSummary } from './recurring.js';
 import { listGoalsFor, type GoalSummary } from './goals.js';
 import { balancesOf } from './bookings.js';
+import { listCategories } from './categories.js';
+import { listPayeeGroups } from './payees.js';
+import { categoryShares } from '../splits.js';
+import { effectivePayee } from '../payment-service.js';
+import {
+	categoryTargets,
+	movesOf,
+	parseFlowOptions,
+	payeeChoices,
+	payeeTargets,
+	withTargets,
+	type Breakdown,
+	type FlowOptions,
+	type PayeeChoice
+} from '../flow-breakdown.js';
 import { forecastFor } from './forecast.js';
 import { duesBetween, openPayments } from '../due.js';
 import { todayBerlin } from '../dates.js';
@@ -72,6 +94,11 @@ export type FlowView = {
 	plan: { nodes: FlowNode[]; links: FlowLink[] };
 	past: { nodes: FlowNode[]; links: FlowLink[] };
 	accounts: FlowAccountRow[];
+	/** How the expenses are broken down, and the user's settings. */
+	breakdown: Breakdown;
+	options: FlowOptions;
+	/** Payees of the shown accounts to pick in the settings, largest first. */
+	payeeChoices: PayeeChoice[];
 };
 
 type Item = RecurringSummary;
@@ -103,7 +130,9 @@ function planMoves(
 			date: p.bookingDate,
 			amount: p.amount,
 			kind: item.kind === 'income' ? (item.isSalary ? 'salary' : 'income') : 'expense',
-			otherId: null
+			otherId: null,
+			payee: item.counterparty ?? item.name,
+			shares: [{ categoryId: item.categoryId, amount: p.amount }]
 		};
 	});
 
@@ -142,7 +171,8 @@ function planMoves(
 				date: to,
 				amount: -rate * PLAN_MONTHS,
 				kind: 'expense',
-				otherId: null
+				otherId: null,
+				everyday: true
 			});
 
 	// A credit card is settled from its giro account: what is spent on it flows there.
@@ -186,10 +216,16 @@ async function pastMoves(
 	const goalSide = alias(bookings, 'goal_side');
 	const rows = await db
 		.select({
+			id: bookings.id,
 			accountId: bookings.accountId,
 			date: bookings.bookingDate,
 			amount: bookings.amount,
 			source: bookings.source,
+			counterparty: bookings.counterparty,
+			purpose: bookings.purpose,
+			categoryId: bookings.categoryId,
+			itemPayee: recurringItems.counterparty,
+			itemName: recurringItems.name,
 			recurringId: bookings.recurringId,
 			itemKind: recurringItems.kind,
 			itemAccountId: recurringItems.accountId,
@@ -220,6 +256,21 @@ async function pastMoves(
 			)
 		);
 	const opening = new Map(visible.map((a) => [a.id, a.openingDate]));
+	// Parts of split expenses: the categories share the amount (`categoryShares()`).
+	const splitIds = rows.filter((r) => r.amount < 0).map((r) => r.id);
+	const parts = splitIds.length
+		? await db
+				.select({
+					bookingId: bookingParts.bookingId,
+					amount: bookingParts.amount,
+					categoryId: bookingParts.categoryId
+				})
+				.from(bookingParts)
+				.where(inArray(bookingParts.bookingId, splitIds))
+		: [];
+	const partsOf = new Map<string, { amount: number; categoryId: string | null }[]>();
+	for (const part of parts)
+		partsOf.set(part.bookingId, [...(partsOf.get(part.bookingId) ?? []), part]);
 	return (
 		rows
 			// Bookings before the opening date do not count to the balance either.
@@ -248,7 +299,13 @@ async function pastMoves(
 					amount: r.amount,
 					kind: r.amount > 0 ? (r.isSalary ? 'salary' : 'income') : 'expense',
 					otherId: null,
-					recurring: r.recurringId !== null
+					recurring: r.recurringId !== null,
+					...(r.amount < 0
+						? {
+								payee: effectivePayee(r) ?? r.itemPayee ?? r.itemName ?? null,
+								shares: categoryShares(r, partsOf.get(r.id) ?? [])
+							}
+						: {})
 				};
 			})
 	);
@@ -302,7 +359,12 @@ function verdict(
  */
 export async function flowFor(
 	viewer: Viewer,
-	options: { mainId?: string | null; months?: number | null } = {},
+	options: {
+		mainId?: string | null;
+		months?: number | null;
+		/** `aufteilung` from the URL (null: the user's default). */
+		breakdown?: (o: FlowOptions) => Breakdown;
+	} = {},
 	today = todayBerlin()
 ): Promise<FlowView | null> {
 	const visible = (await listAccountsFor(viewer)).filter((a) => !a.archivedAt);
@@ -362,8 +424,35 @@ export async function flowFor(
 		...foreignRows.map((a) => ({ ...a, visible: false }))
 	];
 
+	const [settings, groups, categories] = await Promise.all([
+		flowOptionsOf(viewer.id),
+		listPayeeGroups(),
+		listCategories()
+	]);
+	const breakdown = options.breakdown?.(settings) ?? settings.breakdown;
+	/** "Ausgaben" fanned out by category or payee, as the user chose. */
+	const fan = (graph: FlowGraph, moves: FlowMove[]) => {
+		if (breakdown === 'none') return graph;
+		const own = movesOf(moves, graph);
+		return withTargets(
+			graph,
+			breakdown === 'category'
+				? categoryTargets(own, categories, settings)
+				: payeeTargets(own, groups, settings)
+		);
+	};
 	const planGraph = buildFlow(known, planned, main.id, PLAN_MONTHS);
 	const pastGraph = buildFlow(known, inPeriod, main.id, period.months.length);
+	const planShown = fan(planGraph, planned);
+	const pastShown = fan(pastGraph, inPeriod);
+	// Payees to pick: those paid in the past period, then the planned ones not paid yet.
+	const pastChoices = payeeChoices(movesOf(inPeriod, pastGraph), groups);
+	const choices = [
+		...pastChoices,
+		...payeeChoices(movesOf(planned, planGraph), groups)
+			.filter((c) => !pastChoices.some((p) => p.id === c.id))
+			.map((c) => ({ ...c, amount: 0 }))
+	];
 	const reached = [...new Set([...planGraph.reached, ...pastGraph.reached])]
 		.map((id) => visible.find((a) => a.id === id))
 		.filter((a) => a !== undefined);
@@ -421,8 +510,28 @@ export async function flowFor(
 			count: period.months.length,
 			partial: period.partial
 		},
-		plan: { nodes: planGraph.nodes, links: planGraph.links },
-		past: { nodes: pastGraph.nodes, links: pastGraph.links },
-		accounts: rows
+		plan: { nodes: planShown.nodes, links: planShown.links },
+		past: { nodes: pastShown.nodes, links: pastShown.links },
+		accounts: rows,
+		breakdown,
+		options: settings,
+		payeeChoices: choices
 	};
+}
+
+/** The user's settings of the page (defaults if none are stored). */
+export async function flowOptionsOf(userId: string): Promise<FlowOptions> {
+	const [row] = await db
+		.select({ options: users.flowOptions })
+		.from(users)
+		.where(eq(users.id, userId));
+	return parseFlowOptions(row?.options);
+}
+
+/** A display setting like the alternative names: remembered, not logged. */
+export async function setFlowOptions(userId: string, options: FlowOptions) {
+	await db
+		.update(users)
+		.set({ flowOptions: parseFlowOptions(options) })
+		.where(eq(users.id, userId));
 }

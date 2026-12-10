@@ -118,6 +118,59 @@ test('with more money moved the amount is enough on average', async ({ page }) =
 	await expect(daily).toContainText(/Im Schnitt genug, aber am .* voraussichtlich nur −250,00\s€/);
 });
 
+test('the expenses fan out by payee or category, as set in the settings', async ({ page }) => {
+	await login(page);
+	await createItem(page, { kind: 'Ausgabe', name: 'Flussstrom', amount: '40', account: DAILY });
+	await open(page);
+	const chart = page.getByRole('region', { name: 'Geldfluss' });
+	const flow = (text: string) =>
+		chart.getByRole('list', { name: 'Flüsse' }).getByRole('listitem').filter({ hasText: text });
+
+	const breakdown = page.getByRole('navigation', { name: 'Ausgaben aufteilen' });
+	await expect(breakdown.getByRole('link', { name: 'Gesamt' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await breakdown.getByRole('link', { name: 'Empfänger' }).click();
+	await expect(page).toHaveURL(/aufteilung=empfaenger/);
+	await chart.getByText('Alle Flüsse als Liste').click();
+	await expect(flow('Ausgaben → Flussmiete')).toContainText(/350,00\s€/);
+	await expect(flow('Ausgaben → Flussstrom')).toContainText(/40,00\s€/);
+
+	await breakdown.getByRole('link', { name: 'Kategorien' }).click();
+	await expect(page).toHaveURL(/aufteilung=kategorien/);
+	// The page stays: the list is still open.
+	await expect(flow('Ausgaben → Ohne Kategorie')).toContainText(/390,00\s€/);
+
+	// Settings: start with payees, none of the largest on their own – only the chosen one.
+	await page.getByRole('button', { name: 'Einstellungen des Finanzflusses' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Einstellungen' });
+	await sheet.getByText('Empfänger', { exact: true }).click();
+	await sheet.getByLabel('Größte einzeln zeigen').selectOption({ label: 'keine' });
+	await sheet.getByPlaceholder('Empfänger suchen').fill('strom');
+	await sheet.getByRole('checkbox', { name: /Flussstrom/ }).check();
+	await sheet.getByRole('button', { name: 'Sichern' }).click();
+	await expect(sheet).toBeHidden();
+
+	await open(page);
+	await expect(breakdown.getByRole('link', { name: 'Empfänger' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await chart.getByText('Alle Flüsse als Liste').click();
+	await expect(flow('Ausgaben → Flussstrom')).toContainText(/40,00\s€/);
+	await expect(flow('Ausgaben → Weitere Empfänger')).toContainText(/350,00\s€/);
+	await expect(flow('Ausgaben → Flussmiete')).toHaveCount(0);
+
+	// Back to the defaults for the other tests.
+	await page.getByRole('button', { name: 'Einstellungen des Finanzflusses' }).click();
+	await sheet.getByText('Gesamt', { exact: true }).click();
+	await sheet.getByLabel('Größte einzeln zeigen').selectOption({ label: '8' });
+	await sheet.getByRole('checkbox', { name: /Flussstrom/ }).uncheck();
+	await sheet.getByRole('button', { name: 'Sichern' }).click();
+	await expect(sheet).toBeHidden();
+});
+
 test('the past shows what was really moved', async ({ page }) => {
 	await login(page);
 	// A transfer by hand today: 80 € from the main account to the everyday account.
