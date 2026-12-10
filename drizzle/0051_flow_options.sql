@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "flow_options" jsonb;

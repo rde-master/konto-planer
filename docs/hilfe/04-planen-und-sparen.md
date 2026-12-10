@@ -73,6 +73,12 @@ Das Flussdiagramm rechnet in Beträgen je Monat. **Geplant** nimmt die Dauerpost
 
 Alltagsausgaben sind Buchungen, die zu keinem Dauerposten gehören – Einkäufe, Tanken, Kartenzahlungen. Der Plan kennt sie nicht, also rechnet die App mit ihrem Durchschnitt aus dem Rückblick. Zahlungen eines Dauerpostens, die der Import nicht erkannt hat, zählen sonst doppelt: Ordne sie an der Buchung dem Dauerposten zu.
 
+### Wohin die Ausgaben gehen
+
+Über dem Diagramm schaltest du bei **Ausgaben** zwischen **Gesamt**, **Kategorien** und **Empfänger** um. Bei Kategorien und Empfängern fächert sich der Knoten „Ausgaben“ in eine weitere Spalte auf (am Handy: eine weitere Reihe), etwa „Wohnen“, „Lebensmittel“ oder „Hausverwaltung Muster“. Aufgeteilte Buchungen zählen anteilig zu ihren Kategorien; Buchungen ohne Kategorie stehen unter „Ohne Kategorie“. Namen, die du in der Empfänger-Auswertung zusammengefasst hast, zählen auch hier als ein Empfänger. Im Plan stehen die Alltagsausgaben als eigener Posten, weil sie keinen Empfänger und keine Kategorie haben.
+
+Das **Zahnrad** oben öffnet die Einstellungen: womit die Seite startet (Gesamt, Kategorien oder Empfänger), wie viele der größten Empfänger bzw. Kategorien einzeln erscheinen, ob Unterkategorien einzeln erscheinen, und welche Empfänger **immer einzeln** erscheinen sollen – zum Ankreuzen, mit Suche. Alles andere – und was weniger als 2 % der Ausgaben ausmacht – steht unter „Weitere Empfänger“ bzw. „Weitere Kategorien“. Die Einstellungen gelten nur für dich.
+
 Unter **Reichen die Beträge?** steht für jedes Konto das Urteil, einmal für den Plan und einmal für den Rückblick:
 
 - **Reicht**: Im Schnitt kommt mindestens so viel an, wie abgeht, und der Kontostand fällt nie unter 0 (bei einem Puffer: nie unter den Puffer).
