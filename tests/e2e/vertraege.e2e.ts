@@ -24,7 +24,7 @@ async function login(page: Page) {
 }
 
 async function openCreateSheet(page: Page) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	return page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 }
@@ -86,7 +86,7 @@ test('the default lead time is an admin setting; each contract can override it',
 }) => {
 	await login(page);
 	await setDefaultLead(page, '5');
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(soonList(page)).toHaveCount(0);
 
 	await page.getByRole('link', { name: /Handyvertrag/ }).click();
@@ -94,7 +94,7 @@ test('the default lead time is an admin setting; each contract can override it',
 	await page.getByLabel('Vorlauf in Tagen (optional)').fill('60');
 	await page.getByRole('button', { name: 'Sichern', exact: true }).click();
 	await expect(page.getByRole('status')).toHaveText('Änderungen gesichert.');
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(soonList(page).getByRole('link', { name: /Handyvertrag/ })).toBeVisible();
 
 	await setDefaultLead(page, '30');
@@ -102,7 +102,7 @@ test('the default lead time is an admin setting; each contract can override it',
 
 test('"Gekündigt am" sets the end of the recurring item', async ({ page }) => {
 	await login(page);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page
 		.getByRole('link', { name: /Handyvertrag/ })
 		.first()
@@ -119,7 +119,7 @@ test('"Gekündigt am" sets the end of the recurring item', async ({ page }) => {
 	await openTab(page, 'Bearbeiten');
 	await expect(page.getByLabel('Ende (optional)')).toHaveValue(TERM_END);
 
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(soonList(page)).toHaveCount(0);
 	await expect(page.getByRole('link', { name: /Handyvertrag/ })).toContainText(
 		`gekündigt zum ${formatDay(TERM_END)}`

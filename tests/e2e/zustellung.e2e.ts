@@ -175,7 +175,7 @@ test('a near notice deadline is sent once by e-mail and Home Assistant', async (
 	await account.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(account).toBeHidden();
 
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await sheet.getByLabel('Bezeichnung', { exact: true }).fill('Zeitung Melde');
@@ -406,7 +406,7 @@ test('Pushover gets the messages once token and user key are stored', async ({ p
 
 test('a manual transfer is reminded until it is marked as transferred', async ({ page }) => {
 	await login(page);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await sheet.getByLabel('Bezeichnung', { exact: true }).fill('Garagenmiete Melde');

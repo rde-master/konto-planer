@@ -19,7 +19,7 @@ async function login(page: Page) {
 }
 
 async function openItem(page: Page) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page
 		.getByRole('region', { name: 'Alltagskonto' })
 		.getByRole('link', { name: /Zeitung/ })
@@ -33,7 +33,7 @@ function upcoming(page: Page) {
 
 test('a pause skips the due dates in between', async ({ page }) => {
 	await login(page);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const create = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await create.getByLabel('Bezeichnung', { exact: true }).fill('Zeitung');
@@ -64,7 +64,7 @@ test('a pause skips the due dates in between', async ({ page }) => {
 	await expect(pause).toContainText(formatDay(month(2)));
 	await expect(pause).toContainText(formatDay(month(4)));
 
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(
 		page.getByRole('region', { name: 'Alltagskonto' }).getByRole('link', { name: /Zeitung/ })
 	).toContainText(`Pause ${formatDay(month(2))} – ${formatDay(month(4))}`);
@@ -93,7 +93,7 @@ test('ending a future pause removes it; an open pause stops all due dates', asyn
 		.click();
 	await expect(page.getByText('Keine Fälligkeiten – der Dauerposten ruht')).toBeVisible();
 
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	const row = page.getByRole('region', { name: 'Alltagskonto' }).getByRole('link', {
 		name: /Zeitung/
 	});

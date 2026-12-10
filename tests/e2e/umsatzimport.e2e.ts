@@ -38,7 +38,7 @@ async function createAccount(page: Page, name: string, iban: string, savings = f
 }
 
 async function createItem(page: Page, name: string, amount: string, first: string) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const item = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await item.getByLabel('Bezeichnung', { exact: true }).fill(name);
@@ -148,7 +148,7 @@ test('taking over: bookings, counter bookings, new items, balance check', async 
 	await expect(page.getByLabel('Kontostand', { exact: true })).toHaveText(/1\.400,00\s€/);
 
 	// The salary is a recurring item now; the electricity's due items are booked.
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(page.getByRole('link', { name: /^Beispiel Maschinenbau GmbH/ })).toBeVisible();
 	await page.getByRole('link', { name: /^Energie/ }).click();
 	await openTab(page, 'Buchungen');
@@ -206,7 +206,7 @@ test('the latest import can be undone completely', async ({ page }) => {
 	// Counter bookings are gone, the suggested item is deleted, due items are provisional again.
 	await openAccount(page, SAVINGS);
 	await expect(page.getByLabel('Kontostand', { exact: true })).toHaveText(/1\.000,00\s€/);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(page.getByRole('link', { name: /^Beispiel Maschinenbau GmbH/ })).toHaveCount(0);
 	await page.getByRole('link', { name: /^Energie/ }).click();
 	await openTab(page, 'Buchungen');

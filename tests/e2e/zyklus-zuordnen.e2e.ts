@@ -21,7 +21,7 @@ async function login(page: Page) {
 }
 
 async function createItem(page: Page, name: string, amount: string) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const create = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await create.getByLabel('Bezeichnung', { exact: true }).fill(name);
@@ -96,7 +96,7 @@ test('a row of the file is assigned in the preview; the name is remembered', asy
 	await page.getByRole('button', { name: 'Abbrechen' }).click();
 
 	// Forgetting the name is possible at the item.
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('link', { name: /Lesezirkel Karte/ }).click();
 	await openTab(page, 'Mehr');
 	await page.getByRole('button', { name: 'kiosk zentral entfernen' }).click();

@@ -32,7 +32,7 @@ test('a higher amount shows up as price increase', async ({ page }) => {
 	await account.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(account).toBeHidden();
 
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const create = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await create.getByLabel('Bezeichnung', { exact: true }).fill('Videodienst Wächter');

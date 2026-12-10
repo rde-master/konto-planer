@@ -37,6 +37,17 @@ Am Fälligkeitstag bucht die App den Posten **vorläufig**. Kommt später der Um
 
 Ändert sich ein Betrag, trage ihn mit **Änderung planen** und „gültig ab“ ein – die Vorschau rechnet ab dann damit.
 
+### Übersicht der Dauerposten
+
+Die Seite **Dauerposten** öffnet mit einer Übersicht:
+
+- **Pro Monat**: Einnahmen, Ausgaben und was bleibt – über alle deine Konten, monatlich gerechnet (ein jährlicher Posten zählt ein Zwölftel, ein vierteljährlicher ein Drittel). Der Balken zeigt, welcher Teil der Einnahmen für Ausgaben draufgeht. Umbuchungen zwischen deinen Konten zählen hier nicht, pausierte, beendete und archivierte Posten auch nicht.
+- **Konten**: je Konto eine Karte mit Einnahmen, Ausgaben, Umbuchungen und dem, was im Monat bleibt. Ein Tipp öffnet die Dauerposten dieses Kontos – dort legst du an, öffnest und bearbeitest sie wie gewohnt. **Alle Dauerposten** zeigt die Liste aller Konten.
+- **Kategorien**: die Ausgaben bzw. Einnahmen (Umschalter) je Hauptkategorie als Ring und als Liste mit Anteil, Anzahl und den Unterkategorien. Ein Tipp auf eine Kategorie zeigt ihre Dauerposten.
+- Darunter **Bald kündbar** und **Geplante Änderungen**.
+
+Das Suchfeld oben sucht in allen Konten. Der Pfeil „Dauerposten“ oben links führt aus einer Liste zurück zur Übersicht.
+
 ### Die Seite eines Dauerpostens
 
 Ein Tipp auf einen Dauerposten öffnet seine Seite. Sie ist in Reiter aufgeteilt, damit nicht alles untereinander steht:
@@ -51,7 +62,7 @@ Der Reiter bleibt beim Sichern stehen; wer von einer Buchung zurückkommt, lande
 
 ### Dauerposten finden
 
-Über der Liste steht ein Suchfeld: Es sucht in Name, alternativer Bezeichnung, Empfänger, Kategorie, IBAN und Notiz. Darunter filterst du nach Art (Ausgaben, Einnahmen, Umbuchungen), Kategorie und Rhythmus und wählst die Reihenfolge – nächste Fälligkeit, Name, Betrag oder Kategorie. Die Liste bleibt nach Konten gruppiert; die Monatssummen gelten dann für die Auswahl. So siehst du zum Beispiel mit dem Filter „Versicherungen“, was sie dich im Monat kosten.
+Über der Liste steht ein Suchfeld: Es sucht in Name, alternativer Bezeichnung, Empfänger, Kategorie, IBAN und Notiz. Darunter wechselst du das Konto und filterst nach Art (Ausgaben, Einnahmen, Umbuchungen), Kategorie und Rhythmus und wählst die Reihenfolge – nächste Fälligkeit, Name, Betrag oder Kategorie. Die Liste bleibt nach Konten gruppiert; die Monatssummen gelten dann für die Auswahl. So siehst du zum Beispiel mit dem Filter „Versicherungen“, was sie dich im Monat kosten.
 
 Jede Zeile zeigt den Rhythmus farbig hinterlegt und die Kategorie – mit einem Punkt in ihrer Farbe links oben, wie in der Buchungsliste.
 

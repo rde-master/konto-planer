@@ -28,7 +28,7 @@ test('the subscription link delivers the chosen events', async ({ page, playwrig
 	await account.getByLabel('Stand am').fill(today);
 	await account.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(account).toBeHidden();
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await sheet.getByLabel('Bezeichnung', { exact: true }).fill('Kalenderposten; Test');

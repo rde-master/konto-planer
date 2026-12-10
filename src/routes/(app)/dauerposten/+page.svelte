@@ -18,6 +18,7 @@
 	import AltNameToggle from '#lib/components/AltNameToggle.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import RecurringFields from '#lib/components/RecurringFields.svelte';
+	import RecurringDashboard from '#lib/components/RecurringDashboard.svelte';
 	import { accountColorCss } from '#lib/colors.js';
 	import Logo from '#lib/components/Logo.svelte';
 	import { formatEuro } from '#lib/money.js';
@@ -38,6 +39,7 @@
 		type AmountChange
 	} from '#lib/planned.js';
 	import {
+		ALL_ACCOUNTS,
 		EMPTY_LIST_FILTER,
 		INTERVAL_COLORS,
 		LIST_KIND_LABELS,
@@ -53,6 +55,7 @@
 		listQuery,
 		matchesList,
 		parseListFilter,
+		showsList,
 		type ListFilter
 	} from '#lib/recurring-list.js';
 	import { INTERVAL_LABELS } from '#lib/recurring.js';
@@ -79,11 +82,50 @@
 	// search text filters at once and reaches the address a moment later.
 	const urlFilter = $derived(parseListFilter(page.url.searchParams));
 	let text = $state(untrack(() => urlFilter.text));
+	// A new address (the search of the overview, back) brings its own text.
+	$effect(() => {
+		const fromUrl = urlFilter.text;
+		untrack(() => (text = fromUrl));
+	});
 	const filter = $derived<ListFilter>({ ...urlFilter, text });
 	/** The alternative names are shown instead of the items' own (switch on this page). */
 	const alt = $derived(data.altNames.on);
 	const filtered = $derived(isFiltered(filter));
-	const options = $derived(listOptions(data.items));
+	/** The action keeps the address: after creating, the same list (or the overview) shows. */
+	const createAction = $derived.by(() => {
+		const q = listQuery(urlFilter);
+		return q ? `?/create&${q}` : '?/create';
+	});
+	/** Without an account or filter in the address the page shows the overview. */
+	const listView = $derived(showsList(filter));
+	/** The account whose items are listed; null = every account. */
+	const listAccount = $derived(
+		filter.account && filter.account !== ALL_ACCOUNTS
+			? (data.items
+					.flatMap((i) => [i.account, i.targetAccount])
+					.find((a) => a?.id === filter.account && a.level !== null) ?? null)
+			: null
+	);
+	/** Items of the chosen account (all items without one). */
+	const pool = $derived(
+		listAccount
+			? data.items.filter(
+					(i) => i.accountId === listAccount.id || i.targetAccountId === listAccount.id
+				)
+			: data.items
+	);
+	const options = $derived(listOptions(pool));
+	/** Accounts to switch between in the list. */
+	const accountChoices = $derived(
+		[
+			...new Map(
+				data.items
+					.flatMap((i) => [i.account, i.targetAccount])
+					.filter((a): a is Account => a !== null && a.level !== null)
+					.map((a) => [a.id, a])
+			).values()
+		].sort((a, b) => a.name.localeCompare(b.name, 'de'))
+	);
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	function go(f: ListFilter) {
@@ -101,7 +143,7 @@
 	}
 	function resetFilter() {
 		text = '';
-		go({ ...EMPTY_LIST_FILTER, sort: filter.sort });
+		go({ ...EMPTY_LIST_FILTER, sort: filter.sort, account: filter.account ?? ALL_ACCOUNTS });
 	}
 
 	function openCreate() {
@@ -114,7 +156,7 @@
 		data.accountOptions.length ? takeFab('Dauerposten anlegen', openCreate) : undefined
 	);
 
-	const shown = $derived(data.items.filter((i) => matchesList(i, filter)));
+	const shown = $derived(pool.filter((i) => matchesList(i, filter)));
 	const active = $derived(shown.filter((i) => !i.archivedAt));
 	const archived = $derived(
 		shown.filter((i) => i.archivedAt).sort((a, b) => compareList(a, b, filter.sort, alt))
@@ -136,6 +178,7 @@
 		const byAccount: Record<string, { account: Account; entries: Entry[] }> = {};
 		for (const item of active) {
 			for (const account of visibleAccounts(item)) {
+				if (listAccount && account.id !== listAccount.id) continue;
 				byAccount[account.id] ??= { account, entries: [] };
 				byAccount[account.id].entries.push(entry(item, account.id));
 			}
@@ -386,7 +429,10 @@
 	</label>
 {/snippet}
 
-<Page title="Dauerposten">
+<Page
+	title={listView ? (listAccount?.name ?? 'Alle Dauerposten') : 'Dauerposten'}
+	back={listView ? { path: 'dauerposten', label: 'Dauerposten' } : undefined}
+>
 	{#snippet actions()}
 		{#if data.accountOptions.length}
 			<button
@@ -406,7 +452,9 @@
 		</p>
 	{/if}
 
-	{#if data.items.length}
+	{#if data.items.length && !listView}
+		<RecurringDashboard items={data.items} {today} />
+	{:else if data.items.length}
 		<form
 			method="GET"
 			role="search"
@@ -432,6 +480,19 @@
 				/>
 			</label>
 			<div class="mt-2 flex flex-wrap gap-2">
+				{#if accountChoices.length > 1}
+					{@render pick(
+						'Nach Konto filtern',
+						'konto',
+						filter.account ?? ALL_ACCOUNTS,
+						[
+							{ value: ALL_ACCOUNTS, label: 'Alle Konten' },
+							...accountChoices.map((a) => ({ value: a.id, label: a.name }))
+						],
+						(v) => set({ account: v || ALL_ACCOUNTS }),
+						listAccount !== null
+					)}
+				{/if}
 				{#if options.kinds.length > 1}
 					{@render pick(
 						'Nach Art filtern',
@@ -483,7 +544,7 @@
 
 	<AltNameToggle
 		prefs={data.altNames}
-		show={data.items.some((i) => i.altName)}
+		show={listView && pool.some((i) => i.altName)}
 		hint="statt der Bezeichnung des Dauerpostens"
 	/>
 
@@ -502,7 +563,7 @@
 	{:else if filtered}
 		<p class="kp-span mb-4 flex items-center gap-3 px-4 text-[13px] text-label-2" role="status">
 			<span class="flex-1">
-				{shown.length} von {data.items.length} Dauerposten – die Summen gelten für die Auswahl.
+				{shown.length} von {pool.length} Dauerposten – die Summen gelten für die Auswahl.
 			</span>
 			<button type="button" class="kp-text-button text-[15px] text-accent" onclick={resetFilter}>
 				Filter zurücksetzen
@@ -601,7 +662,7 @@
 		</section>
 	{/if}
 
-	{#each groups as group (group.account.id)}
+	{#each listView ? groups : [] as group (group.account.id)}
 		<section class="mb-8" aria-label={group.account.name}>
 			<h2 class="mb-1.5 flex items-center gap-2 px-4 text-[13px] text-label-2 uppercase">
 				<span
@@ -632,7 +693,7 @@
 		</section>
 	{/each}
 
-	{#if archived.length}
+	{#if listView && archived.length}
 		<section class="mb-8">
 			<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Archiviert</h2>
 			<ul
@@ -669,7 +730,7 @@
 		<form
 			id="create-recurring"
 			method="POST"
-			action="?/create"
+			action={createAction}
 			use:enhance={() => {
 				pending = true;
 				return async ({ result, update }) => {

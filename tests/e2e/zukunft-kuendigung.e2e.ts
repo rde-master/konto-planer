@@ -33,7 +33,7 @@ test('a cancellation letter is created, stored and the contract marked as cancel
 	await account.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(account).toBeHidden();
 
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await sheet.getByLabel('Bezeichnung', { exact: true }).fill(ITEM);

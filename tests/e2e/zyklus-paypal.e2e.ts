@@ -47,7 +47,7 @@ async function login(page: Page) {
 }
 
 async function createItem(page: Page, name: string, amount: string, payee?: string) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const create = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await create.getByLabel('Bezeichnung', { exact: true }).fill(name);
@@ -150,7 +150,7 @@ test('further bookings are found and assigned from the recurring item', async ({
 	await book(page, 'TONSTROM AB', '11,49');
 	await book(page, 'Zeitschrift Bezahl', '7');
 
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page
 		.getByRole('region', { name: ACCOUNT })
 		.getByRole('link', { name: new RegExp(MUSIC) })

@@ -21,7 +21,7 @@ async function login(page: Page) {
 
 test('planning a change shows old, new and the difference', async ({ page }) => {
 	await login(page);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const create = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await create.getByLabel('Bezeichnung', { exact: true }).fill('Fitnessstudio');
@@ -52,7 +52,7 @@ test('planning a change shows old, new and the difference', async ({ page }) => 
 
 test('the list shows planned changes and the monthly totals from then on', async ({ page }) => {
 	await login(page);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	const day = formatDay(CHANGE).replace(/\./g, '\\.');
 
 	const row = page

@@ -110,7 +110,7 @@ test('a deleted category comes back with its assignments', async ({ page }) => {
 
 test('a deleted recurring item comes back with its due dates; logged', async ({ page }) => {
 	await login(page);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await sheet.getByLabel('Bezeichnung', { exact: true }).fill('Zeitschrift Wertstoff');
@@ -131,7 +131,7 @@ test('a deleted recurring item comes back with its due dates; logged', async ({ 
 	await expect(page.getByRole('link', { name: /^Zeitschrift Wertstoff/ })).toHaveCount(0);
 
 	await restore(page, /Zeitschrift Wertstoff/);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('link', { name: /^Zeitschrift Wertstoff/ }).click();
 	await expect(page.getByRole('region', { name: 'Nächste Fälligkeiten' })).toContainText(/9,90\s€/);
 

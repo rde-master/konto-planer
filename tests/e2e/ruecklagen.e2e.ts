@@ -32,7 +32,7 @@ async function createAccount(page: Page, name: string, amount: string, savings =
 }
 
 async function createItem(page: Page, name: string, amount: string, interval: string) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await sheet.getByLabel('Bezeichnung', { exact: true }).fill(name);
@@ -56,14 +56,14 @@ test('yearly payments become a monthly reserve', async ({ page }) => {
 	await expect(row).toContainText(/50,00\s€/);
 	await expect(page.getByRole('listitem', { name: 'Mobilfunk' })).toHaveCount(0);
 
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('link', { name: /^Kfz-Versicherung/ }).click();
 	await expect(page.getByRole('region', { name: 'Rücklage' })).toContainText(/50,00\s€/);
 });
 
 test('a reserve becomes a savings goal with a monthly transfer', async ({ page }) => {
 	await login(page);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('link', { name: /^Kfz-Versicherung/ }).click();
 	await page.getByRole('link', { name: 'Als Sparziel anlegen' }).click();
 
@@ -91,7 +91,7 @@ test('a reserve becomes a savings goal with a monthly transfer', async ({ page }
 		/davon 50,00\s€ mit Sparziel/
 	);
 
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(page.getByRole('link', { name: /Rücklage Kfz-Versicherung/ }).first()).toBeVisible();
 
 	await page.goto('/konten');

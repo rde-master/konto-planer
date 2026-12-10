@@ -77,7 +77,7 @@ test('a booking gets tags; the tag page lists it', async ({ page }) => {
 
 test('tags of a recurring item apply to its bookings', async ({ page }) => {
 	await login(page);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await sheet.getByLabel('Bezeichnung', { exact: true }).fill('Ferienwohnung');

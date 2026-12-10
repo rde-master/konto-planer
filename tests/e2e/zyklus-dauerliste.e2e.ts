@@ -24,7 +24,7 @@ async function createItem(
 	page: Page,
 	o: { name: string; amount: string; interval?: string; category?: string; income?: boolean }
 ) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	if (o.income) await sheet.getByText('Einnahme', { exact: true }).click();
@@ -59,7 +59,7 @@ test('the list is searched, filtered and ordered; rows show rhythm and category'
 	await createItem(page, { name: 'Listenlohn', amount: '2.100', income: true });
 
 	// One plus on the phone: the round one creates an item here.
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(page.getByRole('button', { name: 'Dauerposten anlegen' })).toHaveCount(1);
 	await expect(page.getByRole('button', { name: 'Schnellerfassung' })).toHaveCount(0);
 
@@ -100,7 +100,7 @@ test('the list is searched, filtered and ordered; rows show rhythm and category'
 	await expect(rows(page)).toHaveCount(1);
 
 	await page.getByRole('button', { name: 'Filter zurücksetzen' }).click();
-	await expect(page).toHaveURL(/\/dauerposten$/);
+	await expect(page).toHaveURL(/\/dauerposten\?konto=alle$/);
 	await expect(page.getByLabel('Dauerposten suchen')).toHaveValue('');
 	await expect(rows(page)).toHaveCount(3);
 
@@ -166,4 +166,54 @@ test('an item without a category takes the category of its booking', async ({ pa
 	// An item that has a category keeps it, whatever its bookings say.
 	await page.goto('/dauerposten?q=listenfilm');
 	await expect(rows(page).locator('[data-category]')).toContainText('Abos und Streaming');
+});
+
+test('the overview sums up each account and the categories, and opens the list of an account', async ({
+	page
+}) => {
+	await login(page);
+	await page.goto('/dauerposten');
+	await expect(page.getByRole('heading', { level: 1, name: 'Dauerposten' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Pro Monat' })).toContainText('Einnahmen');
+
+	// Listenfilm 13,99 € monthly and Listenfunk 55,08 € quarterly (18,36 € a month), Listenlohn.
+	const card = page.getByRole('link', { name: `${ACCOUNT}: 3 Dauerposten` });
+	await expect(card).toContainText(/\+2\.100,00\s€/);
+	await expect(card).toContainText(/−32,35\s€/);
+	await expect(card.locator('[data-net]')).toHaveText(/\+2\.067,65\s€/);
+
+	// The account opens its own list, with the forms as before.
+	await card.click();
+	await expect(page).toHaveURL(/konto=/);
+	await expect(page.getByRole('heading', { level: 1, name: ACCOUNT })).toBeVisible();
+	await expect(rows(page)).toHaveCount(3);
+	await rows(page).filter({ hasText: 'Listenlohn' }).getByRole('link').click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Listenlohn' })).toBeVisible();
+	await page.locator('main header').getByRole('link').click();
+	await expect(page.getByRole('heading', { level: 1, name: ACCOUNT })).toBeVisible();
+	await page.locator('main header').getByRole('link').click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Dauerposten' })).toBeVisible();
+
+	// Categories of the income: a tap lists the items of one category.
+	const categories = page.getByRole('region', { name: 'Kategorien' });
+	await categories.getByRole('button', { name: 'Einnahmen' }).click();
+	await expect(categories.getByRole('button', { name: 'Einnahmen' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await categories
+		.getByRole('list', { name: 'Einnahmen je Kategorie' })
+		.locator('[data-category-total="ohne"]')
+		.click();
+	await expect(page).toHaveURL(/art=einnahmen/);
+	await expect(page).toHaveURL(/kategorie=ohne/);
+	await expect(rows(page)).toHaveCount(1);
+	await expect(rows(page)).toContainText('Listenlohn');
+
+	// The search of the overview searches every account.
+	await page.goto('/dauerposten');
+	await page.getByLabel('Dauerposten suchen').fill('Listenfilm');
+	await page.getByLabel('Dauerposten suchen').press('Enter');
+	await expect(page.getByRole('heading', { level: 1, name: 'Alle Dauerposten' })).toBeVisible();
+	await expect(rows(page)).toHaveCount(1);
 });
