@@ -421,7 +421,12 @@
 					categories={data.categoryGroups}
 					contract={contractValues}
 					defaultLeadDays={data.defaultLeadDays}
-					kinds={transfer ? ['transfer'] : ['expense', 'income']}
+					kinds={item.interval === 'once'
+						? ['expense', 'income']
+						: ['expense', 'income', 'transfer']}
+					kindHint={item.interval === 'once'
+						? undefined
+						: 'Über die Art wird aus einer Ausgabe oder Einnahme eine Umbuchung zwischen zwei Konten – und umgekehrt. Vorläufige Buchungen ziehen mit um, Buchungen der Bank bleiben, wie sie sind.'}
 				/>
 				<Button type="submit" disabled={savePending} class="mb-8">Sichern</Button>
 			</form>

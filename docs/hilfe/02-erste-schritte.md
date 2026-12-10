@@ -42,11 +42,17 @@ Am Fälligkeitstag bucht die App den Posten **vorläufig**. Kommt später der Um
 Die Seite **Dauerposten** öffnet mit einer Übersicht:
 
 - **Pro Monat**: Einnahmen, Ausgaben und was bleibt – über alle deine Konten, monatlich gerechnet (ein jährlicher Posten zählt ein Zwölftel, ein vierteljährlicher ein Drittel). Der Balken zeigt, welcher Teil der Einnahmen für Ausgaben draufgeht. Umbuchungen zwischen deinen Konten zählen hier nicht, pausierte, beendete und archivierte Posten auch nicht.
-- **Konten**: je Konto eine Karte mit Einnahmen, Ausgaben, Umbuchungen und dem, was im Monat bleibt. Ein Tipp öffnet die Dauerposten dieses Kontos – dort legst du an, öffnest und bearbeitest sie wie gewohnt. **Alle Dauerposten** zeigt die Liste aller Konten.
+- **Konten**: je Konto eine Karte mit Einnahmen, Ausgaben und dem, was im Monat bleibt. Eine Umbuchung zählt auf dem Konto, auf dem sie ankommt, als Einnahme und auf dem, von dem sie abgeht, als Ausgabe („davon Umbuchungen“). Ein Tipp öffnet die Dauerposten dieses Kontos – dort legst du an, öffnest und bearbeitest sie wie gewohnt. **Alle Dauerposten** zeigt die Liste aller Konten.
 - **Kategorien**: die Ausgaben bzw. Einnahmen (Umschalter) je Hauptkategorie als Ring und als Liste mit Anteil, Anzahl und den Unterkategorien. Ein Tipp auf eine Kategorie zeigt ihre Dauerposten.
 - Darunter **Bald kündbar** und **Geplante Änderungen**.
 
 Das Suchfeld oben sucht in allen Konten. Der Pfeil „Dauerposten“ oben links führt aus einer Liste zurück zur Übersicht.
+
+### Umbuchung zwischen eigenen Konten
+
+Geht Geld regelmäßig von einem deiner Konten auf ein anderes (Sparrate, Haushaltsgeld), wähle als Art **Umbuchung** und dazu **Von Konto** und **Auf Konto**. Es bleibt ein einziger Dauerposten; er erscheint bei beiden Konten – mit Minus, wo das Geld abgeht, mit Plus, wo es ankommt.
+
+Einen vorhandenen Dauerposten wandelst du unter **Bearbeiten** um: Art auf „Umbuchung“ stellen und die beiden Konten wählen – oder umgekehrt aus einer Umbuchung wieder eine Ausgabe oder Einnahme machen. Vorläufige Buchungen ziehen mit um. Buchungen von der Bank bleiben, wie sie sind; berührt der Dauerposten ihr Konto nicht mehr, gehören sie nur nicht mehr zu ihm. Mit einem Darlehen oder einem verknüpften Sparziel lässt sich ein Dauerposten nicht umwandeln.
 
 ### Die Seite eines Dauerpostens
 

@@ -70,6 +70,7 @@
 		targets,
 		categories,
 		kinds = ['expense', 'income', 'transfer'],
+		kindHint,
 		withAmount = false,
 		withOnce = true,
 		contract = null,
@@ -81,6 +82,8 @@
 		targets: { value: string; label: string }[];
 		categories: { label: string; options: { value: string; label: string }[] }[];
 		kinds?: RecurringKind[];
+		/** Note below the kinds (editing: what changing the kind does). */
+		kindHint?: string;
 		withAmount?: boolean;
 		/** Offer the interval "einmalig" (new one-off payments are created under „Geplant“). */
 		withOnce?: boolean;
@@ -156,6 +159,9 @@
 				options={kinds.map((k) => ({ value: k, label: KIND_LABELS[k] }))}
 			/>
 		</div>
+		{#if kindHint}
+			<p class="mt-1.5 px-4 text-[13px] text-label-2" data-kind-hint>{kindHint}</p>
+		{/if}
 	{:else}
 		<input type="hidden" name="kind" value={kinds[0]} />
 	{/if}

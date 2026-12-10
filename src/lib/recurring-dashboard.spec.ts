@@ -94,14 +94,22 @@ describe('accountTotals', () => {
 		expect(g).toMatchObject({
 			id: 'g',
 			income: 300000,
-			expense: 98400,
+			// The transfers to the savings account and to the hidden account count as expenses.
+			expense: 98400 + 30000,
 			transferIn: 0,
 			transferOut: 30000,
 			net: 300000 - 98400 - 30000,
 			// The archived item is left out, paused and ended ones count.
 			count: 9
 		});
-		expect(s).toMatchObject({ id: 's', transferIn: 20000, net: 20000, count: 1 });
+		expect(s).toMatchObject({
+			id: 's',
+			income: 20000,
+			expense: 0,
+			transferIn: 20000,
+			net: 20000,
+			count: 1
+		});
 		expect(accountTotals(items, TODAY).map((a) => a.id)).toEqual(['g', 's']);
 	});
 });

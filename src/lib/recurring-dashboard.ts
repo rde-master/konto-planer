@@ -40,12 +40,14 @@ export type AccountTotals = {
 	color: string;
 	/** Items of the account that are not archived (running, paused or ended). */
 	count: number;
+	/** Income including transfers from other accounts (a transfer is income where it arrives). */
 	income: number;
+	/** Expenses including transfers to other accounts. */
 	expense: number;
-	/** Transfers from other accounts / to other accounts. */
+	/** The transfers in `income` and `expense`. */
 	transferIn: number;
 	transferOut: number;
-	/** What is left per month: income and transfers in minus expenses and transfers out. */
+	/** What is left per month: income minus expenses. */
 	net: number;
 };
 
@@ -70,10 +72,13 @@ export function accountTotals(items: DashboardItem[], today: string): AccountTot
 			t.count++;
 			if (isRunning(item, today)) {
 				const monthly = monthlyEquivalent(effectOn(item, account.id, item.amount ?? 0), item);
-				if (item.kind === 'income') t.income += monthly;
-				else if (item.kind === 'expense') t.expense -= monthly;
-				else if (monthly > 0) t.transferIn += monthly;
-				else t.transferOut -= monthly;
+				// A transfer is income on the receiving and an expense on the paying account.
+				if (monthly > 0) t.income += monthly;
+				else t.expense -= monthly;
+				if (item.kind === 'transfer') {
+					if (monthly > 0) t.transferIn += monthly;
+					else t.transferOut -= monthly;
+				}
 				t.net += monthly;
 			}
 			byId.set(account.id, t);
