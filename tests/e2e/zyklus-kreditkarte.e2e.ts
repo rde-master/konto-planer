@@ -213,6 +213,20 @@ test('a card payment is recognised although its name carries the day of purchase
 	await create.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(create).toBeHidden();
 
+	// Overview: the card's items are debited from the settlement account, the card has no card.
+	await page.goto('/dauerposten');
+	const share = page.getByRole('link', {
+		name: new RegExp(`^${CARD}: 1 Dauerposten, −9,95\\s€ im Monat$`)
+	});
+	await expect(share).toBeVisible();
+	await expect(page.locator('[data-account-card]', { hasText: CARD })).toHaveCount(0);
+	const settlement = page.getByRole('link', { name: `${GIRO}: 0 Dauerposten` });
+	await expect(settlement).toContainText(/davon Kreditkarte\s+9,95\s€/);
+	await expect(settlement.locator('[data-net]')).toHaveText(/−9,95\s€/);
+	await share.click();
+	await expect(page.getByRole('heading', { level: 1, name: CARD })).toBeVisible();
+	await expect(page.getByRole('link', { name: /Musikdienst Karte/ })).toBeVisible();
+
 	// No IBAN, another amount, and the name ends with the day of purchase.
 	const day = (d: string) => d.split('-').reverse().join('.');
 	const bought = addDays(today, -1);

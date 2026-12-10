@@ -112,6 +112,39 @@ describe('accountTotals', () => {
 		});
 		expect(accountTotals(items, TODAY).map((a) => a.id)).toEqual(['g', 's']);
 	});
+
+	const card = { id: 'k', name: 'Kreditkarte', color: 'purple', level: 'edit' };
+	const cardItems = [
+		item({ amount: 1299, account: card, accountId: card.id }),
+		item({ amount: 12000, interval: 'yearly', account: card, accountId: card.id }),
+		item({ amount: 500, account: card, accountId: card.id, archivedAt: '2026-11-01' })
+	];
+	const visible = [
+		{ id: 'g', name: 'Girokonto', color: 'blue', type: 'giro', settlementAccountId: null },
+		{ id: 'k', name: 'Kreditkarte', color: 'purple', type: 'kreditkarte', settlementAccountId: 'g' }
+	];
+
+	it('debits a credit card from its settlement account', () => {
+		const totals = accountTotals([items[1], ...cardItems], TODAY, visible);
+		expect(totals.map((a) => a.id)).toEqual(['g']);
+		expect(totals[0]).toMatchObject({
+			expense: 90000 + 2299,
+			cardOut: 2299,
+			net: -92299,
+			count: 1,
+			cards: [{ id: 'k', name: 'Kreditkarte', color: 'purple', count: 2, amount: 2299 }]
+		});
+	});
+
+	it('shows the settlement account even without items of its own', () => {
+		const [g] = accountTotals(cardItems, TODAY, visible);
+		expect(g).toMatchObject({ id: 'g', name: 'Girokonto', count: 0, expense: 2299, net: -2299 });
+	});
+
+	it('keeps the card on its own when the settlement account is not visible', () => {
+		const totals = accountTotals(cardItems, TODAY, [visible[1]]);
+		expect(totals.map((a) => [a.id, a.expense, a.cards.length])).toEqual([['k', 2299, 0]]);
+	});
 });
 
 describe('categoryTotals', () => {

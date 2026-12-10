@@ -461,7 +461,7 @@
 	{/if}
 
 	{#if data.items.length && !listView}
-		<RecurringDashboard items={data.items} {today} />
+		<RecurringDashboard items={data.items} accounts={data.dashboardAccounts} {today} />
 	{:else if data.items.length}
 		<form
 			method="GET"

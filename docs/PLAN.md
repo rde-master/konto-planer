@@ -329,6 +329,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.94.0 | Dauerposten-Übersicht: Summen pro Monat, Karten je Konto (Tipp öffnet die Liste des Kontos), Kategorien als Ring und Liste (aus den manuellen Tests) |
 | 0.95.0 | Monatsanteil („1/12 = … im Monat“) an Dauerposten mit längerem Rhythmus in Liste und Seite, Hinweis in der Übersicht (aus den manuellen Tests) |
 | 0.96.0 | Dauerposten zwischen Ausgabe/Einnahme und Umbuchung umwandeln (Buchungen ziehen mit), Kontokarten zählen Umbuchungen als Einnahme/Ausgabe (aus den manuellen Tests) |
+| 0.97.0 | Dauerposten-Übersicht: Kreditkarten-Dauerposten als Monatsbetrag beim Abbuchungskonto, Tipp öffnet die Dauerposten der Karte (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.

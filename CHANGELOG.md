@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.97.0] – Kreditkarte in der Dauerposten-Übersicht
+
+### Neu
+
+- Die Dauerposten einer Kreditkarte stehen in der Übersicht als **monatlicher Betrag beim Abbuchungskonto** – dort, wo die Abrechnung tatsächlich abgebucht wird. Sie zählen zu dessen Ausgaben („davon Kreditkarte“) und zu dem, was im Monat bleibt
+- Ein Tipp auf die Zeile der Kreditkarte öffnet direkt ihre Dauerposten
+- Die Kreditkarte hat dafür keine eigene Karte mehr in der Übersicht (außer du siehst das Abbuchungskonto nicht)
+
 ## [0.96.0] – Dauerposten in Umbuchung umwandeln
 
 ### Neu

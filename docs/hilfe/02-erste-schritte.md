@@ -43,6 +43,7 @@ Die Seite **Dauerposten** öffnet mit einer Übersicht:
 
 - **Pro Monat**: Einnahmen, Ausgaben und was bleibt – über alle deine Konten, monatlich gerechnet (ein jährlicher Posten zählt ein Zwölftel, ein vierteljährlicher ein Drittel). Der Balken zeigt, welcher Teil der Einnahmen für Ausgaben draufgeht. Umbuchungen zwischen deinen Konten zählen hier nicht, pausierte, beendete und archivierte Posten auch nicht.
 - **Konten**: je Konto eine Karte mit Einnahmen, Ausgaben und dem, was im Monat bleibt. Eine Umbuchung zählt auf dem Konto, auf dem sie ankommt, als Einnahme und auf dem, von dem sie abgeht, als Ausgabe („davon Umbuchungen“). Ein Tipp öffnet die Dauerposten dieses Kontos – dort legst du an, öffnest und bearbeitest sie wie gewohnt. **Alle Dauerposten** zeigt die Liste aller Konten.
+- **Kreditkarten** haben keine eigene Karte: Ihre Dauerposten stehen als monatlicher Betrag beim Konto, von dem die Abrechnung abgebucht wird, und zählen dort zu den Ausgaben („davon Kreditkarte“). Ein Tipp auf die Zeile der Kreditkarte öffnet ihre Dauerposten. Siehst du das Abbuchungskonto nicht, erscheint die Kreditkarte wie jedes andere Konto.
 - **Kategorien**: die Ausgaben bzw. Einnahmen (Umschalter) je Hauptkategorie als Ring und als Liste mit Anteil, Anzahl und den Unterkategorien. Ein Tipp auf eine Kategorie zeigt ihre Dauerposten.
 - Darunter **Bald kündbar** und **Geplante Änderungen**.
 

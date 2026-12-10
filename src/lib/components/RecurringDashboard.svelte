@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import SearchIcon from '@lucide/svelte/icons/search';
+	import CreditCard from '@lucide/svelte/icons/credit-card';
 	import DonutChart from '#lib/components/DonutChart.svelte';
 	import { accountColorCss } from '#lib/colors.js';
 	import { formatEuro } from '#lib/money.js';
@@ -12,14 +13,19 @@
 		categoryTotals,
 		overallTotals,
 		share,
+		type DashboardAccount,
 		type DashboardItem
 	} from '#lib/recurring-dashboard.js';
 
 	/** Overview of the recurring items: monthly sums, the accounts and the categories. */
-	let { items, today }: { items: DashboardItem[]; today: string } = $props();
+	let {
+		items,
+		accounts: visible,
+		today
+	}: { items: DashboardItem[]; accounts: DashboardAccount[]; today: string } = $props();
 
 	const totals = $derived(overallTotals(items, today));
-	const accounts = $derived(accountTotals(items, today));
+	const accounts = $derived(accountTotals(items, today, visible));
 	const allCount = $derived(items.length);
 
 	let side = $state<'expense' | 'income'>('expense');
@@ -131,7 +137,8 @@
 	<p class="mt-1.5 px-4 text-[13px] text-label-2" data-monthly-hint>
 		Alles monatlich gerechnet: Jahresbeiträge zählen mit <strong class="font-semibold">1/12</strong>
 		ihres Betrags, halbjährliche mit 1/6, vierteljährliche mit 1/3. Umbuchungen zwischen deinen Konten
-		zählen hier nicht – auf den Kontokarten unten aber als Einnahme bzw. Ausgabe.
+		zählen hier nicht – auf den Kontokarten unten aber als Einnahme bzw. Ausgabe. Die Dauerposten einer
+		Kreditkarte stehen beim Konto, von dem die Abrechnung abgebucht wird.
 	</p>
 </section>
 
@@ -139,10 +146,10 @@
 	<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Konten</h2>
 	<ul class="grid gap-3 sm:grid-cols-2">
 		{#each accounts as a (a.id)}
-			<li>
+			<li class="flex flex-col overflow-hidden rounded-[var(--radius-card)] bg-card">
 				<a
 					href={listOf({ account: a.id })}
-					class="block h-full rounded-[var(--radius-card)] bg-card p-4 active:bg-fill"
+					class="block flex-1 p-4 active:bg-fill"
 					aria-label="{a.name}: {a.count} Dauerposten"
 					data-account-card
 				>
@@ -178,6 +185,12 @@
 									davon Umbuchungen {formatEuro(a.transferOut)}
 								</span>
 							{/if}
+							{#if a.cardOut}
+								<span class="col-span-2 -mt-1 text-right text-[13px] text-label-2">
+									davon {a.cards.length === 1 ? 'Kreditkarte' : 'Kreditkarten'}
+									{formatEuro(a.cardOut)}
+								</span>
+							{/if}
 						{/if}
 						<span
 							class="col-span-2 flex justify-between border-t-[0.5px] border-separator pt-1 font-semibold"
@@ -202,6 +215,23 @@
 						</span>
 					{/if}
 				</a>
+				{#each a.cards as c (c.id)}
+					<!-- The card's own items, debited from this account with the monthly bill. -->
+					<a
+						href={listOf({ account: c.id })}
+						class="flex min-h-11 items-center gap-2 border-t-[0.5px] border-separator px-4 py-2.5 active:bg-fill"
+						aria-label="{c.name}: {c.count} Dauerposten, {signed(-c.amount)} im Monat"
+						data-card-share={c.id}
+					>
+						<CreditCard class="size-4 shrink-0" style="color: {accountColorCss(c.color)}" />
+						<span class="min-w-0 flex-1 text-[15px] break-words">
+							{c.name}
+							<span class="block text-[13px] text-label-2">{c.count} Posten · monatlich</span>
+						</span>
+						<span class="shrink-0 text-[15px] tabular">{signed(-c.amount)}</span>
+						<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
+					</a>
+				{/each}
 			</li>
 		{/each}
 	</ul>
