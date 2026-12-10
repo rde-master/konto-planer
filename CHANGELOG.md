@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.92.0] – Finanzfluss: wohin die Ausgaben gehen
+
+### Neu
+
+- **Ausgaben aufgefächert:** Im Finanzfluss schaltest du über dem Diagramm bei „Ausgaben“ zwischen **Gesamt**, **Kategorien** und **Empfänger** um. Der Knoten „Ausgaben“ teilt sich dann in eine weitere Spalte auf – du siehst, wie viel im Monat etwa an „Wohnen“ und „Lebensmittel“ oder an die Hausverwaltung und den Supermarkt geht. Das gilt für den Plan wie für den Rückblick
+- Aufgeteilte Buchungen zählen anteilig zu ihren Kategorien, Buchungen ohne Kategorie stehen unter „Ohne Kategorie“, im Plan die Alltagsausgaben als eigener Posten. In der Empfänger-Auswertung zusammengefasste Namen zählen als ein Empfänger, bei PayPal zählt der Händler
+- **Einstellungen** (Zahnrad oben rechts): womit die Seite startet, wie viele der größten Empfänger bzw. Kategorien einzeln erscheinen, ob Unterkategorien einzeln erscheinen, und welche Empfänger immer einzeln erscheinen sollen – zum Ankreuzen mit Suche. Der Rest steht unter „Weitere Empfänger“ bzw. „Weitere Kategorien“; ganz kleine Posten (unter 2 %) kommen automatisch dorthin, damit sich die Beschriftungen nicht überlagern. Die Einstellungen gelten je Benutzer
+
 ## [0.91.0] – Buchungen ohne Kategorie
 
 ### Neu

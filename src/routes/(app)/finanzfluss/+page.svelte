@@ -1,5 +1,8 @@
 <script lang="ts">
+	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import Settings from '@lucide/svelte/icons/settings';
+	import SearchIcon from '@lucide/svelte/icons/search';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Workflow from '@lucide/svelte/icons/workflow';
 	import { gotoReplace } from '#lib/back.svelte.js';
@@ -7,6 +10,16 @@
 	import SelectField from '#lib/components/SelectField.svelte';
 	import FlowChart from '#lib/components/FlowChart.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
+	import Sheet from '#lib/components/Sheet.svelte';
+	import SegmentedField from '#lib/components/SegmentedField.svelte';
+	import ToggleField from '#lib/components/ToggleField.svelte';
+	import {
+		BREAKDOWNS,
+		BREAKDOWN_LABELS,
+		BREAKDOWN_PARAMS,
+		TOP_CHOICES,
+		type Breakdown
+	} from '#lib/flow-breakdown.js';
 	import { accountColorCss } from '#lib/colors.js';
 	import { formatEuro } from '#lib/money.js';
 	import { PAST_MONTHS, PLAN_MONTHS, type FlowStatus } from '#lib/money-flow.js';
@@ -19,15 +32,22 @@
 	const graph = $derived(flow ? (past ? flow.past : flow.plan) : null);
 
 	/** Query of this page; the defaults (plan, six months, the salary account) are left out. */
-	function query(change: { view?: 'plan' | 'past'; months?: number; main?: string }) {
+	function query(change: {
+		view?: 'plan' | 'past';
+		months?: number;
+		main?: string;
+		breakdown?: Breakdown;
+	}) {
 		if (!flow) return '';
 		const view = change.view ?? data.view;
 		const months = change.months ?? flow.months;
 		const main = change.main ?? data.chosenMain;
+		const breakdown = change.breakdown ?? data.chosenBreakdown;
 		return [
 			view === 'past' ? 'ansicht=ist' : null,
 			months !== 6 ? `monate=${months}` : null,
-			main ? `konto=${main}` : null
+			main ? `konto=${main}` : null,
+			breakdown ? `aufteilung=${BREAKDOWN_PARAMS[breakdown]}` : null
 		]
 			.filter(Boolean)
 			.join('&');
@@ -57,6 +77,25 @@
 		short: 'text-danger',
 		none: 'text-label-2'
 	};
+
+	let settingsOpen = $state(false);
+	let settingsKey = $state(0);
+	let saving = $state(false);
+	let payeeSearch = $state('');
+	function openSettings() {
+		settingsKey++;
+		payeeSearch = '';
+		settingsOpen = true;
+	}
+	/** Chosen payees that are no longer among the choices stay chosen. */
+	const hiddenChosen = $derived(
+		flow ? flow.options.payees.filter((id) => !flow.payeeChoices.some((c) => c.id === id)) : []
+	);
+	/** Payees matching the search field (the others stay in the form, hidden). */
+	const matching = $derived.by(() => {
+		const q = payeeSearch.trim().toLowerCase();
+		return (label: string) => !q || label.toLowerCase().includes(q);
+	});
 
 	const pastTitle = $derived(
 		flow
@@ -95,6 +134,18 @@
 {/snippet}
 
 <Page title="Finanzfluss">
+	{#snippet actions()}
+		{#if flow}
+			<button
+				type="button"
+				aria-label="Einstellungen des Finanzflusses"
+				onclick={openSettings}
+				class="grid size-11 place-items-center rounded-full text-accent glass active:opacity-60"
+			>
+				<Settings class="size-6" strokeWidth={2} />
+			</button>
+		{/if}
+	{/snippet}
 	{#if !flow || !graph}
 		<div class="kp-span rounded-[var(--radius-card)] bg-card px-6 py-12 text-center">
 			<Workflow class="mx-auto mb-3 size-10 text-label-3" />
@@ -151,13 +202,31 @@
 			{/each}
 		</nav>
 
+		<nav aria-label="Ausgaben aufteilen" class="mb-4 flex items-center gap-2 overflow-x-auto pb-1">
+			<span class="shrink-0 pl-4 text-[13px] text-label-2 uppercase">Ausgaben</span>
+			{#each BREAKDOWNS as b (b)}
+				<a
+					href={resolve(`finanzfluss?${query({ breakdown: b })}`)}
+					aria-current={flow.breakdown === b ? 'page' : undefined}
+					data-sveltekit-replacestate
+					data-sveltekit-reset="false"
+					class={[
+						'shrink-0 rounded-full px-3 py-1 text-[15px] whitespace-nowrap',
+						flow.breakdown === b ? 'bg-accent text-accent-contrast' : 'bg-card text-accent'
+					]}
+				>
+					{BREAKDOWN_LABELS[b]}
+				</a>
+			{/each}
+		</nav>
+
 		<section class="kp-span mb-8" aria-label="Geldfluss">
 			<h2 class="mb-1.5 flex px-4 text-[13px] text-label-2 uppercase">
 				<span class="flex-1">Geldfluss je Monat</span>
 				<span>{past ? pastTitle : `Nächste ${PLAN_MONTHS} Monate`}</span>
 			</h2>
 			{#if graph.links.length}
-				{#key `${data.view}|${flow.months}|${flow.main.id}`}
+				{#key `${data.view}|${flow.months}|${flow.main.id}|${flow.breakdown}|${graph.links.map((l) => `${l.to}:${l.amount}`).join(',')}`}
 					<FlowChart
 						nodes={graph.nodes}
 						links={graph.links}
@@ -172,6 +241,12 @@
 						: 'Durchschnitt je Monat aus den Dauerposten und geplanten Zahlungen der nächsten zwölf Monate, dazu die Alltagsausgaben wie im Rückblick.'}
 					Von {flow.main.name} aus verteilt sich das Geld auf die Konten; „Aus dem Bestand“ ist, was ein
 					Konto mehr ausgibt, als ankommt.
+					{#if flow.breakdown === 'category'}
+						Die Ausgaben sind nach Kategorien aufgeteilt; aufgeteilte Buchungen zählen anteilig.
+					{:else if flow.breakdown === 'payee'}
+						Die Ausgaben sind nach Empfängern aufgeteilt; welche einzeln erscheinen, stellst du über
+						das Zahnrad ein.
+					{/if}
 				</p>
 				<details class="mt-2 overflow-hidden rounded-[var(--radius-row)] bg-card">
 					<summary class="px-4 py-2.5 text-[15px] text-accent">Alle Flüsse als Liste</summary>
@@ -256,3 +331,110 @@
 		/>
 	{/if}
 </Page>
+
+{#if flow}
+	<Sheet
+		bind:open={settingsOpen}
+		title="Einstellungen"
+		confirmLabel="Sichern"
+		formId="flow-settings"
+		confirmDisabled={saving}
+		large
+	>
+		<form
+			id="flow-settings"
+			method="POST"
+			action="?/settings"
+			use:enhance={() => {
+				saving = true;
+				return async ({ result, update }) => {
+					saving = false;
+					if (result.type === 'success') settingsOpen = false;
+					await update({ reset: false });
+				};
+			}}
+		>
+			{#key settingsKey}
+				<h3 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Ausgaben aufteilen</h3>
+				<ul
+					class="mb-2 divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+				>
+					<SegmentedField
+						name="breakdown"
+						label="Ansicht beim Öffnen"
+						initial={flow.options.breakdown}
+						options={BREAKDOWNS.map((b) => ({ value: b, label: BREAKDOWN_LABELS[b] }))}
+					/>
+					<SelectField
+						label="Größte einzeln zeigen"
+						name="top"
+						value={String(flow.options.top)}
+						options={TOP_CHOICES.map((n) => ({
+							value: String(n),
+							label: n === 0 ? 'keine' : `${n}`
+						}))}
+					/>
+					<ToggleField
+						label="Unterkategorien einzeln"
+						name="subcategories"
+						initial={flow.options.subcategories}
+						hint="sonst zählt alles zur Hauptkategorie"
+					/>
+				</ul>
+				<p class="mb-6 px-4 text-[13px] text-label-2">
+					Oben wählst du, womit die Seite startet; über dem Diagramm wechselst du jederzeit. Die
+					größten Empfänger bzw. Kategorien erscheinen einzeln, der Rest als „Weitere“.
+				</p>
+
+				<h3 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">
+					Empfänger immer einzeln zeigen
+				</h3>
+				{#each hiddenChosen as id (id)}
+					<input type="hidden" name="payee" value={id} />
+				{/each}
+				{#if flow.payeeChoices.length}
+					<label class="mb-2 flex items-center gap-2 rounded-[var(--radius-row)] bg-card px-4">
+						<SearchIcon class="size-5 shrink-0 text-label-3" />
+						<span class="sr-only">Empfänger suchen</span>
+						<input
+							type="search"
+							bind:value={payeeSearch}
+							placeholder="Empfänger suchen"
+							class="min-w-0 flex-1 bg-transparent py-2.5 text-[17px] outline-none placeholder:text-label-3"
+						/>
+					</label>
+					<ul
+						class="mb-2 divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+						aria-label="Empfänger zur Auswahl"
+					>
+						{#each flow.payeeChoices as c (c.id)}
+							<li class={['px-4 py-2', !matching(c.label) && 'hidden']}>
+								<label class="flex items-center gap-3">
+									<input
+										type="checkbox"
+										name="payee"
+										value={c.id}
+										defaultChecked={flow.options.payees.includes(c.id)}
+										class="size-5 shrink-0 accent-[var(--kp-accent)]"
+									/>
+									<span class="min-w-0 flex-1 truncate text-[17px]">{c.label}</span>
+									<span class="shrink-0 text-[15px] text-label-2 tabular">
+										{c.amount ? formatEuro(c.amount) : 'geplant'}
+									</span>
+								</label>
+							</li>
+						{/each}
+					</ul>
+					<p class="mb-4 px-4 text-[13px] text-label-2">
+						Beträge: alles im Rückblick ({flow.period.label}). Zusammenfassungen aus der
+						Empfänger-Auswertung gelten auch hier.
+					</p>
+				{:else}
+					<p class="mb-4 rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px] text-label-2">
+						Noch keine Ausgaben mit Empfänger.
+					</p>
+				{/if}
+			{/key}
+		</form>
+	</Sheet>
+{/if}

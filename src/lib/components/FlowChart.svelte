@@ -19,7 +19,11 @@
 	const NARROW = 560;
 	let narrow = $state(false);
 	/** Tall enough for the fullest column (wide) or for the four rows (narrow). */
-	const height = $derived(narrow ? 460 : Math.min(560, Math.max(260, nodes.length * 34)));
+	/** "Ausgaben" fanned out by category or payee: one more column (row). */
+	const fanned = $derived(nodes.some((n) => n.id.startsWith('exp:')));
+	const height = $derived(
+		narrow ? (fanned ? 580 : 460) : Math.min(fanned ? 760 : 560, Math.max(260, nodes.length * 34))
+	);
 
 	const ROLE_COLORS: Record<string, string> = {
 		[FLOW_NODES.salary]: '--kp-green',
