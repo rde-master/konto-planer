@@ -63,6 +63,8 @@ So erfasst du einen Dauerposten, der über PayPal läuft:
 
 Am einfachsten geht es aus einer vorhandenen Buchung: Buchung öffnen, **Aktionen › Dauerposten daraus machen** – die App trägt den Händler ein und lässt IBAN und Mandat weg. Nennt PayPal den Händler anders als erwartet, ordne die Buchung einmal von Hand zu; die App merkt sich dann den Händlernamen. Ein einzelner PayPal-Einkauf bleibt eine normale Buchung.
 
+In der Buchungsliste steht bei PayPal-Einkäufen der Händler als Titel, darunter „über PayPal“. Auch die Empfänger-Auswertung zählt sie für den Händler. Kann die App keinen Händler lesen, bleibt PayPal stehen.
+
 ## Buchung einem Dauerposten zuordnen
 
 Steht die Zahlung schon auf dem Konto, bevor es den Dauerposten gibt, bucht die App sie nicht noch einmal vorläufig: Eine Buchung ohne Dauerposten mit genau dem geplanten Betrag, bis drei Tage vor oder nach der Fälligkeit (bis zehn Tage, wenn auch Name, IBAN oder Mandat passen), gilt als die Zahlung und gehört dann zum Dauerposten. Passt das einmal nicht, löst du die Zuordnung an der Buchung wieder – die App ordnet sie dann nicht erneut von selbst zu.

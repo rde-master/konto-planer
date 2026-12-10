@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bookingTitle, categoryDots, recurringNote } from './booking-list';
+import { bookingTitle, categoryDots, recurringNote, serviceNote } from './booking-list';
 
 describe('recurringNote', () => {
 	it('is empty for a booking without recurring item', () => {
@@ -63,5 +63,28 @@ describe('bookingTitle', () => {
 
 	it('names the item in the note below when the title is the alternative name', () => {
 		expect(recurringNote(bookingTitle(b, true), 'Mobilfunk')).toBe('Dauerposten Mobilfunk');
+	});
+});
+
+describe('purchases through PayPal', () => {
+	const b = {
+		counterparty: 'PayPal Europe S.a.r.l. et Cie S.C.A',
+		purpose: 'PP.6789.PP . BUCHLADEN, Ihr Einkauf bei BUCHLADEN'
+	};
+
+	it('name the merchant and say they went through PayPal', () => {
+		expect(bookingTitle(b, false)).toBe('BUCHLADEN');
+		expect(serviceNote(b, false)).toBe('über PayPal');
+	});
+
+	it('keep the alternative name of the recurring item', () => {
+		expect(bookingTitle({ ...b, altName: 'Bücher' }, true)).toBe('Bücher');
+		expect(serviceNote({ ...b, altName: 'Bücher' }, true)).toBeNull();
+	});
+
+	it('stay PayPal without a readable merchant, and other payees get no note', () => {
+		expect(bookingTitle({ ...b, purpose: 'PP.6789.PP' }, false)).toBe(b.counterparty);
+		expect(serviceNote({ ...b, purpose: 'PP.6789.PP' }, false)).toBeNull();
+		expect(serviceNote({ counterparty: 'Bäcker', purpose: 'Brot' }, false)).toBeNull();
 	});
 });

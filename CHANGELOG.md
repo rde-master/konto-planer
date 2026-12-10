@@ -2,7 +2,15 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
-## [0.92.0] – Finanzfluss: wohin die Ausgaben gehen
+## [0.93.0] – Händler statt PayPal, Kontonamen ganz lesbar
+
+### Geändert
+
+- **Händler statt PayPal:** Einkäufe über PayPal stehen in der Buchungsliste jetzt unter dem Namen des Händlers – etwa „BUCHLADEN“ statt „PayPal Europe S.a.r.l. …“. Darunter steht „über PayPal“. Das gilt auch für die Buchungsseite, die Tag-Übersicht und „Ohne Kategorie“. Die App liest den Händler aus dem Verwendungszweck; fehlt er dort, bleibt es bei PayPal. Eine alternative Bezeichnung des Dauerpostens geht weiterhin vor
+- **Empfänger-Auswertung:** PayPal-Einkäufe zählen dort jetzt für den jeweiligen Händler statt alle zusammen für PayPal
+- **Übersicht am Handy:** Lange Kontonamen unter „Verfügbar“ werden umbrochen statt abgeschnitten
+
+ – Finanzfluss: wohin die Ausgaben gehen
 
 ### Neu
 
