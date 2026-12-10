@@ -1,0 +1,169 @@
+// Overview of the recurring items: monthly sums per account and per category. Every amount is a
+// monthly equivalent (a yearly 120 € counts 10 €) of the items running today.
+import {
+	effectOn,
+	isPausedOn,
+	monthlyEquivalent,
+	type CustomUnit,
+	type Interval,
+	type RecurringKind
+} from './recurring.js';
+
+type Account = { id: string; name: string; color: string; level: string | null };
+
+export type DashboardItem = {
+	id: string;
+	kind: RecurringKind;
+	accountId: string;
+	targetAccountId: string | null;
+	interval: Interval;
+	customEvery: number | null;
+	customUnit: CustomUnit | null;
+	amount: number | null;
+	nextDue: string | null;
+	pauseFrom: string | null;
+	pauseUntil: string | null;
+	archivedAt: Date | string | null;
+	account: Account;
+	targetAccount: Account | null;
+	category: { name: string; color: string | null; parentName: string | null } | null;
+};
+
+/** Has due dates ahead, is not archived and not paused today: counts for the monthly sums. */
+export function isRunning(item: DashboardItem, today: string): boolean {
+	return !item.archivedAt && item.nextDue !== null && !isPausedOn(item, today);
+}
+
+export type AccountTotals = {
+	id: string;
+	name: string;
+	color: string;
+	/** Items of the account that are not archived (running, paused or ended). */
+	count: number;
+	income: number;
+	expense: number;
+	/** Transfers from other accounts / to other accounts. */
+	transferIn: number;
+	transferOut: number;
+	/** What is left per month: income and transfers in minus expenses and transfers out. */
+	net: number;
+};
+
+/** Monthly sums of every visible account with items, in name order. */
+export function accountTotals(items: DashboardItem[], today: string): AccountTotals[] {
+	const byId = new Map<string, AccountTotals>();
+	for (const item of items) {
+		if (item.archivedAt) continue;
+		for (const account of [item.account, item.targetAccount]) {
+			if (!account || account.level === null) continue;
+			const t = byId.get(account.id) ?? {
+				id: account.id,
+				name: account.name,
+				color: account.color,
+				count: 0,
+				income: 0,
+				expense: 0,
+				transferIn: 0,
+				transferOut: 0,
+				net: 0
+			};
+			t.count++;
+			if (isRunning(item, today)) {
+				const monthly = monthlyEquivalent(effectOn(item, account.id, item.amount ?? 0), item);
+				if (item.kind === 'income') t.income += monthly;
+				else if (item.kind === 'expense') t.expense -= monthly;
+				else if (monthly > 0) t.transferIn += monthly;
+				else t.transferOut -= monthly;
+				t.net += monthly;
+			}
+			byId.set(account.id, t);
+		}
+	}
+	return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
+}
+
+export type Totals = {
+	income: number;
+	expense: number;
+	net: number;
+	/** Expenses in per cent of the income (whole numbers); null without income. */
+	quota: number | null;
+	running: number;
+};
+
+/**
+ * Income and expenses of all visible accounts together. Transfers stay out: between the user's
+ * own accounts they are neither earned nor spent.
+ */
+export function overallTotals(items: DashboardItem[], today: string): Totals {
+	let income = 0;
+	let expense = 0;
+	let running = 0;
+	for (const item of items) {
+		if (!isRunning(item, today)) continue;
+		running++;
+		const monthly = monthlyEquivalent(item.amount ?? 0, item);
+		if (item.kind === 'income') income += monthly;
+		else if (item.kind === 'expense') expense += monthly;
+	}
+	return {
+		income,
+		expense,
+		net: income - expense,
+		quota: income > 0 ? Math.round((expense / income) * 100) : null,
+		running
+	};
+}
+
+export type CategoryTotal = {
+	/** Name of the main category; null = without category. */
+	name: string | null;
+	color: string;
+	amount: number;
+	count: number;
+	/** Sums of the subcategories, largest first ("allgemein" = the main category itself). */
+	subs: { name: string; amount: number; count: number }[];
+};
+
+/** Monthly sums of the running expenses (or income) per main category, largest first. */
+export function categoryTotals(
+	items: DashboardItem[],
+	kind: 'expense' | 'income',
+	today: string
+): CategoryTotal[] {
+	const byName = new Map<string, CategoryTotal>();
+	for (const item of items) {
+		if (item.kind !== kind || !isRunning(item, today)) continue;
+		const main = item.category ? (item.category.parentName ?? item.category.name) : null;
+		const key = main ?? '';
+		const t = byName.get(key) ?? {
+			name: main,
+			color: main ? (item.category?.color ?? 'gray') : 'gray',
+			amount: 0,
+			count: 0,
+			subs: []
+		};
+		const monthly = monthlyEquivalent(item.amount ?? 0, item);
+		t.amount += monthly;
+		t.count++;
+		if (main) {
+			const subName = item.category?.parentName ? item.category.name : 'allgemein';
+			const sub = t.subs.find((s) => s.name === subName);
+			if (sub) {
+				sub.amount += monthly;
+				sub.count++;
+			} else t.subs.push({ name: subName, amount: monthly, count: 1 });
+		}
+		byName.set(key, t);
+	}
+	for (const t of byName.values()) t.subs.sort((a, b) => b.amount - a.amount);
+	// Without category last, whatever its size.
+	return [...byName.values()].sort(
+		(a, b) => Number(a.name === null) - Number(b.name === null) || b.amount - a.amount
+	);
+}
+
+/** Share of a part in whole per cent (0 without a total). */
+export function share(part: number, total: number): number {
+	return total > 0 ? Math.round((part / total) * 100) : 0;
+}

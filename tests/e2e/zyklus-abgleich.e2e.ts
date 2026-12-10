@@ -70,7 +70,7 @@ test('bookings from the export are confirmed; the others explain the difference'
 	await expect(sheet).toBeHidden();
 
 	// A recurring item whose due date has come (booked provisionally) …
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const create = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await create.getByLabel('Bezeichnung', { exact: true }).fill(ITEM);

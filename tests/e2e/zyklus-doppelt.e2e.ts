@@ -50,7 +50,7 @@ test('the payment that is there already counts for the new recurring item', asyn
 	await expect(sheet).toBeHidden();
 
 	// The recurring item is created by hand afterwards, under another name.
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const create = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await create.getByLabel('Bezeichnung', { exact: true }).fill(ITEM);
@@ -80,7 +80,7 @@ test('a payment released by hand is not taken again', async ({ page }) => {
 
 	// The due date is open again and stays so – also after the item is saved once more.
 	await expect(await found(page, ITEM, '3,49')).toHaveCount(1);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('link', { name: new RegExp(ITEM) }).click();
 	await openTab(page, 'Bearbeiten');
 	await page.locator('form[action="?/update"]').getByRole('button', { name: 'Sichern' }).click();

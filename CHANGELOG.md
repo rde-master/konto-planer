@@ -2,7 +2,16 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
-## [0.93.0] – Händler statt PayPal, Kontonamen ganz lesbar
+## [0.94.0] – Übersicht der Dauerposten
+
+### Neu
+
+- **Dauerposten-Übersicht:** Die Seite „Dauerposten“ öffnet jetzt mit einer Übersicht. Oben stehen Einnahmen, Ausgaben und was im Monat bleibt – über alle Konten, monatlich gerechnet, mit einem Balken für den Anteil der Ausgaben an den Einnahmen
+- **Konten:** Je Konto eine Karte mit Einnahmen, Ausgaben, Umbuchungen und „Bleibt“. Ein Tipp öffnet die Dauerposten des Kontos; dort legst du an und bearbeitest wie bisher. Über „Konto“ in der Filterleiste wechselst du direkt zu einem anderen Konto, „Alle Dauerposten“ zeigt alles
+- **Kategorien:** Ausgaben oder Einnahmen je Hauptkategorie als Ring und als Liste mit Anteil, Anzahl und Unterkategorien. Ein Tipp auf eine Kategorie zeigt ihre Dauerposten
+- Das Suchfeld der Übersicht sucht in allen Konten. Ältere Links mit Filtern öffnen weiter direkt die Liste
+
+ – Händler statt PayPal, Kontonamen ganz lesbar
 
 ### Geändert
 

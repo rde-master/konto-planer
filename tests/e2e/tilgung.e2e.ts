@@ -49,7 +49,7 @@ async function login(page: Page) {
 }
 
 async function openItem(page: Page) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('link', { name: new RegExp(`^${ITEM}`) }).click();
 	await expect(page.getByRole('heading', { level: 1, name: ITEM })).toBeVisible();
 }
@@ -65,7 +65,7 @@ test('loan data gives remaining debt and end', async ({ page }) => {
 	await account.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(account).toBeHidden();
 
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await sheet.getByLabel('Bezeichnung', { exact: true }).fill(ITEM);

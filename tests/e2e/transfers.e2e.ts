@@ -40,7 +40,7 @@ async function setAccess(page: Page, account: string, user: string, level: 'view
 }
 
 async function openCreateSheet(page: Page) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	return page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 }
@@ -96,7 +96,7 @@ test('lena transfers to an account she cannot see', async ({ page }) => {
 
 test('nina sees the transfer as incoming on her account, read-only', async ({ page }) => {
 	await login(page, NINA.username, NINA.password);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(group(page, SOURCE)).toHaveCount(0);
 	const row = group(page, TARGET).getByRole('link', { name: /Sparrate/ });
 	await expect(row).toContainText(`von ${SOURCE}`);
@@ -114,7 +114,7 @@ test('nina sees the transfer as incoming on her account, read-only', async ({ pa
 
 test('admin sees both sides; savings accounts can only transfer', async ({ page }) => {
 	await login(page, ADMIN.username, ADMIN.password);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(group(page, SOURCE)).toContainText(/−100,00\s€/);
 	await expect(group(page, TARGET)).toContainText(/\+100,00\s€/);
 
@@ -142,7 +142,7 @@ test('the creator keeps editing after losing edit access', async ({ page }) => {
 	await setAccess(page, SOURCE, LENA.name, 'view');
 
 	await login(page, LENA.username, LENA.password);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(page.getByRole('button', { name: 'Dauerposten anlegen' })).toHaveCount(0);
 	await group(page, SOURCE)
 		.getByRole('link', { name: /Sparrate/ })

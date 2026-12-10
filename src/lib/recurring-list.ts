@@ -29,14 +29,20 @@ export type ListFilter = {
 	category: string | null;
 	interval: Interval | null;
 	sort: ListSort;
+	/** Account whose items are listed (`ALL_ACCOUNTS` = every account); null = the overview. */
+	account: string | null;
 };
+
+/** Value of `konto` for the list of every account. */
+export const ALL_ACCOUNTS = 'alle';
 
 export const EMPTY_LIST_FILTER: ListFilter = {
 	text: '',
 	kind: null,
 	category: null,
 	interval: null,
-	sort: 'due'
+	sort: 'due',
+	account: null
 };
 
 const URL_KINDS: Record<string, ListKind> = {
@@ -54,7 +60,7 @@ const FILTER_INTERVALS = Object.keys(INTERVAL_LABELS).filter((i) => i !== 'once'
 const keyOf = <T extends string>(map: Record<string, T>, value: T) =>
 	Object.keys(map).find((k) => map[k] === value);
 
-/** Filter from the page's address (`q`, `art`, `kategorie`, `rhythmus`, `sortierung`). */
+/** Filter from the page's address (`konto`, `q`, `art`, `kategorie`, `rhythmus`, `sortierung`). */
 export function parseListFilter(params: Pick<URLSearchParams, 'get'>): ListFilter {
 	const interval = params.get('rhythmus') as Interval | null;
 	return {
@@ -62,19 +68,29 @@ export function parseListFilter(params: Pick<URLSearchParams, 'get'>): ListFilte
 		kind: URL_KINDS[params.get('art') ?? ''] ?? null,
 		category: params.get('kategorie')?.trim().slice(0, 100) || null,
 		interval: interval && FILTER_INTERVALS.includes(interval) ? interval : null,
-		sort: URL_SORTS[params.get('sortierung') ?? ''] ?? 'due'
+		sort: URL_SORTS[params.get('sortierung') ?? ''] ?? 'due',
+		account: params.get('konto')?.trim().slice(0, 64) || null
 	};
 }
 
 /** Query string of a filter without "?" ('' = everything, ordered by due date). */
 export function listQuery(f: ListFilter): string {
 	const p = new URLSearchParams();
+	if (f.account) p.set('konto', f.account);
 	if (f.text.trim()) p.set('q', f.text.trim());
 	if (f.kind) p.set('art', keyOf(URL_KINDS, f.kind)!);
 	if (f.category) p.set('kategorie', f.category);
 	if (f.interval) p.set('rhythmus', f.interval);
 	if (f.sort !== 'due') p.set('sortierung', keyOf(URL_SORTS, f.sort)!);
 	return p.toString();
+}
+
+/**
+ * Whether the page shows the list instead of the overview: an account is chosen, or the address
+ * filters or orders (older links like `?kategorie=…` keep opening the list of every account).
+ */
+export function showsList(f: ListFilter): boolean {
+	return f.account !== null || isFiltered(f) || f.sort !== 'due';
 }
 
 /** Whether the filter hides items (the order alone does not). */

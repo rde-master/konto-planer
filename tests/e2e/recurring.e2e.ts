@@ -26,7 +26,7 @@ function itemLink(page: Page, name: string) {
 }
 
 async function openCreateSheet(page: Page) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	return page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 }
@@ -48,7 +48,7 @@ test('setup: account shared read-only with lena', async ({ page }) => {
 
 test('create a monthly expense; invalid creditor ID is rejected', async ({ page }) => {
 	await login(page, ADMIN.username, ADMIN.password);
-	await page.getByRole('navigation').last().getByRole('link', { name: 'Dauerposten' }).click();
+	await page.goto('/dauerposten?konto=alle');
 	await expect(page.getByText('Noch keine Dauerposten')).toBeVisible();
 
 	const sheet = await openCreateSheet(page);
@@ -110,7 +110,7 @@ test('income with salary flag and a custom interval', async ({ page }) => {
 
 test('due dates clamp to month end; amount history with a future change', async ({ page }) => {
 	await login(page, ADMIN.username, ADMIN.password);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await itemLink(page, 'Streaming').click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Streaming' })).toBeVisible();
 	const upcoming = page.getByRole('region', { name: 'Nächste Fälligkeiten' });
@@ -156,7 +156,7 @@ test('due dates clamp to month end; amount history with a future change', async 
 
 test('lena can only view; edits are refused on the server', async ({ page }) => {
 	await login(page, LENA.username, LENA.password);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(page.getByRole('button', { name: 'Dauerposten anlegen' })).toHaveCount(0);
 	await itemLink(page, 'Streaming').click();
 	await expect(page.getByText('Du kannst diesen Dauerposten nur ansehen.')).toBeVisible();
@@ -173,14 +173,14 @@ test('lena can only view; edits are refused on the server', async ({ page }) => 
 
 test('archive, restore, delete; accounts with items cannot be deleted', async ({ page }) => {
 	await login(page, ADMIN.username, ADMIN.password);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await itemLink(page, 'Wasser').click();
 	await openTab(page, 'Bearbeiten');
 	await page.getByRole('button', { name: 'Archivieren' }).click();
 	await expect(page.getByRole('status')).toHaveText('Dauerposten archiviert.');
 	await openTab(page, 'Übersicht');
 	await expect(page.getByText('Archivierte Dauerposten sind schreibgeschützt.')).toBeVisible();
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(page.getByRole('heading', { name: 'Archiviert' })).toBeVisible();
 	await itemLink(page, 'Wasser').click();
 	await openTab(page, 'Bearbeiten');

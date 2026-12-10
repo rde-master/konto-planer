@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	ALL_ACCOUNTS,
 	EMPTY_LIST_FILTER,
 	INTERVAL_COLORS,
 	NO_CATEGORY,
@@ -14,6 +15,7 @@ import {
 	matchesList,
 	replacedName,
 	parseListFilter,
+	showsList,
 	type ListFilter,
 	type ListItem
 } from './recurring-list';
@@ -76,7 +78,7 @@ describe('parseListFilter / listQuery', () => {
 	it('reads and writes every part', () => {
 		const f = parseListFilter(
 			new URLSearchParams(
-				'q=%20miete%20&art=ausgaben&kategorie=Wohnen&rhythmus=quarterly&sortierung=betrag'
+				'konto=acc-1&q=%20miete%20&art=ausgaben&kategorie=Wohnen&rhythmus=quarterly&sortierung=betrag'
 			)
 		);
 		expect(f).toEqual({
@@ -84,7 +86,8 @@ describe('parseListFilter / listQuery', () => {
 			kind: 'expense',
 			category: 'Wohnen',
 			interval: 'quarterly',
-			sort: 'amount'
+			sort: 'amount',
+			account: 'acc-1'
 		});
 		expect(parseListFilter(new URLSearchParams(listQuery(f)))).toEqual(f);
 	});
@@ -93,6 +96,15 @@ describe('parseListFilter / listQuery', () => {
 		expect(
 			parseListFilter(new URLSearchParams('art=alles&rhythmus=once&sortierung=zufall&aus=abc'))
 		).toEqual(EMPTY_LIST_FILTER);
+	});
+
+	it('shows the overview only without account, filter and order', () => {
+		expect(showsList(EMPTY_LIST_FILTER)).toBe(false);
+		expect(showsList(filter({ account: ALL_ACCOUNTS }))).toBe(true);
+		expect(showsList(filter({ account: 'acc-1' }))).toBe(true);
+		// Older links with a filter keep opening the list.
+		expect(showsList(filter({ category: 'Wohnen' }))).toBe(true);
+		expect(showsList(filter({ sort: 'name' }))).toBe(true);
 	});
 
 	it('counts the order alone not as a filter', () => {

@@ -41,7 +41,7 @@ test('logos are matched by payee; others get initials', async ({ page }) => {
 	await account.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(account).toBeHidden();
 
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const item = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await item.getByLabel('Bezeichnung', { exact: true }).fill('Netflix');

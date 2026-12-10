@@ -165,7 +165,7 @@ test('a shortcut imports the export of a savings account', async ({ page, playwr
 	await expect(booking(page, /Zinsen.*\+20,00/)).toHaveCount(1);
 
 	// A standing order to the savings account, due some days ago: provisional on both sides.
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const order = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await order.getByText('Umbuchung', { exact: true }).click();

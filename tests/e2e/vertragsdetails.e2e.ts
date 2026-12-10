@@ -25,7 +25,7 @@ async function login(page: Page, user: { username: string; password: string }) {
 
 test('customer number, note and cancellation address', async ({ page }) => {
 	await login(page, ADMIN);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page
 		.getByRole('link', { name: /Handyvertrag/ })
 		.first()

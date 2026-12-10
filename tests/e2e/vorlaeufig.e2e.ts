@@ -35,7 +35,7 @@ async function createItem(
 	page: Page,
 	item: { name: string; amount: string; interval: string; date: string }
 ) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await sheet.getByLabel('Bezeichnung', { exact: true }).fill(item.name);
@@ -115,7 +115,7 @@ test('a provisional booking can get another amount, date or be skipped', async (
 
 test('skipped due items can be restored with their changes', async ({ page }) => {
 	await login(page);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('link', { name: /Strom/ }).click();
 	await openTab(page, 'Buchungen');
 	await page.getByRole('button', { name: 'Wiederherstellen' }).click();
@@ -147,7 +147,7 @@ test('open payments list upcoming due items', async ({ page }) => {
 
 test('deleting an item removes its provisional bookings; logged', async ({ page }) => {
 	await login(page);
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('link', { name: /Strom/ }).click();
 	await openTab(page, 'Bearbeiten');
 	await page.getByRole('button', { name: 'Dauerposten löschen' }).click();

@@ -37,7 +37,7 @@ async function createItem(
 	account: string,
 	item: { name: string; amount: string; date: string; salary?: boolean }
 ) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	if (item.salary) await sheet.getByText('Einnahme', { exact: true }).click();

@@ -1,0 +1,290 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import SearchIcon from '@lucide/svelte/icons/search';
+	import DonutChart from '#lib/components/DonutChart.svelte';
+	import { accountColorCss } from '#lib/colors.js';
+	import { formatEuro } from '#lib/money.js';
+	import { donutSlices } from '#lib/dashboard.js';
+	import { ALL_ACCOUNTS, NO_CATEGORY, listQuery, EMPTY_LIST_FILTER } from '#lib/recurring-list.js';
+	import {
+		accountTotals,
+		categoryTotals,
+		overallTotals,
+		share,
+		type DashboardItem
+	} from '#lib/recurring-dashboard.js';
+
+	/** Overview of the recurring items: monthly sums, the accounts and the categories. */
+	let { items, today }: { items: DashboardItem[]; today: string } = $props();
+
+	const totals = $derived(overallTotals(items, today));
+	const accounts = $derived(accountTotals(items, today));
+	const allCount = $derived(items.length);
+
+	let side = $state<'expense' | 'income'>('expense');
+	const categories = $derived(categoryTotals(items, side, today));
+	const categorySum = $derived(categories.reduce((s, c) => s + c.amount, 0));
+	const slices = $derived(
+		donutSlices(
+			categories.map((c) => ({
+				name: c.name ?? 'Ohne Kategorie',
+				amount: c.amount,
+				color: c.color
+			}))
+		)
+	);
+	const sideLabel = $derived(side === 'expense' ? 'Ausgaben' : 'Einnahmen');
+
+	function listOf(patch: Partial<typeof EMPTY_LIST_FILTER>) {
+		return resolve(`dauerposten?${listQuery({ ...EMPTY_LIST_FILTER, ...patch })}`);
+	}
+
+	function categoryLink(name: string | null) {
+		return listOf({
+			account: ALL_ACCOUNTS,
+			kind: side,
+			category: name ?? NO_CATEGORY
+		});
+	}
+
+	/** Signed euro amount: "+1.234,00 €", "−870,00 €". */
+	function signed(amount: number) {
+		return `${amount > 0 ? '+' : amount < 0 ? '−' : ''}${formatEuro(Math.abs(amount))}`;
+	}
+</script>
+
+<form
+	method="GET"
+	role="search"
+	aria-label="Dauerposten filtern"
+	class="kp-span mb-6"
+	action={resolve('dauerposten')}
+>
+	<input type="hidden" name="konto" value={ALL_ACCOUNTS} />
+	<label class="flex items-center gap-2 rounded-[var(--radius-row)] bg-card px-4">
+		<SearchIcon class="size-5 shrink-0 text-label-3" />
+		<span class="sr-only">Dauerposten suchen</span>
+		<input
+			type="search"
+			name="q"
+			placeholder="Name, Empfänger oder Kategorie"
+			enterkeyhint="search"
+			autocomplete="off"
+			class="min-w-0 flex-1 bg-transparent py-2.5 text-[17px] outline-none placeholder:text-label-3"
+		/>
+	</label>
+</form>
+
+<section class="mb-8" aria-label="Pro Monat">
+	<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Pro Monat</h2>
+	<div class="rounded-[var(--radius-card)] bg-card p-4">
+		<dl class="grid grid-cols-3 gap-2 text-center">
+			<div>
+				<dt class="text-[13px] text-label-2">Einnahmen</dt>
+				<dd class="text-[17px] font-semibold text-income tabular sm:text-[24px]">
+					{formatEuro(totals.income)}
+				</dd>
+			</div>
+			<div>
+				<dt class="text-[13px] text-label-2">Ausgaben</dt>
+				<dd class="text-[17px] font-semibold tabular sm:text-[24px]">
+					{formatEuro(totals.expense)}
+				</dd>
+			</div>
+			<div>
+				<dt class="text-[13px] text-label-2">Bleibt</dt>
+				<dd
+					class={[
+						'text-[17px] font-semibold tabular sm:text-[24px]',
+						totals.net < 0 ? 'text-danger' : 'text-income'
+					]}
+				>
+					{signed(totals.net)}
+				</dd>
+			</div>
+		</dl>
+		{#if totals.income > 0}
+			<!-- Expenses as a share of the income. -->
+			<div
+				class="mt-4 h-2.5 overflow-hidden rounded-full bg-fill"
+				role="img"
+				aria-label="Ausgaben sind {totals.quota} % der Einnahmen"
+			>
+				<div
+					class={[
+						'h-full rounded-full',
+						totals.expense > totals.income ? 'bg-danger' : 'bg-accent'
+					]}
+					style:width="{Math.min(100, share(totals.expense, totals.income))}%"
+				></div>
+			</div>
+		{/if}
+		<p class="mt-2 text-[13px] text-label-2">
+			{totals.running}
+			{totals.running === 1 ? 'laufender Dauerposten' : 'laufende Dauerposten'}{totals.quota !==
+			null
+				? ` · Ausgaben = ${totals.quota} % der Einnahmen`
+				: ''}
+		</p>
+	</div>
+	<p class="mt-1.5 px-4 text-[13px] text-label-2">
+		Monatlich gerechnet: Jährliches zählt ein Zwölftel, Wöchentliches entsprechend mehr. Umbuchungen
+		zwischen deinen Konten zählen hier nicht.
+	</p>
+</section>
+
+<section class="mb-8" aria-label="Konten">
+	<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Konten</h2>
+	<ul class="grid gap-3 sm:grid-cols-2">
+		{#each accounts as a (a.id)}
+			{@const inflow = a.income + a.transferIn}
+			{@const outflow = a.expense + a.transferOut}
+			<li>
+				<a
+					href={listOf({ account: a.id })}
+					class="block h-full rounded-[var(--radius-card)] bg-card p-4 active:bg-fill"
+					aria-label="{a.name}: {a.count} Dauerposten"
+					data-account-card
+				>
+					<span class="flex items-center gap-2">
+						<span
+							class="size-3 shrink-0 rounded-full"
+							style:background-color={accountColorCss(a.color)}
+							aria-hidden="true"
+						></span>
+						<span class="min-w-0 flex-1 text-[17px] font-semibold break-words hyphens-auto">
+							{a.name}
+						</span>
+						<span class="shrink-0 text-[13px] text-label-2">{a.count} Posten</span>
+						<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
+					</span>
+					<span class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[15px] tabular">
+						<!-- Only what the account has; a row of zeros says nothing. -->
+						{#if a.income}
+							<span class="text-label-2">Einnahmen</span>
+							<span class="text-right text-income">{signed(a.income)}</span>
+						{/if}
+						{#if a.expense}
+							<span class="text-label-2">Ausgaben</span>
+							<span class="text-right">{signed(-a.expense)}</span>
+						{/if}
+						{#if a.transferIn || a.transferOut}
+							<span class="text-label-2">Umbuchungen</span>
+							<span class="text-right">{signed(a.transferIn - a.transferOut)}</span>
+						{/if}
+						<span
+							class="col-span-2 flex justify-between border-t-[0.5px] border-separator pt-1 font-semibold"
+						>
+							<span>Bleibt</span>
+							<span class={[a.net < 0 && 'text-danger']} data-net>{signed(a.net)}</span>
+						</span>
+					</span>
+					{#if inflow > 0}
+						<!-- How much of what comes in goes out again. -->
+						<span
+							class="mt-3 block h-1.5 overflow-hidden rounded-full bg-income/25"
+							aria-hidden="true"
+						>
+							<span
+								class={['block h-full rounded-full', outflow > inflow ? 'bg-danger' : 'bg-label-2']}
+								style:width="{Math.min(100, share(outflow, inflow))}%"
+							></span>
+						</span>
+					{/if}
+				</a>
+			</li>
+		{/each}
+	</ul>
+	<a
+		href={listOf({ account: ALL_ACCOUNTS })}
+		class="mt-3 flex min-h-11 items-center gap-3 rounded-[var(--radius-row)] bg-card px-4 py-2.5 text-accent active:bg-fill"
+	>
+		<span class="flex-1 text-[17px]">Alle Dauerposten</span>
+		<span class="text-label-2 tabular">{allCount}</span>
+		<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
+	</a>
+</section>
+
+<section class="mb-8" aria-label="Kategorien">
+	<h2 class="mb-1.5 flex items-center gap-2 px-4 text-[13px] text-label-2 uppercase">
+		<span class="flex-1">Kategorien</span>
+	</h2>
+	<div
+		class="mb-3 grid grid-cols-2 rounded-[10px] bg-fill p-0.5 text-[15px]"
+		role="group"
+		aria-label="Kategorien von"
+	>
+		{#each [['expense', 'Ausgaben'], ['income', 'Einnahmen']] as const as [value, label] (value)}
+			<button
+				type="button"
+				aria-pressed={side === value}
+				onclick={() => (side = value)}
+				class={[
+					'rounded-[8px] py-1.5',
+					side === value ? 'bg-card font-semibold shadow-sm' : 'text-label-2'
+				]}
+			>
+				{label}
+			</button>
+		{/each}
+	</div>
+	{#if categories.length}
+		{#key side}
+			<DonutChart
+				{slices}
+				label="{sideLabel} der Dauerposten nach Kategorie"
+				center={formatEuro(categorySum)}
+			/>
+		{/key}
+		<ul
+			class="mt-3 divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+			aria-label="{sideLabel} je Kategorie"
+		>
+			{#each categories as c (c.name ?? '')}
+				<li>
+					<a
+						href={categoryLink(c.name)}
+						class="flex min-h-11 items-center gap-3 px-4 py-2.5 active:bg-fill"
+						data-category-total={c.name ?? NO_CATEGORY}
+					>
+						<span
+							class="size-3 shrink-0 rounded-full"
+							style:background-color={accountColorCss(c.color)}
+							aria-hidden="true"
+						></span>
+						<span class="min-w-0 flex-1">
+							<span class="flex items-baseline gap-2">
+								<span class="min-w-0 flex-1 truncate text-[17px]">
+									{c.name ?? 'Ohne Kategorie'}
+								</span>
+								<span class="shrink-0 text-[17px] tabular">{formatEuro(c.amount)}</span>
+							</span>
+							<span
+								class="mt-1 block h-1.5 overflow-hidden rounded-full bg-fill"
+								aria-hidden="true"
+							>
+								<span
+									class="block h-full rounded-full"
+									style:width="{share(c.amount, categorySum)}%"
+									style:background-color={accountColorCss(c.color)}
+								></span>
+							</span>
+							<span class="mt-1 block truncate text-[13px] text-label-2 tabular">
+								{share(c.amount, categorySum)} % · {c.count} Posten{c.subs.length > 1 ||
+								(c.subs.length === 1 && c.subs[0].name !== 'allgemein')
+									? ` · ${c.subs.map((s) => `${s.name} ${formatEuro(s.amount)}`).join(' · ')}`
+									: ''}
+							</span>
+						</span>
+						<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{:else}
+		<p class="rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px] text-label-2">
+			Keine laufenden {sideLabel}.
+		</p>
+	{/if}
+</section>

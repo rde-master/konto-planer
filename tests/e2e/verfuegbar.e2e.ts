@@ -31,7 +31,7 @@ async function createItem(
 	page: Page,
 	item: { name: string; amount: string; date: string; income?: boolean; once?: boolean }
 ) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	if (item.income) await sheet.getByText('Einnahme', { exact: true }).click();
@@ -183,7 +183,7 @@ test('one-off payments after the cut-off day are only a hint', async ({ page }) 
 	);
 
 	// One-off payments are not listed among the recurring items.
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await expect(page.getByRole('link', { name: /^Urlaub / })).toHaveCount(0);
 
 	await openAccount(page);

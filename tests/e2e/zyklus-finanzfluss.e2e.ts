@@ -37,7 +37,7 @@ async function createItem(
 	page: Page,
 	o: { kind: 'Ausgabe' | 'Einnahme' | 'Umbuchung'; name: string; amount: string; account: string }
 ) {
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await sheet.getByText(o.kind, { exact: true }).click();

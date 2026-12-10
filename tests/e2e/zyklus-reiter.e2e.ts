@@ -34,7 +34,7 @@ test('a recurring item shows its parts in tabs, the bookings among them', async 
 	await expect(account).toBeHidden();
 
 	// The due date lies some days back: it is booked provisionally at once.
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const create = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await create.getByLabel('Bezeichnung', { exact: true }).fill(ITEM);
@@ -95,7 +95,7 @@ test('a recurring item shows its parts in tabs, the bookings among them', async 
 	await page.getByRole('button', { name: 'Sichern', exact: true }).click();
 	await expect(page.getByRole('status')).toHaveText('Änderungen gesichert.');
 	await expect(selected(page)).toHaveText('Bearbeiten');
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page
 		.getByRole('region', { name: ACCOUNT })
 		.getByRole('link', { name: new RegExp(ITEM) })

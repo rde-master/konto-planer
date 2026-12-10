@@ -52,7 +52,7 @@ test('bookings of an item show its alternative name; the switch brings the payee
 	accountId = new URL(page.url()).pathname.split('/').at(-1)!;
 
 	// The due date lies some days back: it is booked provisionally at once.
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
 	const create = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
 	await create.getByLabel('Bezeichnung', { exact: true }).fill(ITEM);
@@ -118,7 +118,7 @@ test('the recurring items show the alternative name; without one there is nothin
 	await expect(toggle(page)).toHaveCount(0);
 
 	// The list of recurring items shows the alternative name, too – with its own switch.
-	await page.goto('/dauerposten');
+	await page.goto('/dauerposten?konto=alle');
 	const items = page.getByRole('region', { name: ACCOUNT });
 	await expect(items.getByRole('link', { name: new RegExp(`^${ALT}.*${ITEM}`) })).toHaveCount(1);
 	await toggle(page).uncheck();
