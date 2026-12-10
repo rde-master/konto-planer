@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.95.0] – Monatsanteil von Jahresbeiträgen
+
+### Neu
+
+- **1/12 für Jahresbeiträge:** Dauerposten, die nicht monatlich laufen, zeigen in der Liste und oben auf ihrer Seite, was sie im Monat ausmachen – etwa „1/12 = 10,00 € im Monat“ bei 120 € im Jahr, „1/6“ bei halbjährlichen, „1/3“ bei vierteljährlichen Zahlungen. Mit genau diesen Beträgen rechnen die Monatssummen
+- Die Übersicht der Dauerposten sagt unter „Pro Monat“ deutlich, dass Jahresbeiträge mit 1/12 zählen
+
 ## [0.94.0] – Übersicht der Dauerposten
 
 ### Neu

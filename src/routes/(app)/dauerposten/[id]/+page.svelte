@@ -41,6 +41,7 @@
 		PAYMENT_METHOD_LABELS,
 		intervalLabel,
 		monthlyEquivalent,
+		monthlyFraction,
 		pauseLabel,
 		pauseRelevant
 	} from '#lib/recurring.js';
@@ -239,6 +240,11 @@
 			>
 				{item.variable ? '≈ ' : ''}{sign}{formatEuro(item.amount ?? 0)}
 			</p>
+			{#if monthlyFraction(item) && item.amount}
+				<p class="text-[13px] text-label-2 tabular" data-monthly-share>
+					1/{monthlyFraction(item)} = {formatEuro(monthlyEquivalent(item.amount, item))} im Monat
+				</p>
+			{/if}
 			<p class="truncate text-[13px] text-label-2">
 				{transfer
 					? `${item.account.name} → ${item.targetAccount?.name ?? '–'}`

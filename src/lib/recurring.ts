@@ -210,6 +210,22 @@ export function amountOn(entries: AmountEntry[], day: string): number | null {
 	return current.amount;
 }
 
+/**
+ * The part of a payment that falls on one month, as the N of "1/N": 12 for yearly payments, 6 for
+ * half-yearly, 3 for quarterly, N for "every N months". Null for monthly and shorter rhythms,
+ * days and weeks (no whole fraction) and one-off payments.
+ */
+export function monthlyFraction(
+	s: Pick<Schedule, 'interval' | 'customEvery' | 'customUnit'>
+): number | null {
+	if (s.interval === 'yearly') return 12;
+	if (s.interval === 'semiannual') return 6;
+	if (s.interval === 'quarterly') return 3;
+	if (s.interval === 'custom' && s.customUnit === 'month' && (s.customEvery ?? 1) > 1)
+		return s.customEvery;
+	return null;
+}
+
 /** Average amount per month (rounded to cents); 0 for one-off items. */
 export function monthlyEquivalent(
 	amount: number,
