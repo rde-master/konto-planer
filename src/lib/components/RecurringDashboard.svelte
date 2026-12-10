@@ -131,7 +131,7 @@
 	<p class="mt-1.5 px-4 text-[13px] text-label-2" data-monthly-hint>
 		Alles monatlich gerechnet: Jahresbeiträge zählen mit <strong class="font-semibold">1/12</strong>
 		ihres Betrags, halbjährliche mit 1/6, vierteljährliche mit 1/3. Umbuchungen zwischen deinen Konten
-		zählen hier nicht.
+		zählen hier nicht – auf den Kontokarten unten aber als Einnahme bzw. Ausgabe.
 	</p>
 </section>
 
@@ -139,8 +139,6 @@
 	<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Konten</h2>
 	<ul class="grid gap-3 sm:grid-cols-2">
 		{#each accounts as a (a.id)}
-			{@const inflow = a.income + a.transferIn}
-			{@const outflow = a.expense + a.transferOut}
 			<li>
 				<a
 					href={listOf({ account: a.id })}
@@ -161,18 +159,25 @@
 						<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
 					</span>
 					<span class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-[15px] tabular">
-						<!-- Only what the account has; a row of zeros says nothing. -->
+						<!-- Only what the account has; a row of zeros says nothing. Transfers count as
+						     income where they arrive and as expenses where they leave. -->
 						{#if a.income}
 							<span class="text-label-2">Einnahmen</span>
 							<span class="text-right text-income">{signed(a.income)}</span>
+							{#if a.transferIn}
+								<span class="col-span-2 -mt-1 text-right text-[13px] text-label-2">
+									davon Umbuchungen {formatEuro(a.transferIn)}
+								</span>
+							{/if}
 						{/if}
 						{#if a.expense}
 							<span class="text-label-2">Ausgaben</span>
 							<span class="text-right">{signed(-a.expense)}</span>
-						{/if}
-						{#if a.transferIn || a.transferOut}
-							<span class="text-label-2">Umbuchungen</span>
-							<span class="text-right">{signed(a.transferIn - a.transferOut)}</span>
+							{#if a.transferOut}
+								<span class="col-span-2 -mt-1 text-right text-[13px] text-label-2">
+									davon Umbuchungen {formatEuro(a.transferOut)}
+								</span>
+							{/if}
 						{/if}
 						<span
 							class="col-span-2 flex justify-between border-t-[0.5px] border-separator pt-1 font-semibold"
@@ -181,15 +186,18 @@
 							<span class={[a.net < 0 && 'text-danger']} data-net>{signed(a.net)}</span>
 						</span>
 					</span>
-					{#if inflow > 0}
+					{#if a.income > 0}
 						<!-- How much of what comes in goes out again. -->
 						<span
 							class="mt-3 block h-1.5 overflow-hidden rounded-full bg-income/25"
 							aria-hidden="true"
 						>
 							<span
-								class={['block h-full rounded-full', outflow > inflow ? 'bg-danger' : 'bg-label-2']}
-								style:width="{Math.min(100, share(outflow, inflow))}%"
+								class={[
+									'block h-full rounded-full',
+									a.expense > a.income ? 'bg-danger' : 'bg-label-2'
+								]}
+								style:width="{Math.min(100, share(a.expense, a.income))}%"
 							></span>
 						</span>
 					{/if}

@@ -6,8 +6,10 @@ import {
 	categories,
 	contracts,
 	dueItems,
+	loans,
 	recurringAmounts,
 	recurringItems,
+	savingsGoals,
 	users,
 	type ContractRow,
 	type RecurringAmount,
@@ -24,6 +26,7 @@ import type { RecurringValues } from './recurring-rules.js';
 import { addDays, amountOn, intervalLabel, nextDue, type AmountEntry } from '../recurring.js';
 import { todayBerlin } from '../dates.js';
 import { canBecomeRecurring, isFirstPayment } from '../recurring-from-booking.js';
+import { planConversion } from '../recurring-convert.js';
 import { endDateAfterSave, periodLabel, renewalLabel, type Contract } from '../contracts.js';
 
 export class RecurringError extends Error {}
@@ -495,8 +498,10 @@ export async function updateRecurring(
 		...input,
 		endDate: endDateAfterSave(input.endDate, contract, current.contract)
 	};
-	if (values.kind !== current.kind && (values.kind === 'transfer' || current.kind === 'transfer'))
-		throw new RecurringError('Eine Umbuchung bleibt eine Umbuchung.');
+	// Expense or income becomes a transfer, or the other way round.
+	const converting =
+		values.kind !== current.kind && (values.kind === 'transfer' || current.kind === 'transfer');
+	if (converting) await requireConvertible(id);
 	if (values.accountId !== current.accountId) await requireEditableAccount(actor, values);
 	else if (values.kind !== 'transfer' && current.account.type === 'sparbuch')
 		throw new RecurringError('Auf diesem Konto darfst du keine Dauerposten anlegen.');
@@ -507,6 +512,7 @@ export async function updateRecurring(
 			.set({ ...values, updatedAt: new Date() })
 			.where(eq(recurringItems.id, id));
 		await saveContract(tx, id, contract);
+		if (converting) await convertDues(tx, id, values);
 		const changes = diff(
 			await auditFields(tx, valuesOf(current), current.contract),
 			await auditFields(tx, values, contract)
@@ -523,6 +529,80 @@ export async function updateRecurring(
 		}
 	});
 	await syncDues([id]);
+}
+
+/** A loan or a linked savings goal only fits an expense: those items stay what they are. */
+async function requireConvertible(id: string) {
+	const [loan] = await db
+		.select({ id: loans.recurringId })
+		.from(loans)
+		.where(eq(loans.recurringId, id))
+		.limit(1);
+	if (loan)
+		throw new RecurringError(
+			'Zu diesem Dauerposten gehört ein Darlehen. Entferne es zuerst, dann lässt er sich umwandeln.'
+		);
+	const [goal] = await db
+		.select({ name: savingsGoals.name })
+		.from(savingsGoals)
+		.where(eq(savingsGoals.recurringId, id))
+		.limit(1);
+	if (goal)
+		throw new RecurringError(
+			`Das Sparziel „${goal.name}“ ist mit diesem Dauerposten verknüpft. Löse die Verknüpfung zuerst, dann lässt er sich umwandeln.`
+		);
+}
+
+/**
+ * After a conversion the due items get their bookings on the new accounts: provisional ones move
+ * or are created (the sync then sets amount, sign and fields), real ones stay where the bank put
+ * them and are released from the item if it no longer touches their account.
+ */
+async function convertDues(tx: Tx, id: string, values: RecurringValues) {
+	const target = values.kind === 'transfer' ? values.targetAccountId : null;
+	const rows = await tx.select().from(dueItems).where(eq(dueItems.recurringId, id));
+	const ids = rows.flatMap((r) => [r.bookingId, r.targetBookingId]).filter((b) => b !== null);
+	const linked = ids.length
+		? await tx
+				.select({ id: bookings.id, accountId: bookings.accountId, source: bookings.source })
+				.from(bookings)
+				.where(inArray(bookings.id, ids))
+		: [];
+	for (const row of rows) {
+		const plan = planConversion(row, linked, values.accountId, target);
+		if (plan.remove.length) await tx.delete(bookings).where(inArray(bookings.id, plan.remove));
+		if (plan.release.length)
+			await tx
+				.update(bookings)
+				.set({ recurringId: null, updatedAt: new Date() })
+				.where(inArray(bookings.id, plan.release));
+		const provisional = async (accountId: string, amount: number) => {
+			const [b] = await tx
+				.insert(bookings)
+				.values({
+					accountId,
+					amount,
+					bookingDate: row.bookingDate,
+					purpose: values.name,
+					counterparty: values.kind === 'transfer' ? null : values.counterparty,
+					categoryId: values.kind === 'transfer' ? null : values.categoryId,
+					source: 'provisional',
+					recurringId: id
+				})
+				.returning({ id: bookings.id });
+			return b.id;
+		};
+		const bookingId = plan.createSource
+			? await provisional(values.accountId, values.kind === 'income' ? row.amount : -row.amount)
+			: plan.bookingId;
+		const targetBookingId =
+			plan.createTarget && target ? await provisional(target, row.amount) : plan.targetBookingId;
+		if (bookingId !== row.bookingId || targetBookingId !== row.targetBookingId)
+			await tx
+				.update(dueItems)
+				.set({ bookingId, targetBookingId, updatedAt: new Date() })
+				.where(eq(dueItems.id, row.id));
+	}
 }
 
 export async function setRecurringArchived(

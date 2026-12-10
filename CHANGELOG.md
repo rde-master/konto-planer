@@ -2,6 +2,18 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.96.0] – Dauerposten in Umbuchung umwandeln
+
+### Neu
+
+- **Umwandeln:** Eine vorhandene Ausgabe oder Einnahme lässt sich unter „Bearbeiten“ als **Umbuchung** markieren – mit „Von Konto“ und „Auf Konto“. Umgekehrt wird aus einer Umbuchung wieder eine Ausgabe oder Einnahme. Es bleibt ein Dauerposten, der bei beiden Konten erscheint
+- Vorläufige Buchungen ziehen mit um: Das Zielkonto bekommt seine Gegenbuchung, beim Zurückwandeln verschwindet sie wieder. Buchungen der Bank bleiben unverändert
+- Mit einem Darlehen oder einem verknüpften Sparziel lässt sich ein Dauerposten nicht umwandeln; die App sagt dann, was zuerst zu tun ist
+
+### Geändert
+
+- **Kontokarten der Dauerposten-Übersicht:** Eine Umbuchung zählt jetzt auf dem Konto, auf dem sie ankommt, als Einnahme und auf dem anderen als Ausgabe („davon Umbuchungen“ darunter). Die Gesamtsumme oben lässt Umbuchungen weiter weg
+
 ## [0.95.0] – Monatsanteil von Jahresbeiträgen
 
 ### Neu
