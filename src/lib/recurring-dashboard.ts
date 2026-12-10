@@ -49,26 +49,58 @@ export type AccountTotals = {
 	transferOut: number;
 	/** What is left per month: income minus expenses. */
 	net: number;
+	/**
+	 * Credit cards debited from this account: what their items cost per month (positive = the
+	 * account pays it). Included in `expense` (or `income`) and `net`.
+	 */
+	cards: CardShare[];
+	/** The card debits in `expense`. */
+	cardOut: number;
 };
 
-/** Monthly sums of every visible account with items, in name order. */
-export function accountTotals(items: DashboardItem[], today: string): AccountTotals[] {
+export type CardShare = { id: string; name: string; color: string; count: number; amount: number };
+
+/** A visible account for the dashboard: credit cards name the account their bills come from. */
+export type DashboardAccount = {
+	id: string;
+	name: string;
+	color: string;
+	type: string;
+	settlementAccountId: string | null;
+};
+
+function emptyTotals(account: Pick<Account, 'id' | 'name' | 'color'>): AccountTotals {
+	return {
+		id: account.id,
+		name: account.name,
+		color: account.color,
+		count: 0,
+		income: 0,
+		expense: 0,
+		transferIn: 0,
+		transferOut: 0,
+		net: 0,
+		cards: [],
+		cardOut: 0
+	};
+}
+
+/**
+ * Monthly sums of every visible account with items, in name order. A credit card whose
+ * settlement account is visible has no card of its own: what its items cost per month is
+ * debited from the settlement account and shown there (`cards`).
+ */
+export function accountTotals(
+	items: DashboardItem[],
+	today: string,
+	accounts: DashboardAccount[] = []
+): AccountTotals[] {
 	const byId = new Map<string, AccountTotals>();
 	for (const item of items) {
 		if (item.archivedAt) continue;
 		for (const account of [item.account, item.targetAccount]) {
 			if (!account || account.level === null) continue;
-			const t = byId.get(account.id) ?? {
-				id: account.id,
-				name: account.name,
-				color: account.color,
-				count: 0,
-				income: 0,
-				expense: 0,
-				transferIn: 0,
-				transferOut: 0,
-				net: 0
-			};
+			const t = byId.get(account.id) ?? emptyTotals(account);
 			t.count++;
 			if (isRunning(item, today)) {
 				const monthly = monthlyEquivalent(effectOn(item, account.id, item.amount ?? 0), item);
@@ -84,6 +116,23 @@ export function accountTotals(items: DashboardItem[], today: string): AccountTot
 			byId.set(account.id, t);
 		}
 	}
+	const visible = new Map(accounts.map((a) => [a.id, a]));
+	for (const card of accounts) {
+		const t = byId.get(card.id);
+		const settlement = card.settlementAccountId ? visible.get(card.settlementAccountId) : null;
+		if (card.type !== 'kreditkarte' || !t || !settlement) continue;
+		byId.delete(card.id);
+		const s = byId.get(settlement.id) ?? emptyTotals(settlement);
+		// The bill takes the card's balance of the month: its expenses less its income.
+		s.cards.push({ id: t.id, name: t.name, color: t.color, count: t.count, amount: -t.net });
+		if (t.net < 0) {
+			s.expense -= t.net;
+			s.cardOut -= t.net;
+		} else s.income += t.net;
+		s.net += t.net;
+		byId.set(settlement.id, s);
+	}
+	for (const t of byId.values()) t.cards.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 	return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
 

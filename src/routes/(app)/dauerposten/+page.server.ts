@@ -11,6 +11,7 @@ import {
 	recurringFormContext
 } from '#lib/server/recurring-form.js';
 import { getSettings } from '#lib/server/settings.js';
+import { listAccountsFor } from '#lib/server/accounts.js';
 import { formString } from '#lib/server/validation.js';
 import { itemLogos } from '#lib/server/logos.js';
 import { getBookingFor } from '#lib/server/bookings.js';
@@ -19,10 +20,11 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = locals.user!;
-	const [items, form, settings] = await Promise.all([
+	const [items, form, settings, visible] = await Promise.all([
 		listRecurringFor(user),
 		recurringFormContext(user),
-		getSettings()
+		getSettings(),
+		listAccountsFor(user)
 	]);
 	// One-off payments live under „Geplant“.
 	const shown = items.filter((i) => i.interval !== 'once');
@@ -37,6 +39,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	return {
 		fromBooking: usable ? { id: booking.id, values: recurringPrefill(booking) } : null,
 		items: shown,
+		// Credit cards are debited from their settlement account (overview).
+		dashboardAccounts: visible.map((a) => ({
+			id: a.id,
+			name: a.name,
+			color: a.color,
+			type: a.type,
+			settlementAccountId: a.settlementAccountId
+		})),
 		logos: await itemLogos(shown),
 		plannedCount: items.filter((i) => i.interval === 'once' && !i.archivedAt).length,
 		...form.options,
