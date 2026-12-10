@@ -374,8 +374,11 @@ export async function seedDemo(today = todayBerlin()) {
 		12_000
 	);
 
-	// Everyday spending (fixed per day, so a reset shows the same picture).
+	// Everyday spending (fixed per day, so a reset shows the same picture). The last three weeks
+	// of some payees are still without category: "Ohne Kategorie" suggests theirs from before.
 	const spend = demoBookings(opening, today, Number(today.replace(/-/g, '')) % 100_000);
+	const unsortedSince = addDays(today, -21);
+	const unsorted = new Set(['Supermarkt', 'Bäckerei', 'Drogerie', 'Restaurant']);
 	for (let i = 0; i < spend.length; i += 200)
 		await db.insert(bookings).values(
 			spend.slice(i, i + 200).map((b) => ({
@@ -383,11 +386,22 @@ export async function seedDemo(today = todayBerlin()) {
 				bookingDate: b.date,
 				amount: b.amount,
 				counterparty: demoPayee(b),
-				categoryId: cat(b.category),
+				categoryId: b.date >= unsortedSince && unsorted.has(b.category) ? null : cat(b.category),
 				source: 'manual' as const,
 				createdBy: alex.id
 			}))
 		);
+	// Nothing known about this payee yet: no suggestion.
+	await db.insert(bookings).values(
+		[-3, -11].map((d, i) => ({
+			accountId: haushalt.id,
+			bookingDate: addDays(today, d),
+			amount: [-1899, -2450][i],
+			counterparty: 'Buchhandlung Seitenweise',
+			source: 'manual' as const,
+			createdBy: alex.id
+		}))
+	);
 	// "Zusammenfassen" in the payee report: both names of the supermarket count as one.
 	const [group] = await db
 		.insert(payeeGroups)

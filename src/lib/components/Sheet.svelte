@@ -13,6 +13,7 @@
 		confirmDisabled = false,
 		destructive = false,
 		closeLabel = 'Abbrechen',
+		large = false,
 		children
 	}: {
 		open?: boolean;
@@ -23,6 +24,8 @@
 		destructive?: boolean;
 		/** "Fertig" for read-only sheets. */
 		closeLabel?: string;
+		/** Wider on larger screens (choosing among many items). */
+		large?: boolean;
 		children: Snippet;
 	} = $props();
 
@@ -44,7 +47,10 @@
 		// Tap on the backdrop closes the sheet.
 		if (e.target === dialog) open = false;
 	}}
-	class="sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 text-label backdrop:bg-black/40 md:m-auto md:max-w-lg"
+	class={[
+		'sheet m-0 mt-auto w-full max-w-none bg-transparent p-0 text-label backdrop:bg-black/40 md:m-auto',
+		large ? 'md:max-w-2xl' : 'md:max-w-lg'
+	]}
 >
 	<div
 		class="max-h-[92dvh] overflow-y-auto rounded-t-[1.75rem] bg-bg pb-[max(1.5rem,env(safe-area-inset-bottom))] md:rounded-[1.75rem] md:pb-6"
