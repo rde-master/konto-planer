@@ -1,10 +1,12 @@
 // Marks in the booking list: payments of recurring items and the colours of the categories.
+import { paymentService, serviceMerchant } from './payment-service.js';
 
 type Categorized = { category: { color: string | null } | null };
 
 /**
  * Title of a booking: the alternative name of its recurring item if the user wants those
- * shown, otherwise the payee as the bank wrote it, the purpose or the category.
+ * shown, otherwise the payee as the bank wrote it – for purchases through a payment service
+ * (PayPal) the merchant –, the purpose or the category.
  */
 export function bookingTitle(
 	b: {
@@ -17,7 +19,19 @@ export function bookingTitle(
 	fallback = 'Buchung'
 ): string {
 	const own = alt ? b.altName?.trim() : '';
-	return own || (b.counterparty ?? b.purpose ?? b.category?.name ?? fallback);
+	return own || (serviceMerchant(b) ?? b.counterparty ?? b.purpose ?? b.category?.name ?? fallback);
+}
+
+/**
+ * "über PayPal" when the title names the merchant behind a payment service instead of the
+ * service itself; null otherwise.
+ */
+export function serviceNote(
+	b: { counterparty: string | null; purpose: string | null; altName?: string | null },
+	alt: boolean
+): string | null {
+	if (alt && b.altName?.trim()) return null;
+	return serviceMerchant(b) ? `über ${paymentService(b.counterparty)}` : null;
 }
 
 /**

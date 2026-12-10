@@ -30,7 +30,7 @@
 	import BookingFields from '#lib/components/BookingFields.svelte';
 	import { accountColorCss } from '#lib/colors.js';
 	import Logo from '#lib/components/Logo.svelte';
-	import { bookingTitle, categoryDots, recurringNote } from '#lib/booking-list.js';
+	import { bookingTitle, categoryDots, recurringNote, serviceNote } from '#lib/booking-list.js';
 	import AltNameToggle from '#lib/components/AltNameToggle.svelte';
 	import { takeFab } from '#lib/fab.svelte.js';
 	import { formatEuro } from '#lib/money.js';
@@ -360,6 +360,8 @@
 									{/if}
 									{#if b.bank === 'check'}
 										<span class="font-medium text-danger">nicht im Import</span> ·
+									{/if}
+									{#if serviceNote(b, data.altNames.on)}{serviceNote(b, data.altNames.on)} ·
 									{/if}
 									{subtitle(b)}
 								</span>

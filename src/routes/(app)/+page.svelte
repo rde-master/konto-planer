@@ -99,7 +99,7 @@
 									style:background-color={accountColorCss(g.color)}
 								></span>
 								<span class="min-w-0 flex-1">
-									<span class="block truncate text-[17px]">{g.name}</span>
+									<span class="block text-[17px] leading-snug break-words">{g.name}</span>
 									{#if g.asOf}
 										<span
 											class={[

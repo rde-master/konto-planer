@@ -102,6 +102,10 @@ test('the import tells items paid through PayPal apart by the merchant', async (
 	await page.goto(`/buchungen?konto=${accountId}`);
 	const list = page.getByRole('main');
 	await expect(list.getByRole('link', { name: /PayPal/ })).toHaveCount(3);
+	// The merchant is the title, PayPal stands below it.
+	await expect(
+		list.getByRole('link', { name: new RegExp(`${SHOP} über PayPal.*24,90`) })
+	).toHaveCount(1);
 	await expect(list.getByText('vorläufig')).toHaveCount(0);
 	await expect(
 		list.getByRole('link', { name: new RegExp(`Dauerposten ${MUSIC}.*10,99`) })

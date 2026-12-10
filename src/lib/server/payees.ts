@@ -4,6 +4,7 @@ import { db } from './db/index.js';
 import { bookings, payeeGroupMembers, payeeGroups, recurringItems } from './db/schema.js';
 import { audit, type Actor } from './audit.js';
 import { logoOf, logoOverrides } from './logos.js';
+import { effectivePayee } from '../payment-service.js';
 import type { LogoRef } from '../logos.js';
 import {
 	payeeTotals,
@@ -27,7 +28,8 @@ function isUniqueViolation(e: unknown): boolean {
 
 /**
  * Bookings of the accounts in a period with their payee: as written on the booking, otherwise
- * the payee or the name of its recurring item (provisional bookings).
+ * the payee or the name of its recurring item (provisional bookings). Purchases through a
+ * payment service count for the merchant.
  */
 export async function payeeBookings(
 	ids: string[],
@@ -40,6 +42,7 @@ export async function payeeBookings(
 			date: bookings.bookingDate,
 			amount: bookings.amount,
 			counterparty: bookings.counterparty,
+			purpose: bookings.purpose,
 			source: bookings.source,
 			counterBookingId: bookings.counterBookingId,
 			kind: recurringItems.kind,
@@ -60,7 +63,8 @@ export async function payeeBookings(
 	return rows.map((r) => ({
 		date: r.date,
 		amount: r.amount,
-		name: r.counterparty ?? r.itemPayee ?? r.itemName ?? null,
+		// Through a payment service (PayPal) the merchant is the payee.
+		name: effectivePayee(r) ?? r.itemPayee ?? r.itemName ?? null,
 		// As in the other reports: goal transfers, counter bookings, transfer items.
 		internal: r.source === 'goal' || r.counterBookingId !== null || r.kind === 'transfer'
 	}));
