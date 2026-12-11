@@ -10,6 +10,7 @@
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import X from '@lucide/svelte/icons/x';
+	import Repeat from '@lucide/svelte/icons/repeat';
 	import Tags from '@lucide/svelte/icons/tags';
 	import FormField from '#lib/components/FormField.svelte';
 	import SegmentedField from '#lib/components/SegmentedField.svelte';
@@ -322,9 +323,11 @@
 							href={resolve(`buchungen/${b.id}`)}
 							class={[
 								'relative flex min-h-14 items-center gap-3 px-4 py-2 active:bg-fill',
-								// Payments of recurring items stand out by their background.
-								b.recurringName !== null && 'bg-accent/10'
+								// Payments of recurring items stand out: tinted, with a stripe on the left.
+								b.recurringName !== null &&
+									'bg-accent/15 shadow-[inset_4px_0_0_var(--color-accent)]'
 							]}
+							data-recurring={b.recurringName !== null ? '' : undefined}
 						>
 							{#if dots.length}
 								<span
@@ -349,6 +352,17 @@
 										style:background-color={accountColorCss(b.category?.color ?? 'gray')}
 									>
 										<Icon class="size-5" strokeWidth={2.2} />
+									</span>
+								{/if}
+								{#if b.recurringName !== null}
+									<!-- The symbol of the recurring items (menu) at the bottom right of the logo; the
+									     second line names the item. -->
+									<span
+										class="absolute -right-1 -bottom-1 grid size-[18px] place-items-center rounded-full bg-accent text-white ring-2 ring-card"
+										aria-hidden="true"
+										data-recurring-badge
+									>
+										<Repeat class="size-3" strokeWidth={2.75} />
 									</span>
 								{/if}
 							</span>

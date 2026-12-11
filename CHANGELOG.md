@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.101.0] – Dauerposten in der Buchungsliste deutlicher
+
+### Geändert
+
+- Zahlungen von Dauerposten sind in der Buchungsliste **kräftiger hinterlegt** und haben einen blauen Streifen am linken Rand
+- Rechts unten am Logo steht das **Dauerposten-Symbol** – die beiden Pfeile aus dem Menü
+- Lange Namen von Unterkategorien in den Kacheln der Dauerposten werden nicht mehr abgeschnitten
+
 ## [0.100.0] – Dauerposten eines Kontos zuerst nach Kategorien
 
 ### Geändert

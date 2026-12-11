@@ -333,6 +333,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.98.0 | Auswertungen: Kategorien, Monate (Ein/Aus), Vergleich und Fixkosten antippen → Fenster mit den Buchungen bzw. Dauerposten dahinter (aus den manuellen Tests) |
 | 0.99.0 | Dauerposten-Liste eines Kontos: Diagramm der Fälligkeiten der nächsten 12 Monate, Umschalter „Liste/Kategorien“ mit Kacheln je Hauptkategorie (antippen → Liste der Kategorie) (aus den manuellen Tests) |
 | 0.100.0 | Dauerposten eines Kontos öffnen zuerst mit den Kategorie-Kacheln (Umschalter „Kategorien/Liste“), Kacheln mit Unterkategorien (aus den manuellen Tests) |
+| 0.101.0 | Buchungsliste: Dauerposten stärker hinterlegt (Streifen links) und mit dem Dauerposten-Symbol am Logo (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.
