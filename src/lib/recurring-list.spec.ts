@@ -78,7 +78,7 @@ describe('parseListFilter / listQuery', () => {
 	it('reads and writes every part', () => {
 		const f = parseListFilter(
 			new URLSearchParams(
-				'konto=acc-1&q=%20miete%20&art=ausgaben&kategorie=Wohnen&rhythmus=quarterly&sortierung=betrag'
+				'konto=acc-1&q=%20miete%20&art=ausgaben&kategorie=Wohnen&rhythmus=quarterly&sortierung=betrag&ansicht=kategorien'
 			)
 		);
 		expect(f).toEqual({
@@ -87,14 +87,17 @@ describe('parseListFilter / listQuery', () => {
 			category: 'Wohnen',
 			interval: 'quarterly',
 			sort: 'amount',
-			account: 'acc-1'
+			account: 'acc-1',
+			view: 'categories'
 		});
 		expect(parseListFilter(new URLSearchParams(listQuery(f)))).toEqual(f);
 	});
 
 	it('ignores values it does not know', () => {
 		expect(
-			parseListFilter(new URLSearchParams('art=alles&rhythmus=once&sortierung=zufall&aus=abc'))
+			parseListFilter(
+				new URLSearchParams('art=alles&rhythmus=once&sortierung=zufall&aus=abc&ansicht=kacheln')
+			)
 		).toEqual(EMPTY_LIST_FILTER);
 	});
 
@@ -102,6 +105,7 @@ describe('parseListFilter / listQuery', () => {
 		expect(showsList(EMPTY_LIST_FILTER)).toBe(false);
 		expect(showsList(filter({ account: ALL_ACCOUNTS }))).toBe(true);
 		expect(showsList(filter({ account: 'acc-1' }))).toBe(true);
+		expect(showsList(filter({ view: 'categories' }))).toBe(true);
 		// Older links with a filter keep opening the list.
 		expect(showsList(filter({ category: 'Wohnen' }))).toBe(true);
 		expect(showsList(filter({ sort: 'name' }))).toBe(true);

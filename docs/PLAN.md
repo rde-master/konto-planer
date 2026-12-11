@@ -331,6 +331,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.96.0 | Dauerposten zwischen Ausgabe/Einnahme und Umbuchung umwandeln (Buchungen ziehen mit), Kontokarten zählen Umbuchungen als Einnahme/Ausgabe (aus den manuellen Tests) |
 | 0.97.0 | Dauerposten-Übersicht: Kreditkarten-Dauerposten als Monatsbetrag beim Abbuchungskonto, Tipp öffnet die Dauerposten der Karte (aus den manuellen Tests) |
 | 0.98.0 | Auswertungen: Kategorien, Monate (Ein/Aus), Vergleich und Fixkosten antippen → Fenster mit den Buchungen bzw. Dauerposten dahinter (aus den manuellen Tests) |
+| 0.99.0 | Dauerposten-Liste eines Kontos: Diagramm der Fälligkeiten der nächsten 12 Monate, Umschalter „Liste/Kategorien“ mit Kacheln je Hauptkategorie (antippen → Liste der Kategorie) (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.

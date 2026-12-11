@@ -31,7 +31,12 @@ export type ListFilter = {
 	sort: ListSort;
 	/** Account whose items are listed (`ALL_ACCOUNTS` = every account); null = the overview. */
 	account: string | null;
+	/** The items as rows or as tiles of their categories. */
+	view: ListView;
 };
+
+export const LIST_VIEWS = ['list', 'categories'] as const;
+export type ListView = (typeof LIST_VIEWS)[number];
 
 /** Value of `konto` for the list of every account. */
 export const ALL_ACCOUNTS = 'alle';
@@ -42,7 +47,8 @@ export const EMPTY_LIST_FILTER: ListFilter = {
 	category: null,
 	interval: null,
 	sort: 'due',
-	account: null
+	account: null,
+	view: 'list'
 };
 
 const URL_KINDS: Record<string, ListKind> = {
@@ -60,7 +66,10 @@ const FILTER_INTERVALS = Object.keys(INTERVAL_LABELS).filter((i) => i !== 'once'
 const keyOf = <T extends string>(map: Record<string, T>, value: T) =>
 	Object.keys(map).find((k) => map[k] === value);
 
-/** Filter from the page's address (`konto`, `q`, `art`, `kategorie`, `rhythmus`, `sortierung`). */
+/**
+ * Filter from the page's address (`konto`, `q`, `art`, `kategorie`, `rhythmus`, `sortierung`,
+ * `ansicht`).
+ */
 export function parseListFilter(params: Pick<URLSearchParams, 'get'>): ListFilter {
 	const interval = params.get('rhythmus') as Interval | null;
 	return {
@@ -69,7 +78,8 @@ export function parseListFilter(params: Pick<URLSearchParams, 'get'>): ListFilte
 		category: params.get('kategorie')?.trim().slice(0, 100) || null,
 		interval: interval && FILTER_INTERVALS.includes(interval) ? interval : null,
 		sort: URL_SORTS[params.get('sortierung') ?? ''] ?? 'due',
-		account: params.get('konto')?.trim().slice(0, 64) || null
+		account: params.get('konto')?.trim().slice(0, 64) || null,
+		view: params.get('ansicht') === 'kategorien' ? 'categories' : 'list'
 	};
 }
 
@@ -82,6 +92,7 @@ export function listQuery(f: ListFilter): string {
 	if (f.category) p.set('kategorie', f.category);
 	if (f.interval) p.set('rhythmus', f.interval);
 	if (f.sort !== 'due') p.set('sortierung', keyOf(URL_SORTS, f.sort)!);
+	if (f.view === 'categories') p.set('ansicht', 'kategorien');
 	return p.toString();
 }
 
@@ -90,7 +101,7 @@ export function listQuery(f: ListFilter): string {
  * filters or orders (older links like `?kategorie=…` keep opening the list of every account).
  */
 export function showsList(f: ListFilter): boolean {
-	return f.account !== null || isFiltered(f) || f.sort !== 'due';
+	return f.account !== null || isFiltered(f) || f.sort !== 'due' || f.view !== 'list';
 }
 
 /** Whether the filter hides items (the order alone does not). */
