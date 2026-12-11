@@ -99,6 +99,8 @@ test('the list marks payments of recurring items and shows the colour of the cat
 	const provisional = await found(page, ITEM, '3,49');
 	await expect(provisional).toContainText('Dauerposten');
 	await expect(provisional).toHaveClass(/bg-accent/);
+	// The symbol of the recurring items sits at the logo.
+	await expect(provisional.locator('[data-recurring-badge]')).toBeVisible();
 	await expect(provisional.locator('[data-category-dots]')).toHaveCount(0);
 	// Not booked by the bank yet: a question mark behind the amount, the word in its own colour.
 	await expect(provisional.locator('[data-bank="pending"]')).toHaveText('?');
@@ -119,6 +121,7 @@ test('the list marks payments of recurring items and shows the colour of the cat
 	const plain = await found(page, 'Markt Punktfarbe', '8,20');
 	await expect(plain).not.toContainText('Dauerposten');
 	await expect(plain).not.toHaveClass(/bg-accent/);
+	await expect(plain.locator('[data-recurring-badge]')).toHaveCount(0);
 	await expect(plain.locator('[data-category-dots] > span')).toHaveCount(1);
 	await expect(plain).not.toContainText('vorläufig');
 	const free = await found(page, PAYEE, '3,49');
@@ -135,4 +138,5 @@ test('the list marks payments of recurring items and shows the colour of the cat
 	const paid = await found(page, PAYEE, '3,49');
 	await expect(paid).toContainText(`Dauerposten ${ITEM}`);
 	await expect(paid).toHaveClass(/bg-accent/);
+	await expect(paid.locator('[data-recurring-badge]')).toBeVisible();
 });

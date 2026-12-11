@@ -776,7 +776,7 @@
 								>
 									{#each subs as sub (sub.name ?? '')}
 										<span class="flex gap-2" data-tile-sub={sub.name ?? ''}>
-											<span class="min-w-0 flex-1 truncate text-label-2">
+											<span class="min-w-0 flex-1 break-words hyphens-auto text-label-2">
 												{sub.name ?? 'allgemein'}
 											</span>
 											<span class="shrink-0 tabular">{formatEuro(sub.amount)}</span>
