@@ -79,11 +79,33 @@ test('expenses by category, income and expenses', async ({ page }) => {
 	await expect(food).toContainText(/30,00\s€/);
 	await expect(food).toContainText('Supermarkt');
 
+	// Tapping a category shows its bookings, a subcategory only its own.
+	await food.locator('[data-drill-category]').first().click();
+	let drill = page.getByRole('dialog', { name: 'Lebensmittel' });
+	await expect(drill.getByRole('link', { name: /Supermarkt Statistik/ })).toContainText(
+		/−30,00\s€/
+	);
+	await expect(drill.locator('[data-drill-total]')).toHaveText(/−30,00\s€/);
+	await drill.getByRole('button', { name: 'Fertig' }).click();
+	await expect(drill).toBeHidden();
+	await food.getByRole('button', { name: /^Supermarkt/ }).click();
+	drill = page.getByRole('dialog', { name: 'Lebensmittel › Supermarkt' });
+	await drill.getByRole('link', { name: /Supermarkt Statistik/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Supermarkt Statistik' })).toBeVisible();
+
 	await open(page, 'Ein/Aus');
 	await expect(page.getByRole('img', { name: 'Einnahmen und Ausgaben je Monat' })).toBeVisible();
-	await expect(
-		page.getByRole('list', { name: 'Monate' }).getByRole('listitem').first()
-	).toContainText(/\+1\.000,00\s€/);
+	const month = page.getByRole('list', { name: 'Monate' }).getByRole('listitem').first();
+	await expect(month).toContainText(/\+1\.000,00\s€/);
+	await month.getByRole('button').click();
+	drill = page.getByRole('dialog', { name: monthLabel(today.slice(0, 7)) });
+	await expect(drill.getByRole('region', { name: 'Einnahmen' })).toContainText('Gehalt Statistik');
+	await expect(drill.getByRole('region', { name: 'Ausgaben' })).toContainText(
+		'Supermarkt Statistik'
+	);
+	await expect(drill.getByRole('region', { name: 'Ausgaben' })).not.toContainText(
+		'Gehalt Statistik'
+	);
 });
 
 test('fixed costs per month and the price list', async ({ page }) => {
@@ -92,6 +114,13 @@ test('fixed costs per month and the price list', async ({ page }) => {
 	// 500 € monthly + 120 € yearly / 12.
 	await expect(page.getByLabel('Fixkosten im Monat')).toHaveText(/510,00\s€/);
 	await expect(page.getByRole('img', { name: 'Fixkosten je Monat' })).toBeVisible();
+	// The category shows the recurring items behind it.
+	await page.locator('[data-drill-category="ohne"]').click();
+	const drill = page.getByRole('dialog', { name: 'Fixkosten: Ohne Kategorie' });
+	await expect(drill.getByRole('link', { name: /Miete Statistik/ })).toContainText(/500,00\s€/);
+	await expect(drill.getByRole('link', { name: /Versicherung Statistik/ })).toContainText(
+		/10,00\s€/
+	);
 
 	await open(page, 'Preise');
 	await expect(page.getByText('Noch keine Preisänderungen bei Dauerposten.')).toBeVisible();
@@ -122,6 +151,16 @@ test('this year against last year, per category', async ({ page }) => {
 		.getByRole('listitem', { name: 'Lebensmittel' });
 	await expect(food).toContainText(/30,00\s€/);
 	await expect(food).toContainText(/\+30,00\s€/);
+	// Both periods in the sheet.
+	await food.getByRole('button').click();
+	const year = Number(today.slice(0, 4));
+	const drill = page.getByRole('dialog', { name: 'Lebensmittel' });
+	await expect(drill.getByRole('region', { name: String(year) })).toContainText(
+		'Supermarkt Statistik'
+	);
+	await expect(drill.getByRole('region', { name: String(year - 1) })).toContainText(
+		'Keine Buchungen.'
+	);
 });
 
 test('metrics: fixed cost ratio, savings rate and price increases', async ({ page }) => {

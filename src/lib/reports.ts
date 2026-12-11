@@ -139,10 +139,17 @@ function runsIn(item: FixedItem, month: string): boolean {
 export function fixedCostsByMonth(
 	items: FixedItem[],
 	months: string[]
-): { month: string; amount: number; byCategory: Map<string | null, number> }[] {
+): {
+	month: string;
+	amount: number;
+	byCategory: Map<string | null, number>;
+	/** The items behind the sum, with their monthly amount. */
+	items: { id: string; name: string; categoryId: string | null; amount: number }[];
+}[] {
 	return months.map((month) => {
 		const end = monthRange(month).to;
 		const byCategory = new Map<string | null, number>();
+		const counted: { id: string; name: string; categoryId: string | null; amount: number }[] = [];
 		let amount = 0;
 		for (const item of items) {
 			if (item.kind !== 'expense' || item.interval === 'once' || !runsIn(item, month)) continue;
@@ -151,8 +158,9 @@ export function fixedCostsByMonth(
 			const monthly = monthlyEquivalent(value, item);
 			amount += monthly;
 			byCategory.set(item.categoryId, (byCategory.get(item.categoryId) ?? 0) + monthly);
+			counted.push({ id: item.id, name: item.name, categoryId: item.categoryId, amount: monthly });
 		}
-		return { month, amount, byCategory };
+		return { month, amount, byCategory, items: counted };
 	});
 }
 

@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.98.0] – Buchungen hinter den Auswertungen
+
+### Neu
+
+- **Kategorien antippen:** Ein Tipp auf eine Kategorie (oder Unterkategorie) in den Auswertungen öffnet ein Fenster mit ihren Buchungen im gewählten Zeitraum, mit Summe. Ein Tipp auf eine Buchung öffnet sie, „In der Buchungsliste öffnen“ zeigt dieselbe Auswahl in der Buchungsliste
+- **Ein/Aus:** Ein Tipp auf einen Monat zeigt seine Einnahmen und Ausgaben
+- **Vergleich:** Ein Tipp auf eine Kategorie zeigt ihre Buchungen in beiden Jahren untereinander
+- **Fixkosten:** Ein Tipp auf eine Kategorie zeigt die Dauerposten dahinter mit ihrem Monatsbetrag
+
 ## [0.97.0] – Kreditkarte in der Dauerposten-Übersicht
 
 ### Neu

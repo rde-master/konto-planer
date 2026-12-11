@@ -1,6 +1,7 @@
 import { and, eq, gte, inArray, lte } from 'drizzle-orm';
 import { db } from './db/index.js';
-import { bookingParts, bookings, recurringItems } from './db/schema.js';
+import { accounts, bookingParts, bookings, recurringItems } from './db/schema.js';
+import type { DrillBooking } from '../report-drill.js';
 import type { Viewer } from './account-rules.js';
 import { listAccountsFor } from './accounts.js';
 import { listRecurringFor } from './recurring.js';
@@ -16,8 +17,7 @@ import {
 	regularIncomeByMonth,
 	savedByMonth,
 	type FixedItem,
-	type PriceChange,
-	type ReportBooking
+	type PriceChange
 } from '../reports.js';
 
 /** Account choice: "giro" (default, giro accounts and credit cards), "alle" or one account id. */
@@ -48,11 +48,17 @@ export async function reportBookings(
 	ids: string[],
 	from: string,
 	to: string
-): Promise<ReportBooking[]> {
+): Promise<DrillBooking[]> {
 	if (!ids.length) return [];
 	const rows = await db
-		.select({ b: bookings, kind: recurringItems.kind })
+		.select({
+			b: bookings,
+			kind: recurringItems.kind,
+			altName: recurringItems.altName,
+			accountName: accounts.name
+		})
 		.from(bookings)
+		.innerJoin(accounts, eq(accounts.id, bookings.accountId))
 		.leftJoin(recurringItems, eq(recurringItems.id, bookings.recurringId))
 		.where(
 			and(
@@ -72,7 +78,7 @@ export async function reportBookings(
 					)
 				)
 		: [];
-	return rows.map(({ b, kind }) => ({
+	return rows.map(({ b, kind, altName, accountName }) => ({
 		id: b.id,
 		bookingDate: b.bookingDate,
 		amount: b.amount,
@@ -81,7 +87,11 @@ export async function reportBookings(
 			.filter((p) => p.bookingId === b.id)
 			.map((p) => ({ amount: p.amount, categoryId: p.categoryId })),
 		internal: b.source === 'goal' || b.counterBookingId !== null || kind === 'transfer',
-		label: b.counterparty ?? b.purpose ?? 'Buchung'
+		label: b.counterparty ?? b.purpose ?? 'Buchung',
+		counterparty: b.counterparty,
+		purpose: b.purpose,
+		altName,
+		accountName
 	}));
 }
 
