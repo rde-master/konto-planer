@@ -53,6 +53,19 @@ Unter **Was wäre wenn** probierst du Änderungen aus, ohne echte Daten zu verä
 
 **Auswertungen** zeigen Ausgaben je Kategorie und je Empfänger, Ein- und Ausgaben je Monat, Fixkosten, Preisänderungen, einen Jahreskalender, den Jahresvergleich und Kennzahlen wie Fixkosten- und Sparquote. Umbuchungen zwischen eigenen Konten zählen dabei nicht als Einnahme oder Ausgabe.
 
+### Buchungen hinter einer Zahl
+
+Tippe auf eine Zahl, um zu sehen, woraus sie besteht. Ein Fenster zeigt dann die Buchungen, die neueste zuerst:
+
+- **Kategorien**: die Buchungen einer Kategorie im gewählten Zeitraum. Bei einer Hauptkategorie kommen die Unterkategorien dazu, eine Unterkategorie zeigt nur ihre eigenen. Bei einer aufgeteilten Buchung zählt nur ihr Teil („Teil von …“), eine Gutschrift in der Kategorie steht mit Plus da.
+- **Ein/Aus**: die Einnahmen und Ausgaben eines Monats.
+- **Vergleich**: die Buchungen einer Kategorie in beiden Zeiträumen untereinander.
+- **Fixkosten**: die Dauerposten einer Kategorie mit ihrem Monatsbetrag. Die Fixkosten werden aus den Dauerposten berechnet, nicht aus Buchungen.
+
+Ein Tipp auf eine Buchung öffnet sie. **In der Buchungsliste öffnen** zeigt dieselben Buchungen mit den Filtern der Buchungsliste. Umbuchungen zwischen deinen Konten zählen in den Auswertungen nicht, die Buchungsliste zeigt sie aber.
+
+Für **Empfänger** gibt es das Fenster nicht: Dort führt der Verweis an jedem Empfänger schon zu seinen Buchungen. Der **Kalender** zeigt die Zahlungen eines Tages, sobald du ihn antippst.
+
 ### Zahlungen nach Empfänger
 
 Der Reiter **Empfänger** zeigt, wie viel du in einem Zeitraum an wen gezahlt hast: je Empfänger die Summe, die Zahl der Zahlungen und die letzte Zahlung. Kam von einem Empfänger etwas zurück (Erstattung), steht das daneben. Den Zeitraum wählst du mit **Von** und **Bis** oder mit einem der Vorschläge (dieser Monat, letzter Monat, 12 Monate, dieses Jahr, letztes Jahr). Das Suchfeld findet bestimmte Empfänger; die Summe oben gilt dann für die Treffer. Ein Tipp auf einen Empfänger öffnet seine Buchungen.

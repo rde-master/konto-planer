@@ -6,11 +6,14 @@
 	import SelectField from '#lib/components/SelectField.svelte';
 	import BarChart from '#lib/components/BarChart.svelte';
 	import PayeeReport from '#lib/components/PayeeReport.svelte';
+	import ReportDrill from '#lib/components/ReportDrill.svelte';
+	import { EMPTY_FILTER, filterQuery, type BookingFilter } from '#lib/search.js';
+	import { NO_CATEGORY, type Drill } from '#lib/report-drill.js';
 	import { accountColorCss } from '#lib/colors.js';
 	import { formatEuro } from '#lib/money.js';
 	import { formatDay } from '#lib/dates.js';
 	import { monthLabel } from '#lib/tags.js';
-	import { heatLevel, savingsRate } from '#lib/reports.js';
+	import { heatLevel, monthRange, savingsRate } from '#lib/reports.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -62,6 +65,57 @@
 	function percent(v: number) {
 		const text = Math.abs(v * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 });
 		return `${v > 0 ? '+' : v < 0 ? '−' : ''}${text} %`;
+	}
+
+	// Tapping a category or a month shows the bookings behind it.
+	let drill = $state<Drill | null>(null);
+	/** One account chosen (not "giro"/"alle"): the booking list can filter by it. */
+	const single = $derived(
+		['giro', 'alle'].includes(data.accounts.value) ? null : data.accounts.value
+	);
+
+	function drillQuery(params: Record<string, string>) {
+		return qs([['konto', data.accounts.value], ...Object.entries(params)]);
+	}
+
+	function listLink(patch: Partial<BookingFilter>) {
+		return filterQuery({ ...EMPTY_FILTER, accountId: single, ...patch });
+	}
+
+	function categoryDrill(
+		id: string | null,
+		name: string,
+		periods: { label: string; from: string; to: string }[]
+	): Drill {
+		return {
+			title: name,
+			sections: periods.map((p) => ({
+				label: p.label,
+				query: drillQuery({ kategorie: id ?? NO_CATEGORY, von: p.from, bis: p.to })
+			})),
+			link: id ? listLink({ categoryId: id, from: periods[0].from, to: periods[0].to }) : undefined
+		};
+	}
+
+	function periodLabel(period: string) {
+		return period.length === 4 ? `Jahr ${period}` : monthLabel(period);
+	}
+
+	function openCategory(id: string | null, name: string) {
+		if (!data.range || !data.period) return;
+		drill = categoryDrill(id, name, [{ label: periodLabel(data.period), ...data.range }]);
+	}
+
+	function openMonth(month: string) {
+		const r = monthRange(month);
+		drill = {
+			title: monthLabel(month),
+			sections: [
+				{ label: 'Einnahmen', query: drillQuery({ richtung: 'in', von: r.from, bis: r.to }) },
+				{ label: 'Ausgaben', query: drillQuery({ richtung: 'out', von: r.from, bis: r.to }) }
+			],
+			link: listLink({ from: r.from, to: r.to })
+		};
 	}
 
 	let selectedDay = $state<string | null>(null);
@@ -129,28 +183,44 @@
 					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 				>
 					{#each data.categories as c (c.id ?? 'none')}
-						<li class="px-4 py-2.5" aria-label={c.name}>
-							<div class="flex items-baseline gap-3">
-								<span class="flex-1 truncate text-[17px]">{c.name}</span>
-								<span class="tabular">{formatEuro(c.amount)}</span>
-								<span class="w-12 text-right text-[13px] text-label-2 tabular">
-									{Math.round((c.amount / total) * 100)} %
+						<li aria-label={c.name}>
+							<button
+								type="button"
+								class="block w-full px-4 py-2.5 text-left active:bg-fill"
+								onclick={() => openCategory(c.id, c.name)}
+								data-drill-category={c.id ?? NO_CATEGORY}
+							>
+								<span class="flex items-baseline gap-3">
+									<span class="flex-1 truncate text-[17px] text-accent">{c.name}</span>
+									<span class="tabular">{formatEuro(c.amount)}</span>
+									<span class="w-12 text-right text-[13px] text-label-2 tabular">
+										{Math.round((c.amount / total) * 100)} %
+									</span>
 								</span>
-							</div>
-							<div class="mt-1.5 h-2 overflow-hidden rounded-full bg-fill">
-								<div
-									class="h-full rounded-full"
-									style:width="{Math.max(1, (c.amount / data.categories[0].amount) * 100)}%"
-									style:background-color={accountColorCss(c.color)}
-								></div>
-							</div>
+								<span class="mt-1.5 block h-2 overflow-hidden rounded-full bg-fill">
+									<span
+										class="block h-full rounded-full"
+										style:width="{Math.max(1, (c.amount / data.categories[0].amount) * 100)}%"
+										style:background-color={accountColorCss(c.color)}
+									></span>
+								</span>
+							</button>
 							{#if c.children.length}
-								<ul class="mt-1.5 text-[13px] text-label-2">
+								<ul class="-mt-1 pb-1.5 text-[13px] text-label-2">
 									{#each c.children as child (child.id)}
-										<li class="flex">
-											<span class="flex-1 truncate">{child.name}</span><span class="tabular">
-												{formatEuro(child.amount)}
-											</span>
+										<li>
+											<button
+												type="button"
+												class="flex w-full px-4 py-1 text-left active:bg-fill"
+												onclick={() => openCategory(child.id, `${c.name} › ${child.name}`)}
+												data-drill-category={child.id}
+											>
+												<span class="flex-1 truncate text-accent">{child.name}</span><span
+													class="tabular"
+												>
+													{formatEuro(child.amount)}
+												</span>
+											</button>
 										</li>
 									{/each}
 								</ul>
@@ -164,7 +234,8 @@
 				</p>
 			{/if}
 			<p class="mt-1.5 px-4 text-[13px] text-label-2">
-				Echte und vorläufige Buchungen; Umbuchungen zwischen eigenen Konten zählen nicht.
+				Echte und vorläufige Buchungen; Umbuchungen zwischen eigenen Konten zählen nicht. Tippe eine
+				Kategorie für ihre Buchungen.
 			</p>
 		</section>
 	{:else if data.payees}
@@ -214,13 +285,21 @@
 			aria-label="Monate"
 		>
 			{#each [...data.inOut].reverse() as m (m.month)}
-				<li class="flex min-h-11 items-center gap-3 px-4 py-2">
-					<span class="flex-1">{monthLabel(m.month)}</span>
-					<span class="text-income tabular">+{formatEuro(m.income)}</span>
-					<span class="w-28 text-right tabular">−{formatEuro(m.expenses)}</span>
+				<li>
+					<button
+						type="button"
+						class="flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left active:bg-fill"
+						onclick={() => openMonth(m.month)}
+						data-drill-month={m.month}
+					>
+						<span class="flex-1 text-accent">{monthLabel(m.month)}</span>
+						<span class="text-income tabular">+{formatEuro(m.income)}</span>
+						<span class="w-28 text-right tabular">−{formatEuro(m.expenses)}</span>
+					</button>
 				</li>
 			{/each}
 		</ul>
+		<p class="-mt-6 mb-8 px-4 text-[13px] text-label-2">Tippe einen Monat für seine Buchungen.</p>
 	{:else if data.fixed}
 		{@const now = data.fixed.find((m) => m.month === data.current)}
 		<section class="mb-6 rounded-[var(--radius-card)] bg-card p-5" aria-label="Fixkosten">
@@ -247,13 +326,23 @@
 					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 				>
 					{#each data.byCategory as c (c.name)}
-						<li class="flex min-h-11 items-center gap-3 px-4 py-2">
-							<span class="flex-1 truncate">{c.name}</span><span class="tabular">
-								{formatEuro(c.amount)}
-							</span>
+						<li>
+							<button
+								type="button"
+								class="flex min-h-11 w-full items-center gap-3 px-4 py-2 text-left active:bg-fill"
+								onclick={() => (drill = { title: `Fixkosten: ${c.name}`, items: c.items })}
+								data-drill-category={c.id ?? NO_CATEGORY}
+							>
+								<span class="flex-1 truncate text-accent">{c.name}</span><span class="tabular">
+									{formatEuro(c.amount)}
+								</span>
+							</button>
 						</li>
 					{/each}
 				</ul>
+				<p class="mt-1.5 px-4 text-[13px] text-label-2">
+					Tippe eine Kategorie für ihre Dauerposten.
+				</p>
 			</section>
 		{/if}
 	{:else if data.comparison && data.periods && data.totals && data.compareYear}
@@ -323,26 +412,38 @@
 					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 				>
 					{#each data.comparison as r (r.id ?? 'none')}
-						<li class="px-4 py-2.5" aria-label={r.name}>
-							<div class="flex items-baseline gap-2">
-								<span
-									class="size-2.5 shrink-0 rounded-full"
-									style:background-color={accountColorCss(r.color)}
-								></span>
-								<span class="flex-1 truncate">{r.name}</span>
-								<span class="w-24 text-right tabular">{formatEuro(r.now)}</span>
-								<span class="w-24 text-right text-label-2 tabular">{formatEuro(r.before)}</span>
-							</div>
-							<p
-								class={[
-									'text-right text-[13px] tabular',
-									r.diff > 0 ? 'text-danger' : r.diff < 0 ? 'text-income' : 'text-label-2'
-								]}
+						{@const periods = data.periods}
+						<li aria-label={r.name}>
+							<button
+								type="button"
+								class="block w-full px-4 py-2.5 text-left active:bg-fill"
+								onclick={() =>
+									(drill = categoryDrill(r.id, r.name, [
+										{ label: String(y), ...periods.now },
+										{ label: String(y - 1), ...periods.before }
+									]))}
+								data-drill-category={r.id ?? NO_CATEGORY}
 							>
-								{r.diff === 0
-									? 'gleich'
-									: `${r.diff > 0 ? '+' : '−'}${formatEuro(Math.abs(r.diff))}${r.ratio !== null ? ` (${percent(r.ratio)})` : ''}`}
-							</p>
+								<span class="flex items-baseline gap-2">
+									<span
+										class="size-2.5 shrink-0 rounded-full"
+										style:background-color={accountColorCss(r.color)}
+									></span>
+									<span class="flex-1 truncate text-accent">{r.name}</span>
+									<span class="w-24 text-right tabular">{formatEuro(r.now)}</span>
+									<span class="w-24 text-right text-label-2 tabular">{formatEuro(r.before)}</span>
+								</span>
+								<span
+									class={[
+										'block text-right text-[13px] tabular',
+										r.diff > 0 ? 'text-danger' : r.diff < 0 ? 'text-income' : 'text-label-2'
+									]}
+								>
+									{r.diff === 0
+										? 'gleich'
+										: `${r.diff > 0 ? '+' : '−'}${formatEuro(Math.abs(r.diff))}${r.ratio !== null ? ` (${percent(r.ratio)})` : ''}`}
+								</span>
+							</button>
 						</li>
 					{/each}
 				</ul>
@@ -351,7 +452,10 @@
 					Keine Ausgaben in beiden Zeiträumen.
 				</p>
 			{/if}
-			<p class="mt-1.5 px-4 text-[13px] text-label-2">Mehr ausgegeben ist rot, weniger grün.</p>
+			<p class="mt-1.5 px-4 text-[13px] text-label-2">
+				Mehr ausgegeben ist rot, weniger grün. Tippe eine Kategorie für ihre Buchungen in beiden
+				Zeiträumen.
+			</p>
 		</section>
 	{:else if data.metrics}
 		{@const m = data.metrics}
@@ -576,4 +680,5 @@
 			</section>
 		{/if}
 	{/if}
+	<ReportDrill bind:drill />
 </Page>

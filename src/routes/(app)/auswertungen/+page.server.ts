@@ -65,6 +65,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		return {
 			...base,
 			period,
+			range,
 			periods: [
 				...monthsBack(thisMonth, 12).reverse(),
 				thisMonth.slice(0, 4),
@@ -102,7 +103,16 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			fixed: fixed.map(({ month, amount }) => ({ month, amount })),
 			current: thisMonth,
 			byCategory: [...now.byCategory]
-				.map(([id, amount]) => ({ name: id ? (names.get(id) ?? '–') : 'Ohne Kategorie', amount }))
+				.map(([id, amount]) => ({
+					id,
+					name: id ? (names.get(id) ?? '–') : 'Ohne Kategorie',
+					amount,
+					// Tapping the category shows these items.
+					items: now.items
+						.filter((i) => i.categoryId === id)
+						.map((i) => ({ id: i.id, name: i.name, amount: i.amount }))
+						.sort((a, b) => b.amount - a.amount)
+				}))
 				.sort((a, b) => b.amount - a.amount)
 		};
 	}
