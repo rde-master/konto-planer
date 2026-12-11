@@ -14,6 +14,8 @@
 	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Repeat from '@lucide/svelte/icons/repeat';
+	import CreditCard from '@lucide/svelte/icons/credit-card';
+	import BarChart from '#lib/components/BarChart.svelte';
 	import Page from '#lib/components/Page.svelte';
 	import AltNameToggle from '#lib/components/AltNameToggle.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
@@ -60,6 +62,16 @@
 		type ListFilter
 	} from '#lib/recurring-list.js';
 	import { INTERVAL_LABELS } from '#lib/recurring.js';
+	import { accountTotals } from '#lib/recurring-dashboard.js';
+	import {
+		categoryTiles,
+		dueOutlook,
+		monthTitle,
+		outlookLabel,
+		peakMonth,
+		type Tile,
+		type TileSide
+	} from '#lib/recurring-view.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -99,12 +111,13 @@
 	});
 	/** Without an account or filter in the address the page shows the overview. */
 	const listView = $derived(showsList(filter));
-	/** The account whose items are listed; null = every account. */
+	/**
+	 * The account whose items are listed; null = every account. Any visible account, also one
+	 * without items of its own (a settlement account whose card has items).
+	 */
 	const listAccount = $derived(
 		filter.account && filter.account !== ALL_ACCOUNTS
-			? (data.items
-					.flatMap((i) => [i.account, i.targetAccount])
-					.find((a) => a?.id === filter.account && a.level !== null) ?? null)
+			? (data.dashboardAccounts.find((a) => a.id === filter.account) ?? null)
 			: null
 	);
 	/** Items of the chosen account (all items without one). */
@@ -144,7 +157,12 @@
 	}
 	function resetFilter() {
 		text = '';
-		go({ ...EMPTY_LIST_FILTER, sort: filter.sort, account: filter.account ?? ALL_ACCOUNTS });
+		go({
+			...EMPTY_LIST_FILTER,
+			sort: filter.sort,
+			account: filter.account ?? ALL_ACCOUNTS,
+			view: filter.view
+		});
 	}
 
 	function openCreate() {
@@ -162,6 +180,47 @@
 	const archived = $derived(
 		shown.filter((i) => i.archivedAt).sort((a, b) => compareList(a, b, filter.sort, alt))
 	);
+
+	/** Tiles of the categories instead of the rows. */
+	const tilesView = $derived(listView && filter.view === 'categories');
+	/** Account the chart and the tiles look from (null: every account, without transfers). */
+	const viewAccount = $derived(listAccount?.id ?? null);
+	const outlook = $derived(dueOutlook(active, viewAccount, today));
+	const outlookSum = $derived({
+		expense: outlook.reduce((s, m) => s + m.expense, 0),
+		income: outlook.reduce((s, m) => s + m.income, 0)
+	});
+	const peak = $derived(peakMonth(outlook));
+	/** Credit cards debited from the account, as on its card in the overview (not when filtered). */
+	const cards = $derived(
+		listAccount && !filtered
+			? (accountTotals(data.items, today, data.dashboardAccounts).find(
+					(a) => a.id === listAccount.id
+				)?.cards ?? [])
+			: []
+	);
+	const tileGroups = $derived(categoryTiles(active, viewAccount, today, cards));
+	const SIDE_LABELS: Record<TileSide, string> = {
+		expense: 'Ausgaben',
+		income: 'Einnahmen',
+		transfer: 'Umbuchungen'
+	};
+
+	/** The list behind a tile: its category (and side) in the current selection. */
+	function tileHref(tile: Tile, side: TileSide) {
+		const target: ListFilter =
+			tile.type === 'card'
+				? { ...EMPTY_LIST_FILTER, account: tile.cardId ?? null }
+				: tile.type === 'transfer'
+					? { ...filter, view: 'list', kind: 'transfer', category: null }
+					: {
+							...filter,
+							view: 'list',
+							kind: side === 'income' ? 'income' : 'expense',
+							category: tile.name ?? NO_CATEGORY
+						};
+		return resolve(`dauerposten?${listQuery(target)}`);
+	}
 
 	/** Accounts of an item the viewer can see (level null = name only). */
 	function visibleAccounts(item: Item): Account[] {
@@ -548,11 +607,63 @@
 				)}
 			</div>
 		</form>
+		{#if outlook.some((m) => m.expense || m.income)}
+			<section class="kp-span mb-6" aria-label="Die nächsten 12 Monate">
+				<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Die nächsten 12 Monate</h2>
+				<BarChart
+					label="Fälligkeiten der nächsten 12 Monate"
+					labels={outlook.map((m, i) => outlookLabel(m.month, i === 0))}
+					series={[
+						...(outlookSum.income
+							? [
+									{
+										name: 'Einnahmen',
+										values: outlook.map((m) => m.income),
+										color: '--kp-green'
+									}
+								]
+							: []),
+						{ name: 'Ausgaben', values: outlook.map((m) => m.expense), color: '--kp-red' }
+					]}
+				/>
+				<p class="mt-1.5 px-4 text-[13px] text-label-2 tabular" data-outlook>
+					In 12 Monaten fällig: Ausgaben {formatEuro(outlookSum.expense)}{outlookSum.income
+						? ` · Einnahmen ${formatEuro(outlookSum.income)}`
+						: ''}.{peak
+						? ` Am meisten im ${monthTitle(peak.month)}: ${formatEuro(peak.expense)}.`
+						: ''}
+				</p>
+				<p class="px-4 text-[13px] text-label-2">
+					Jeder Betrag steht im Monat seiner Fälligkeit – Jahresbeiträge also nur einmal. {viewAccount
+						? 'Umbuchungen zählen als Einnahme bzw. Ausgabe.'
+						: 'Umbuchungen zwischen deinen Konten zählen hier nicht.'}
+				</p>
+			</section>
+		{/if}
+		<div
+			class="kp-span mb-6 grid grid-cols-2 rounded-[10px] bg-fill p-0.5 text-[15px]"
+			role="group"
+			aria-label="Ansicht"
+		>
+			{#each [['list', 'Liste'], ['categories', 'Kategorien']] as const as [value, label] (value)}
+				<button
+					type="button"
+					aria-pressed={filter.view === value}
+					onclick={() => set({ view: value })}
+					class={[
+						'rounded-[8px] py-1.5',
+						filter.view === value ? 'bg-card font-semibold shadow-sm' : 'text-label-2'
+					]}
+				>
+					{label}
+				</button>
+			{/each}
+		</div>
 	{/if}
 
 	<AltNameToggle
 		prefs={data.altNames}
-		show={listView && pool.some((i) => i.altName)}
+		show={listView && !tilesView && pool.some((i) => i.altName)}
 		hint="statt der Bezeichnung des Dauerpostens"
 	/>
 
@@ -598,7 +709,81 @@
 		</div>
 	{/if}
 
-	{#if cancelSoonEntries.length}
+	{#each tilesView ? tileGroups : [] as group (group.side)}
+		<section class="kp-span mb-8" aria-label="{SIDE_LABELS[group.side]} nach Kategorie">
+			<h2 class="mb-1.5 flex gap-2 px-4 text-[13px] text-label-2 uppercase">
+				<span class="flex-1">{SIDE_LABELS[group.side]}</span>
+				<span class="tabular">{formatEuro(group.total)} im Monat</span>
+			</h2>
+			<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+				{#each group.tiles as tile (tile.key)}
+					{@const name = tile.name ?? 'Ohne Kategorie'}
+					{@const percent = group.total ? Math.round((tile.amount / group.total) * 100) : 0}
+					<li>
+						<a
+							href={tileHref(tile, group.side)}
+							class="flex h-full flex-col rounded-[var(--radius-card)] bg-card p-3 active:bg-fill"
+							aria-label="{name}: {formatEuro(tile.amount)} im Monat, {tile.count} Dauerposten"
+							data-category-tile={tile.key}
+						>
+							<span class="flex items-center gap-2">
+								{#if tile.type === 'card'}
+									<CreditCard
+										class="size-4 shrink-0"
+										style="color: {accountColorCss(tile.color)}"
+									/>
+								{:else if tile.type === 'transfer'}
+									<ArrowLeftRight
+										class="size-4 shrink-0"
+										style="color: {accountColorCss(tile.color)}"
+									/>
+								{:else}
+									<span
+										class="size-3 shrink-0 rounded-full"
+										style:background-color={accountColorCss(tile.color)}
+										aria-hidden="true"
+									></span>
+								{/if}
+								<span class="min-w-0 flex-1 text-[15px] font-semibold break-words hyphens-auto">
+									{name}
+								</span>
+								<ChevronRight class="size-4 shrink-0 text-label-3" strokeWidth={2.5} />
+							</span>
+							<span
+								class={[
+									'mt-2 text-[20px] font-semibold tabular',
+									group.side === 'income' && 'text-income'
+								]}
+							>
+								{formatEuro(tile.amount)}
+							</span>
+							<span class="text-[13px] text-label-2 tabular">
+								im Monat · {tile.count} Posten
+							</span>
+							<span class="mt-auto flex items-center gap-2 pt-2" aria-hidden="true">
+								<span class="h-1.5 flex-1 overflow-hidden rounded-full bg-fill">
+									<span
+										class="block h-full rounded-full"
+										style:width="{percent}%"
+										style:background-color={accountColorCss(tile.color)}
+									></span>
+								</span>
+								<span class="text-[12px] text-label-2 tabular">{percent} %</span>
+							</span>
+						</a>
+					</li>
+				{/each}
+			</ul>
+		</section>
+	{/each}
+	{#if tilesView && tileGroups.length}
+		<p class="kp-span -mt-6 mb-8 px-4 text-[13px] text-label-2">
+			Monatlich gerechnet wie in der Übersicht (Jahresbeiträge mit 1/12). Tippe auf eine Kachel für
+			ihre Dauerposten{cards.length ? ', auf eine Kreditkarte für deren Liste' : ''}.
+		</p>
+	{/if}
+
+	{#if !tilesView && cancelSoonEntries.length}
 		<section class="mb-8" aria-label="Bald kündbar">
 			<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Bald kündbar</h2>
 			<ul
@@ -630,7 +815,7 @@
 		</section>
 	{/if}
 
-	{#if changes.length}
+	{#if !tilesView && changes.length}
 		<section class="mb-8" aria-label="Geplante Änderungen">
 			<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Geplante Änderungen</h2>
 			<ul
@@ -670,7 +855,7 @@
 		</section>
 	{/if}
 
-	{#each listView ? groups : [] as group (group.account.id)}
+	{#each listView && !tilesView ? groups : [] as group (group.account.id)}
 		<section class="mb-8" aria-label={group.account.name}>
 			<h2 class="mb-1.5 flex items-center gap-2 px-4 text-[13px] text-label-2 uppercase">
 				<span
@@ -701,7 +886,7 @@
 		</section>
 	{/each}
 
-	{#if listView && archived.length}
+	{#if listView && !tilesView && archived.length}
 		<section class="mb-8">
 			<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Archiviert</h2>
 			<ul

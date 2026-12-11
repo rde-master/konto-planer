@@ -1,0 +1,210 @@
+// The list of one account's recurring items (or of every account) seen from above: what falls
+// due in the next twelve months, and tiles of the categories with their monthly sums.
+import { nextBankDay } from './bank-calendar.js';
+import {
+	addDays,
+	addMonths,
+	amountOn,
+	dueDates,
+	effectOn,
+	monthlyEquivalent,
+	type AmountEntry,
+	type Schedule
+} from './recurring.js';
+import { isRunning, type CardShare, type DashboardItem } from './recurring-dashboard.js';
+import { NO_CATEGORY } from './recurring-list.js';
+
+export type ViewItem = DashboardItem & Schedule & { amounts: AmountEntry[] };
+
+/** Ausgabe (−1), Einnahme (+1) or neither (0) of an item on the account, or across all accounts. */
+export function sideOn(
+	item: Pick<DashboardItem, 'kind' | 'accountId' | 'targetAccountId'>,
+	accountId: string | null
+): -1 | 0 | 1 {
+	if (accountId) return Math.sign(effectOn(item, accountId, 1)) as -1 | 0 | 1;
+	// Across all accounts a transfer is neither earned nor spent.
+	return item.kind === 'expense' ? -1 : item.kind === 'income' ? 1 : 0;
+}
+
+export type OutlookMonth = { month: string; expense: number; income: number };
+
+/**
+ * What falls due per month, from the current month on (whole months, also what is already
+ * past in the current one): every due date of the items not archived, moved to the next bank
+ * day, with the amount valid on that day. Transfers count only on one account.
+ */
+export function dueOutlook(
+	items: ViewItem[],
+	accountId: string | null,
+	today: string,
+	months = 12
+): OutlookMonth[] {
+	const first = `${today.slice(0, 7)}-01`;
+	const out: OutlookMonth[] = Array.from({ length: months }, (_, i) => ({
+		month: addMonths(first, i).slice(0, 7),
+		expense: 0,
+		income: 0
+	}));
+	const index = new Map(out.map((m, i) => [m.month, i]));
+	const last = addDays(addMonths(first, months), -1);
+	for (const item of items) {
+		const side = sideOn(item, accountId);
+		if (item.archivedAt || side === 0) continue;
+		// A due date at the end of the month before may move into the first month.
+		for (const date of dueDates(item, addDays(first, -5), last)) {
+			const i = index.get(nextBankDay(date).slice(0, 7));
+			if (i === undefined) continue;
+			const amount = amountOn(item.amounts, date) ?? 0;
+			if (side < 0) out[i].expense += amount;
+			else out[i].income += amount;
+		}
+	}
+	return out;
+}
+
+// Own short names: browsers and Node do not agree on "Dez" or "Dez.".
+const MONTHS = [
+	'Jan.',
+	'Feb.',
+	'März',
+	'Apr.',
+	'Mai',
+	'Juni',
+	'Juli',
+	'Aug.',
+	'Sep.',
+	'Okt.',
+	'Nov.',
+	'Dez.'
+];
+
+/** "Dez.", in January and in the first month with the year: "Jan. 27". */
+export function outlookLabel(month: string, first: boolean): string {
+	const [y, m] = month.split('-').map(Number);
+	const name = MONTHS[m - 1];
+	return first || m === 1 ? `${name} ${String(y).slice(2)}` : name;
+}
+
+const LONG = [
+	'Januar',
+	'Februar',
+	'März',
+	'April',
+	'Mai',
+	'Juni',
+	'Juli',
+	'August',
+	'September',
+	'Oktober',
+	'November',
+	'Dezember'
+];
+
+/** "März 2027". */
+export function monthTitle(month: string): string {
+	const [y, m] = month.split('-').map(Number);
+	return `${LONG[m - 1]} ${y}`;
+}
+
+/** The month with the most expenses (the earliest of equals); null without any. */
+export function peakMonth(months: OutlookMonth[]): OutlookMonth | null {
+	let best: OutlookMonth | null = null;
+	for (const m of months) if (m.expense > 0 && (!best || m.expense > best.expense)) best = m;
+	return best;
+}
+
+export type TileSide = 'expense' | 'income' | 'transfer';
+
+export type Tile = {
+	key: string;
+	type: 'category' | 'transfer' | 'card';
+	/** Name of the main category (null = without category); the card's or "Umbuchungen" else. */
+	name: string | null;
+	color: string;
+	/** Monthly equivalent of the running items, positive. */
+	amount: number;
+	/** Items of the tile that are not archived (also paused and ended ones). */
+	count: number;
+	/** The credit card a card tile opens. */
+	cardId?: string;
+};
+
+export type TileGroup = { side: TileSide; total: number; tiles: Tile[] };
+
+const ORDER: Record<Tile['type'], number> = { category: 0, transfer: 1, card: 2 };
+
+/**
+ * Tiles of the main categories, separately for expenses and income, with their monthly sums.
+ * On an account a transfer is an expense where it leaves and income where it arrives (one tile
+ * "Umbuchungen" each); across all accounts transfers have a group of their own. `cards`: credit
+ * cards debited from the account (their monthly balance, as on the account's card).
+ */
+export function categoryTiles(
+	items: ViewItem[],
+	accountId: string | null,
+	today: string,
+	cards: CardShare[] = []
+): TileGroup[] {
+	const groups = new Map<TileSide, Map<string, Tile>>();
+	const tileOf = (side: TileSide, key: string, make: () => Tile) => {
+		const bySide = groups.get(side) ?? new Map<string, Tile>();
+		groups.set(side, bySide);
+		const tile = bySide.get(key) ?? make();
+		bySide.set(key, tile);
+		return tile;
+	};
+	for (const item of items) {
+		if (item.archivedAt) continue;
+		const effect = accountId ? effectOn(item, accountId, 1) : item.kind === 'expense' ? -1 : 1;
+		if (effect === 0) continue;
+		const transfer = item.kind === 'transfer';
+		const side: TileSide = transfer && !accountId ? 'transfer' : effect < 0 ? 'expense' : 'income';
+		const main = item.category ? (item.category.parentName ?? item.category.name) : null;
+		const tile = transfer
+			? tileOf(side, 'transfer', () => ({
+					key: `${side}:transfer`,
+					type: 'transfer',
+					name: 'Umbuchungen',
+					color: 'indigo',
+					amount: 0,
+					count: 0
+				}))
+			: tileOf(side, main ?? NO_CATEGORY, () => ({
+					key: `${side}:${main ?? NO_CATEGORY}`,
+					type: 'category',
+					name: main,
+					color: main ? (item.category?.color ?? 'gray') : 'gray',
+					amount: 0,
+					count: 0
+				}));
+		tile.count++;
+		if (isRunning(item, today)) tile.amount += monthlyEquivalent(item.amount ?? 0, item);
+	}
+	for (const card of cards) {
+		if (!card.amount && !card.count) continue;
+		const side: TileSide = card.amount >= 0 ? 'expense' : 'income';
+		tileOf(side, `card:${card.id}`, () => ({
+			key: `${side}:card:${card.id}`,
+			type: 'card',
+			name: card.name,
+			color: card.color,
+			amount: Math.abs(card.amount),
+			count: card.count,
+			cardId: card.id
+		}));
+	}
+	return (['expense', 'income', 'transfer'] as const)
+		.filter((side) => groups.has(side))
+		.map((side) => {
+			const tiles = [...groups.get(side)!.values()].sort(
+				(a, b) =>
+					ORDER[a.type] - ORDER[b.type] ||
+					// Without category after the categories, whatever its size.
+					Number(a.type === 'category' && a.name === null) -
+						Number(b.type === 'category' && b.name === null) ||
+					b.amount - a.amount ||
+					(a.name ?? '').localeCompare(b.name ?? '', 'de')
+			);
+			return { side, total: tiles.reduce((s, t) => s + t.amount, 0), tiles };
+		});
+}

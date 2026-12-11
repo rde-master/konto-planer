@@ -191,6 +191,45 @@ test('the overview sums up each account and the categories, and opens the list o
 	await expect(page).toHaveURL(/konto=/);
 	await expect(page.getByRole('heading', { level: 1, name: ACCOUNT })).toBeVisible();
 	await expect(rows(page)).toHaveCount(3);
+
+	// Above the list: what falls due in the next twelve months.
+	const outlook = page.getByRole('region', { name: 'Die nächsten 12 Monate' });
+	await expect(
+		outlook.getByRole('img', { name: 'Fälligkeiten der nächsten 12 Monate' })
+	).toBeVisible();
+	await expect(outlook.locator('[data-outlook]')).toContainText(/Ausgaben .* · Einnahmen/);
+
+	// The categories as tiles with their monthly sums; a tile lists its items.
+	const view = page.getByRole('group', { name: 'Ansicht' });
+	await view.getByRole('button', { name: 'Kategorien' }).click();
+	await expect(page).toHaveURL(/ansicht=kategorien/);
+	await expect(view.getByRole('button', { name: 'Kategorien' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(rows(page)).toHaveCount(0);
+	const expenses = page.getByRole('region', { name: 'Ausgaben nach Kategorie' });
+	await expect(expenses.locator('[data-category-tile]')).toHaveCount(2);
+	await expect(expenses.getByRole('heading')).toContainText(/32,35\s€ im Monat/);
+	// Main categories (the first test gave the items theirs); the income has none.
+	await expect(expenses.locator('[data-category-tile="expense:Lebensmittel"]')).toContainText(
+		/18,36\s€/
+	);
+	await expect(
+		page.getByRole('region', { name: 'Einnahmen nach Kategorie' }).locator('[data-category-tile]')
+	).toContainText(/Ohne Kategorie\s*2\.100,00\s€/);
+	await expect(outlook.locator('[data-outlook]')).toContainText(/€\. Am meisten im /);
+	await expenses.getByRole('link', { name: /^Freizeit: 13,99\s€ im Monat, 1 Dauerposten/ }).click();
+	await expect(page).toHaveURL(/art=ausgaben/);
+	await expect(page).not.toHaveURL(/ansicht=/);
+	await expect(rows(page)).toHaveCount(1);
+	await expect(rows(page)).toContainText('Listenfilm');
+	// Back: the tiles again; "Liste" shows every row.
+	await page.goBack();
+	await expect(expenses.locator('[data-category-tile]')).toHaveCount(2);
+	await view.getByRole('button', { name: 'Liste' }).click();
+	await expect(page).not.toHaveURL(/ansicht=/);
+	await expect(rows(page)).toHaveCount(3);
 	await rows(page).filter({ hasText: 'Listenlohn' }).getByRole('link').click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Listenlohn' })).toBeVisible();
 	await page.locator('main header').getByRole('link').click();

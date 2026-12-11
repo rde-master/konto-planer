@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.99.0] – Diagramm und Kategorie-Kacheln in der Dauerposten-Liste
+
+### Neu
+
+- **Die nächsten 12 Monate:** Über der Liste der Dauerposten eines Kontos zeigt ein Balkendiagramm, welche Ausgaben und Einnahmen in jedem Monat fällig werden – so fallen Monate mit vielen Jahresbeiträgen sofort auf. Darunter stehen die Summe und der teuerste Monat
+- **Ansicht nach Kategorien:** Der Umschalter „Liste | Kategorien“ zeigt je Hauptkategorie eine Kachel mit dem Betrag im Monat, der Zahl der Posten und dem Anteil – getrennt nach Ausgaben und Einnahmen, dazu Umbuchungen und Kreditkarten. Ein Tipp auf eine Kachel öffnet die Liste dieser Kategorie
+
 ## [0.98.0] – Buchungen hinter den Auswertungen
 
 ### Neu

@@ -49,6 +49,12 @@ Die Seite **Dauerposten** öffnet mit einer Übersicht:
 
 Das Suchfeld oben sucht in allen Konten. Der Pfeil „Dauerposten“ oben links führt aus einer Liste zurück zur Übersicht.
 
+### Die Liste eines Kontos
+
+Über der Liste eines Kontos (und der Liste aller Konten) steht **Die nächsten 12 Monate**: ein Balkendiagramm mit den Ausgaben und Einnahmen, die in jedem Monat fällig werden – ab dem laufenden Monat, jeder Betrag im Monat seiner Fälligkeit (auf den nächsten Bankarbeitstag verschoben). So siehst du, in welchem Monat Jahresbeiträge und Versicherungen zusammenkommen; darunter steht der teuerste Monat. Auf einem Konto zählen Umbuchungen als Einnahme bzw. Ausgabe, in der Liste aller Konten zählen sie nicht. Das Diagramm folgt der Suche und den Filtern.
+
+Mit dem Umschalter **Liste | Kategorien** zeigst du statt der Zeilen eine **Kachel je Hauptkategorie** – getrennt nach Ausgaben und Einnahmen, mit dem Betrag im Monat (monatlich gerechnet wie in der Übersicht), der Zahl der Posten und dem Anteil. Umbuchungen haben eine eigene Kachel, Kreditkarten, die von diesem Konto abgebucht werden, ebenfalls. Ein Tipp auf eine Kachel öffnet die Liste mit genau diesen Dauerposten, „Zurück“ bringt dich wieder zu den Kacheln.
+
 ### Umbuchung zwischen eigenen Konten
 
 Geht Geld regelmäßig von einem deiner Konten auf ein anderes (Sparrate, Haushaltsgeld), wähle als Art **Umbuchung** und dazu **Von Konto** und **Auf Konto**. Es bleibt ein einziger Dauerposten; er erscheint bei beiden Konten – mit Minus, wo das Geld abgeht, mit Plus, wo es ankommt.

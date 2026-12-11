@@ -226,6 +226,19 @@ test('a card payment is recognised although its name carries the day of purchase
 	await share.click();
 	await expect(page.getByRole('heading', { level: 1, name: CARD })).toBeVisible();
 	await expect(page.getByRole('link', { name: /Musikdienst Karte/ })).toBeVisible();
+	// The settlement account shows the card as a tile of its expenses, too.
+	await page.goBack();
+	await settlement.click();
+	await page
+		.getByRole('group', { name: 'Ansicht' })
+		.getByRole('button', { name: 'Kategorien' })
+		.click();
+	const cardTile = page
+		.getByRole('region', { name: 'Ausgaben nach Kategorie' })
+		.getByRole('link', { name: new RegExp(`^${CARD}: 9,95\\s€ im Monat, 1 Dauerposten`) });
+	await expect(cardTile).toHaveAttribute('data-category-tile', /^expense:card:/);
+	await cardTile.click();
+	await expect(page.getByRole('heading', { level: 1, name: CARD })).toBeVisible();
 
 	// No IBAN, another amount, and the name ends with the day of purchase.
 	const day = (d: string) => d.split('-').reverse().join('.');
