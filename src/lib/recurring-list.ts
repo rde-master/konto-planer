@@ -31,8 +31,8 @@ export type ListFilter = {
 	sort: ListSort;
 	/** Account whose items are listed (`ALL_ACCOUNTS` = every account); null = the overview. */
 	account: string | null;
-	/** The items as rows or as tiles of their categories. */
-	view: ListView;
+	/** The items as rows or as tiles of their categories; null = `defaultView()`. */
+	view: ListView | null;
 };
 
 export const LIST_VIEWS = ['list', 'categories'] as const;
@@ -48,7 +48,7 @@ export const EMPTY_LIST_FILTER: ListFilter = {
 	interval: null,
 	sort: 'due',
 	account: null,
-	view: 'list'
+	view: null
 };
 
 const URL_KINDS: Record<string, ListKind> = {
@@ -62,6 +62,8 @@ const URL_SORTS: Record<string, ListSort> = {
 	kategorie: 'category'
 };
 const FILTER_INTERVALS = Object.keys(INTERVAL_LABELS).filter((i) => i !== 'once') as Interval[];
+
+const URL_VIEWS: Record<string, ListView> = { kategorien: 'categories', liste: 'list' };
 
 const keyOf = <T extends string>(map: Record<string, T>, value: T) =>
 	Object.keys(map).find((k) => map[k] === value);
@@ -79,7 +81,7 @@ export function parseListFilter(params: Pick<URLSearchParams, 'get'>): ListFilte
 		interval: interval && FILTER_INTERVALS.includes(interval) ? interval : null,
 		sort: URL_SORTS[params.get('sortierung') ?? ''] ?? 'due',
 		account: params.get('konto')?.trim().slice(0, 64) || null,
-		view: params.get('ansicht') === 'kategorien' ? 'categories' : 'list'
+		view: URL_VIEWS[params.get('ansicht') ?? ''] ?? null
 	};
 }
 
@@ -92,7 +94,7 @@ export function listQuery(f: ListFilter): string {
 	if (f.category) p.set('kategorie', f.category);
 	if (f.interval) p.set('rhythmus', f.interval);
 	if (f.sort !== 'due') p.set('sortierung', keyOf(URL_SORTS, f.sort)!);
-	if (f.view === 'categories') p.set('ansicht', 'kategorien');
+	if (f.view && f.view !== defaultView(f)) p.set('ansicht', keyOf(URL_VIEWS, f.view)!);
 	return p.toString();
 }
 
@@ -101,7 +103,20 @@ export function listQuery(f: ListFilter): string {
  * filters or orders (older links like `?kategorie=…` keep opening the list of every account).
  */
 export function showsList(f: ListFilter): boolean {
-	return f.account !== null || isFiltered(f) || f.sort !== 'due' || f.view !== 'list';
+	return f.account !== null || isFiltered(f) || f.sort !== 'due' || viewOf(f) !== defaultView(f);
+}
+
+/**
+ * The view without a choice in the address: one account opens with the tiles of its
+ * categories; every account (the overview has their categories) and a filtered list with rows.
+ */
+export function defaultView(f: ListFilter): ListView {
+	return f.account && f.account !== ALL_ACCOUNTS && !isFiltered(f) ? 'categories' : 'list';
+}
+
+/** The view shown: the chosen one, else the default. */
+export function viewOf(f: ListFilter): ListView {
+	return f.view ?? defaultView(f);
 }
 
 /** Whether the filter hides items (the order alone does not). */

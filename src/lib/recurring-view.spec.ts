@@ -156,6 +156,13 @@ describe('categoryTiles', () => {
 			'expense:transfer'
 		]);
 		expect(expense.total).toBe(118400);
+		// Subcategories, the main category itself ("allgemein") last.
+		expect(expense.tiles[0].subs).toEqual([
+			{ name: 'Strom', amount: 2400, count: 1 },
+			{ name: null, amount: 90000, count: 1 }
+		]);
+		expect(expense.tiles[1].subs).toEqual([{ name: null, amount: 1000, count: 3 }]);
+		expect(expense.tiles[3].subs).toEqual([]);
 		expect(income.tiles).toMatchObject([{ name: 'Gehalt', amount: 300000, color: 'blue' }]);
 	});
 

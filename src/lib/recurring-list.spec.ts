@@ -15,6 +15,8 @@ import {
 	matchesList,
 	replacedName,
 	parseListFilter,
+	defaultView,
+	viewOf,
 	showsList,
 	type ListFilter,
 	type ListItem
@@ -105,6 +107,7 @@ describe('parseListFilter / listQuery', () => {
 		expect(showsList(EMPTY_LIST_FILTER)).toBe(false);
 		expect(showsList(filter({ account: ALL_ACCOUNTS }))).toBe(true);
 		expect(showsList(filter({ account: 'acc-1' }))).toBe(true);
+		// The tiles on their own show those of every account.
 		expect(showsList(filter({ view: 'categories' }))).toBe(true);
 		// Older links with a filter keep opening the list.
 		expect(showsList(filter({ category: 'Wohnen' }))).toBe(true);
@@ -115,6 +118,18 @@ describe('parseListFilter / listQuery', () => {
 		expect(isFiltered(filter({ sort: 'name' }))).toBe(false);
 		expect(isFiltered(filter({ text: ' ' }))).toBe(false);
 		expect(isFiltered(filter({ interval: 'yearly' }))).toBe(true);
+	});
+
+	it('opens an account with the tiles, every account and a filtered list with rows', () => {
+		expect(defaultView(filter({ account: 'acc-1' }))).toBe('categories');
+		expect(defaultView(filter({ account: ALL_ACCOUNTS }))).toBe('list');
+		expect(defaultView(filter({ account: 'acc-1', kind: 'expense' }))).toBe('list');
+		expect(viewOf(filter({ account: 'acc-1', view: 'list' }))).toBe('list');
+		// Only a choice other than the default goes into the address.
+		expect(listQuery(filter({ account: 'acc-1', view: 'categories' }))).toBe('konto=acc-1');
+		expect(listQuery(filter({ account: 'acc-1', view: 'list' }))).toBe('konto=acc-1&ansicht=liste');
+		expect(parseListFilter(new URLSearchParams('konto=acc-1&ansicht=liste')).view).toBe('list');
+		expect(parseListFilter(new URLSearchParams('konto=acc-1')).view).toBeNull();
 	});
 });
 

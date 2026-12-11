@@ -127,7 +127,14 @@ export type Tile = {
 	count: number;
 	/** The credit card a card tile opens. */
 	cardId?: string;
+	/**
+	 * Subcategories of a category tile, largest first (name null = items on the main category
+	 * itself); empty for other tiles.
+	 */
+	subs: TileSub[];
 };
+
+export type TileSub = { name: string | null; amount: number; count: number };
 
 export type TileGroup = { side: TileSide; total: number; tiles: Tile[] };
 
@@ -167,7 +174,8 @@ export function categoryTiles(
 					name: 'Umbuchungen',
 					color: 'indigo',
 					amount: 0,
-					count: 0
+					count: 0,
+					subs: []
 				}))
 			: tileOf(side, main ?? NO_CATEGORY, () => ({
 					key: `${side}:${main ?? NO_CATEGORY}`,
@@ -175,10 +183,20 @@ export function categoryTiles(
 					name: main,
 					color: main ? (item.category?.color ?? 'gray') : 'gray',
 					amount: 0,
-					count: 0
+					count: 0,
+					subs: []
 				}));
+		const monthly = isRunning(item, today) ? monthlyEquivalent(item.amount ?? 0, item) : 0;
 		tile.count++;
-		if (isRunning(item, today)) tile.amount += monthlyEquivalent(item.amount ?? 0, item);
+		tile.amount += monthly;
+		if (!transfer && main) {
+			const name = item.category?.parentName ? item.category.name : null;
+			const sub = tile.subs.find((s) => s.name === name);
+			if (sub) {
+				sub.amount += monthly;
+				sub.count++;
+			} else tile.subs.push({ name, amount: monthly, count: 1 });
+		}
 	}
 	for (const card of cards) {
 		if (!card.amount && !card.count) continue;
@@ -190,7 +208,8 @@ export function categoryTiles(
 			color: card.color,
 			amount: Math.abs(card.amount),
 			count: card.count,
-			cardId: card.id
+			cardId: card.id,
+			subs: []
 		}));
 	}
 	return (['expense', 'income', 'transfer'] as const)
@@ -205,6 +224,14 @@ export function categoryTiles(
 					b.amount - a.amount ||
 					(a.name ?? '').localeCompare(b.name ?? '', 'de')
 			);
+			for (const t of tiles)
+				t.subs.sort(
+					(a, b) =>
+						// The main category itself after its subcategories.
+						Number(a.name === null) - Number(b.name === null) ||
+						b.amount - a.amount ||
+						(a.name ?? '').localeCompare(b.name ?? '', 'de')
+				);
 			return { side, total: tiles.reduce((s, t) => s + t.amount, 0), tiles };
 		});
 }

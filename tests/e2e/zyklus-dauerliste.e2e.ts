@@ -186,11 +186,12 @@ test('the overview sums up each account and the categories, and opens the list o
 	await expect(card).toContainText(/−32,35\s€/);
 	await expect(card.locator('[data-net]')).toHaveText(/\+2\.067,65\s€/);
 
-	// The account opens its own list, with the forms as before.
+	// The account opens with the tiles of its categories; the rows are one tap away.
 	await card.click();
 	await expect(page).toHaveURL(/konto=/);
+	await expect(page).not.toHaveURL(/ansicht=/);
 	await expect(page.getByRole('heading', { level: 1, name: ACCOUNT })).toBeVisible();
-	await expect(rows(page)).toHaveCount(3);
+	await expect(rows(page)).toHaveCount(0);
 
 	// Above the list: what falls due in the next twelve months.
 	const outlook = page.getByRole('region', { name: 'Die nächsten 12 Monate' });
@@ -201,13 +202,11 @@ test('the overview sums up each account and the categories, and opens the list o
 
 	// The categories as tiles with their monthly sums; a tile lists its items.
 	const view = page.getByRole('group', { name: 'Ansicht' });
-	await view.getByRole('button', { name: 'Kategorien' }).click();
-	await expect(page).toHaveURL(/ansicht=kategorien/);
+	await expect(view.getByRole('button').first()).toHaveText('Kategorien');
 	await expect(view.getByRole('button', { name: 'Kategorien' })).toHaveAttribute(
 		'aria-pressed',
 		'true'
 	);
-	await expect(rows(page)).toHaveCount(0);
 	const expenses = page.getByRole('region', { name: 'Ausgaben nach Kategorie' });
 	await expect(expenses.locator('[data-category-tile]')).toHaveCount(2);
 	await expect(expenses.getByRole('heading')).toContainText(/32,35\s€ im Monat/);
@@ -215,6 +214,10 @@ test('the overview sums up each account and the categories, and opens the list o
 	await expect(expenses.locator('[data-category-tile="expense:Lebensmittel"]')).toContainText(
 		/18,36\s€/
 	);
+	// Each tile names its subcategories with their sums.
+	await expect(
+		expenses.locator('[data-category-tile="expense:Freizeit"] [data-tile-sub="Abos und Streaming"]')
+	).toContainText(/Abos und Streaming\s*13,99\s€/);
 	await expect(
 		page.getByRole('region', { name: 'Einnahmen nach Kategorie' }).locator('[data-category-tile]')
 	).toContainText(/Ohne Kategorie\s*2\.100,00\s€/);
@@ -228,7 +231,7 @@ test('the overview sums up each account and the categories, and opens the list o
 	await page.goBack();
 	await expect(expenses.locator('[data-category-tile]')).toHaveCount(2);
 	await view.getByRole('button', { name: 'Liste' }).click();
-	await expect(page).not.toHaveURL(/ansicht=/);
+	await expect(page).toHaveURL(/ansicht=liste/);
 	await expect(rows(page)).toHaveCount(3);
 	await rows(page).filter({ hasText: 'Listenlohn' }).getByRole('link').click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Listenlohn' })).toBeVisible();
