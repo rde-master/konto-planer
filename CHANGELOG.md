@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.100.0] – Dauerposten eines Kontos zuerst nach Kategorien
+
+### Geändert
+
+- Ein Konto öffnet in den Dauerposten jetzt zuerst die **Kacheln der Kategorien**; der Umschalter heißt „Kategorien | Liste“. „Alle Dauerposten“ und gefilterte Listen zeigen weiter gleich die Zeilen
+
+### Neu
+
+- Jede Kachel nennt ihre **Unterkategorien** mit dem Betrag im Monat
+
 ## [0.99.0] – Diagramm und Kategorie-Kacheln in der Dauerposten-Liste
 
 ### Neu

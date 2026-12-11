@@ -87,6 +87,11 @@ test('an expense becomes a transfer and back; the bookings follow', async ({ pag
 	await expect(to).toContainText(/Einnahmen\s*\+150,00\s€/);
 	await expect(to.locator('[data-net]')).toHaveText(/\+150,00\s€/);
 	await to.click();
+	// The account opens with its categories: the transfer has a tile of its own.
+	await expect(
+		page.getByRole('region', { name: 'Einnahmen nach Kategorie' }).locator('[data-category-tile]')
+	).toContainText(/Umbuchungen\s*150,00\s€/);
+	await page.getByRole('group', { name: 'Ansicht' }).getByRole('button', { name: 'Liste' }).click();
 	await expect(page.getByRole('region', { name: TO })).toContainText(ITEM);
 
 	// The provisional booking is there on both sides now.

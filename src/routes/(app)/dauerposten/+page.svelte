@@ -59,6 +59,7 @@
 		matchesList,
 		parseListFilter,
 		showsList,
+		viewOf,
 		type ListFilter
 	} from '#lib/recurring-list.js';
 	import { INTERVAL_LABELS } from '#lib/recurring.js';
@@ -101,6 +102,8 @@
 		untrack(() => (text = fromUrl));
 	});
 	const filter = $derived<ListFilter>({ ...urlFilter, text });
+	/** Rows or tiles, as the address says (not changed by the text still being typed). */
+	const view = $derived(viewOf(urlFilter));
 	/** The alternative names are shown instead of the items' own (switch on this page). */
 	const alt = $derived(data.altNames.on);
 	const filtered = $derived(isFiltered(filter));
@@ -150,10 +153,11 @@
 	function search(value: string) {
 		text = value;
 		clearTimeout(timer);
-		timer = setTimeout(() => go({ ...urlFilter, text: value }), 400);
+		// The view stays while typing (a search would else switch an account's tiles to rows).
+		timer = setTimeout(() => go({ ...urlFilter, view, text: value }), 400);
 	}
 	function set(patch: Partial<ListFilter>) {
-		go({ ...filter, ...patch });
+		go({ ...filter, view, ...patch });
 	}
 	function resetFilter() {
 		text = '';
@@ -161,7 +165,7 @@
 			...EMPTY_LIST_FILTER,
 			sort: filter.sort,
 			account: filter.account ?? ALL_ACCOUNTS,
-			view: filter.view
+			view
 		});
 	}
 
@@ -182,7 +186,7 @@
 	);
 
 	/** Tiles of the categories instead of the rows. */
-	const tilesView = $derived(listView && filter.view === 'categories');
+	const tilesView = $derived(listView && view === 'categories');
 	/** Account the chart and the tiles look from (null: every account, without transfers). */
 	const viewAccount = $derived(listAccount?.id ?? null);
 	const outlook = $derived(dueOutlook(active, viewAccount, today));
@@ -212,10 +216,10 @@
 			tile.type === 'card'
 				? { ...EMPTY_LIST_FILTER, account: tile.cardId ?? null }
 				: tile.type === 'transfer'
-					? { ...filter, view: 'list', kind: 'transfer', category: null }
+					? { ...filter, view: null, kind: 'transfer', category: null }
 					: {
 							...filter,
-							view: 'list',
+							view: null,
 							kind: side === 'income' ? 'income' : 'expense',
 							category: tile.name ?? NO_CATEGORY
 						};
@@ -645,14 +649,14 @@
 			role="group"
 			aria-label="Ansicht"
 		>
-			{#each [['list', 'Liste'], ['categories', 'Kategorien']] as const as [value, label] (value)}
+			{#each [['categories', 'Kategorien'], ['list', 'Liste']] as const as [value, label] (value)}
 				<button
 					type="button"
-					aria-pressed={filter.view === value}
+					aria-pressed={view === value}
 					onclick={() => set({ view: value })}
 					class={[
 						'rounded-[8px] py-1.5',
-						filter.view === value ? 'bg-card font-semibold shadow-sm' : 'text-label-2'
+						view === value ? 'bg-card font-semibold shadow-sm' : 'text-label-2'
 					]}
 				>
 					{label}
@@ -719,11 +723,16 @@
 				{#each group.tiles as tile (tile.key)}
 					{@const name = tile.name ?? 'Ohne Kategorie'}
 					{@const percent = group.total ? Math.round((tile.amount / group.total) * 100) : 0}
+					{@const subs = tile.subs.some((s) => s.name !== null) ? tile.subs : []}
 					<li>
 						<a
 							href={tileHref(tile, group.side)}
 							class="flex h-full flex-col rounded-[var(--radius-card)] bg-card p-3 active:bg-fill"
-							aria-label="{name}: {formatEuro(tile.amount)} im Monat, {tile.count} Dauerposten"
+							aria-label="{name}: {formatEuro(
+								tile.amount
+							)} im Monat, {tile.count} Dauerposten{subs.length
+								? `, davon ${subs.map((s) => `${s.name ?? 'allgemein'} ${formatEuro(s.amount)}`).join(', ')}`
+								: ''}"
 							data-category-tile={tile.key}
 						>
 							<span class="flex items-center gap-2">
@@ -760,6 +769,21 @@
 							<span class="text-[13px] text-label-2 tabular">
 								im Monat · {tile.count} Posten
 							</span>
+							{#if subs.length}
+								<!-- The subcategories with their monthly sums ("allgemein" = the main category). -->
+								<span
+									class="mt-2 block space-y-0.5 border-t-[0.5px] border-separator pt-2 text-[13px]"
+								>
+									{#each subs as sub (sub.name ?? '')}
+										<span class="flex gap-2" data-tile-sub={sub.name ?? ''}>
+											<span class="min-w-0 flex-1 truncate text-label-2">
+												{sub.name ?? 'allgemein'}
+											</span>
+											<span class="shrink-0 tabular">{formatEuro(sub.amount)}</span>
+										</span>
+									{/each}
+								</span>
+							{/if}
 							<span class="mt-auto flex items-center gap-2 pt-2" aria-hidden="true">
 								<span class="h-1.5 flex-1 overflow-hidden rounded-full bg-fill">
 									<span
