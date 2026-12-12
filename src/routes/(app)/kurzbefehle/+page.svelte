@@ -3,6 +3,7 @@
 	import Smartphone from '@lucide/svelte/icons/smartphone';
 	import Page from '#lib/components/Page.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import ConfirmForm from '#lib/components/ConfirmForm.svelte';
 	import FormField from '#lib/components/FormField.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
@@ -99,10 +100,15 @@
 								: 'noch nicht benutzt'}
 						</span>
 					</span>
-					<form method="POST" action="?/revoke" use:enhance>
+					<ConfirmForm
+						action="?/revoke"
+						variant="text"
+						label="Widerrufen"
+						title="Zugang widerrufen?"
+						text="Kurzbefehle mit „{s.name}“ können danach weder buchen noch importieren. Das lässt sich nicht rückgängig machen – für einen neuen Zugang musst du die Kopfzeile im Kurzbefehl ersetzen."
+					>
 						<input type="hidden" name="id" value={s.id} />
-						<button type="submit" class="kp-text-button text-[15px] text-danger">Widerrufen</button>
-					</form>
+					</ConfirmForm>
 				</li>
 			{:else}
 				<li class="flex items-center gap-3 px-4 py-3 text-[15px] text-label-2">

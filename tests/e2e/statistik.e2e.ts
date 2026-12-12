@@ -52,8 +52,11 @@ async function item(page: Page, name: string, amount: string, interval: string) 
 
 async function open(page: Page, view: string) {
 	await page.goto('/auswertungen');
-	await page.locator('main').getByLabel('Konten').selectOption({ label: ACCOUNT });
-	await expect(page).toHaveURL(/konto=/);
+	// A choice made before the page is hydrated does not navigate yet: choose again then.
+	await expect(async () => {
+		await page.locator('main').getByLabel('Konten').selectOption({ label: ACCOUNT });
+		await expect(page).toHaveURL(/konto=/, { timeout: 2000 });
+	}).toPass();
 	await page.getByRole('navigation', { name: 'Ansicht' }).getByRole('link', { name: view }).click();
 }
 

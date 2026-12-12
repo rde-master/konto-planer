@@ -44,6 +44,10 @@ test('a widget template becomes a Scriptable script with its own token', async (
 		.getByRole('listitem', { name: 'Alle Konten' })
 		.getByRole('button', { name: 'Widerrufen' })
 		.click();
+	await page
+		.getByRole('dialog', { name: 'Widget widerrufen?' })
+		.getByRole('button', { name: 'Widerrufen' })
+		.click();
 	await expect(page.getByRole('status')).toHaveText(/Widget widerrufen/);
 	expect(
 		(await api.get('/api/widget', { headers: { authorization: `Bearer ${token}` } })).status()

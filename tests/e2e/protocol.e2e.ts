@@ -34,6 +34,8 @@ test('earlier actions appear in the protocol', async ({ page }) => {
 	await expect(row(page, 'Anmeldung gesperrt', /lena/).first()).toBeVisible();
 	await expect(row(page, 'Angemeldet', /Erika Muster/).first()).toBeVisible();
 	await expect(row(page, 'Anmeldung fehlgeschlagen', /gibtsnicht/).first()).toBeVisible();
+	// Every suite logs in again, so the first logout may be past the first page of "auth".
+	await page.goto('/einstellungen/protokoll?bereich=auth&aktion=logout');
 	await expect(row(page, 'Abgemeldet', /Erika Muster/).first()).toBeVisible();
 });
 

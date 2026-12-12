@@ -509,6 +509,10 @@ test('a read-only API token delivers the status and can be revoked', async ({
 		.getByRole('listitem', { name: 'Home Assistant Test' })
 		.getByRole('button', { name: 'Widerrufen' })
 		.click();
+	await page
+		.getByRole('dialog', { name: 'Zugang widerrufen?' })
+		.getByRole('button', { name: 'Widerrufen' })
+		.click();
 	await expect(page.getByRole('status')).toHaveText('API-Zugang widerrufen.');
 	expect(
 		(await api.get('/api/v1/status', { headers: { authorization: `Bearer ${token}` } })).status()

@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import Page from '#lib/components/Page.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import ConfirmForm from '#lib/components/ConfirmForm.svelte';
 	import WidgetPreview from '#lib/components/WidgetPreview.svelte';
 	import {
 		SIZE_LABELS,
@@ -220,10 +221,15 @@
 								: 'noch nicht abgerufen'}
 						</span>
 					</a>
-					<form method="POST" action="?/revoke" use:enhance>
+					<ConfirmForm
+						action="?/revoke"
+						variant="text"
+						label="Widerrufen"
+						title="Widget widerrufen?"
+						text="„{w.name}“ zeigt danach keine neuen Werte mehr; das Skript auf dem iPhone funktioniert nicht mehr. Das lässt sich nicht rückgängig machen."
+					>
 						<input type="hidden" name="id" value={w.id} />
-						<button type="submit" class="kp-text-button text-[15px] text-danger">Widerrufen</button>
-					</form>
+					</ConfirmForm>
 				</li>
 			{:else}
 				<li class="px-4 py-3 text-[15px] text-label-2">Noch kein Widget angelegt.</li>
