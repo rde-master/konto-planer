@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.106.0] – Menü: alles zum Planen in einer Gruppe
+
+### Verbessert
+
+- **Gruppe „Planen“**: Geplante Zahlungen, Sparziele, Rücklagen, Budgets, Ausgleich und Was wäre wenn stehen unter „Mehr“ und in der Seitenleiste jetzt zusammen in einer aufklappbaren Gruppe – das Menü wird deutlich kürzer. Die App merkt sich, ob die Gruppe offen ist, und öffnet sie am Desktop von selbst, wenn du auf einer ihrer Seiten bist
 ## [0.105.0] – „Was ist neu“ übersichtlicher
 
 ### Neu

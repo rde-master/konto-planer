@@ -3,12 +3,17 @@
 	import { page } from '$app/state';
 	import {
 		APP_VERSION,
+		PLAN_GROUP,
 		SECTIONS,
 		TABS,
 		isActive,
+		isGroup,
+		isGroupActive,
 		isTabActive,
 		resolvePath
 	} from '#lib/navigation.js';
+	import { groupOpen, navGroupsReady, setGroupOpen } from '#lib/nav-groups.svelte.js';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Plus from '@lucide/svelte/icons/plus';
 	import QuickEntry from './QuickEntry.svelte';
 	import SavedToast from './SavedToast.svelte';
@@ -24,6 +29,14 @@
 	let { children, quick }: { children: Snippet; quick?: QuickOptions } = $props();
 
 	let quickEntry: { start: () => void } | undefined = $state();
+
+	// Opening a page of a group unfolds it (sidebar and "Mehr").
+	$effect(() => {
+		navGroupsReady();
+	});
+	$effect(() => {
+		if (isGroupActive(PLAN_GROUP, page.url.pathname)) setGroupOpen(PLAN_GROUP.id, true);
+	});
 </script>
 
 <div class="min-h-dvh md:flex">
@@ -37,22 +50,66 @@
 			<span class="text-[17px] font-semibold">Konto Planer</span>
 		</div>
 		<ul class="flex min-h-0 flex-col gap-0.5 overflow-y-auto">
-			{#each SECTIONS as item (item.path)}
-				{@const active = isActive(item.path, page.url.pathname)}
-				<li>
-					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolvePath() wraps resolve() -->
-					<a
-						href={resolvePath(item.path)}
-						aria-current={active ? 'page' : undefined}
-						class={[
-							'flex items-center gap-3 rounded-xl px-3 py-2 text-[15px] transition-colors',
-							active ? 'bg-accent font-medium text-accent-contrast' : 'hover:bg-fill'
-						]}
-					>
-						<item.icon class={['size-5', !active && 'text-accent']} strokeWidth={2} />
-						{item.label}
-					</a>
-				</li>
+			{#each SECTIONS as item (isGroup(item) ? item.id : item.path)}
+				{#if isGroup(item)}
+					{@const inside = isGroupActive(item, page.url.pathname)}
+					<li>
+						<details
+							class="group/nav"
+							open={groupOpen(item.id) || inside}
+							ontoggle={(e) => setGroupOpen(item.id, e.currentTarget.open)}
+						>
+							<summary
+								class={[
+									'flex cursor-pointer list-none items-center gap-3 rounded-xl px-3 py-2 text-[15px] transition-colors hover:bg-fill [&::-webkit-details-marker]:hidden',
+									inside && 'font-medium'
+								]}
+							>
+								<item.icon class="size-5 text-accent" strokeWidth={2} />
+								<span class="flex-1">{item.label}</span>
+								<ChevronRight
+									class="size-4 text-label-3 transition-transform group-open/nav:rotate-90"
+									strokeWidth={2.5}
+								/>
+							</summary>
+							<ul class="mt-0.5 ml-5 flex flex-col gap-0.5 border-l border-separator pl-2">
+								{#each item.items as sub (sub.path)}
+									{@const active = isActive(sub.path, page.url.pathname)}
+									<li>
+										<!-- eslint-disable svelte/no-navigation-without-resolve -- resolvePath() wraps resolve() -->
+										<a
+											href={resolvePath(sub.path)}
+											aria-current={active ? 'page' : undefined}
+											class={[
+												'flex items-center gap-3 rounded-xl px-3 py-1.5 text-[15px] transition-colors',
+												active ? 'bg-accent font-medium text-accent-contrast' : 'hover:bg-fill'
+											]}
+										>
+											<sub.icon class={['size-[18px]', !active && 'text-accent']} strokeWidth={2} />
+											{sub.label}
+										</a>
+									</li>
+								{/each}
+							</ul>
+						</details>
+					</li>
+				{:else}
+					{@const active = isActive(item.path, page.url.pathname)}
+					<li>
+						<!-- eslint-disable svelte/no-navigation-without-resolve -- resolvePath() wraps resolve() -->
+						<a
+							href={resolvePath(item.path)}
+							aria-current={active ? 'page' : undefined}
+							class={[
+								'flex items-center gap-3 rounded-xl px-3 py-2 text-[15px] transition-colors',
+								active ? 'bg-accent font-medium text-accent-contrast' : 'hover:bg-fill'
+							]}
+						>
+							<item.icon class={['size-5', !active && 'text-accent']} strokeWidth={2} />
+							{item.label}
+						</a>
+					</li>
+				{/if}
 			{/each}
 		</ul>
 		<div class="mt-auto"></div>
