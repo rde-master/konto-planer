@@ -2,7 +2,7 @@
 
 ## Widgets auf dem iPhone
 
-Widgets laufen über die kostenlose App **Scriptable**. Unter **Mehr › Widgets** wählst du eine Vorlage („Verfügbar bis Gehalt“, „Offene Zahlungen“, „Alle Konten“) oder gestaltest im **Editor** ein eigenes: Bausteine, Reihenfolge, Größe, Farben, Schrift, hell oder dunkel.
+Widgets laufen über die kostenlose App **Scriptable**. Unter **Einstellungen › Widgets** wählst du eine Vorlage („Verfügbar bis Gehalt“, „Offene Zahlungen“, „Alle Konten“) oder gestaltest im **Editor** ein eigenes: Bausteine, Reihenfolge, Größe, Farben, Schrift, hell oder dunkel.
 
 1. **Widget anlegen** und **Skript kopieren** tippen.
 2. In Scriptable mit **+** ein neues Skript anlegen und einfügen.
@@ -12,7 +12,7 @@ Für den **Sperrbildschirm** (ab iOS 16) gibt es die Größen rechteckig, rund u
 
 ## Schnellerfassung per Kurzbefehl
 
-Mit einem iOS-Kurzbefehl buchst du, ohne die App zu öffnen: Betrag eingeben, fertig – vom Home-Bildschirm, mit der Aktionstaste oder per Siri. Unter **iOS Kurzbefehle** (im Menü „Mehr“) legst du dafür einen Zugang an und wählst das Konto, auf das gebucht wird. Die Seite zeigt Adresse und Kopfzeile zum Kopieren und führt Schritt für Schritt durch die App „Kurzbefehle“.
+Mit einem iOS-Kurzbefehl buchst du, ohne die App zu öffnen: Betrag eingeben, fertig – vom Home-Bildschirm, mit der Aktionstaste oder per Siri. Unter **Einstellungen › iOS Kurzbefehle** legst du dafür einen Zugang an und wählst das Konto, auf das gebucht wird. Die Seite zeigt Adresse und Kopfzeile zum Kopieren und führt Schritt für Schritt durch die App „Kurzbefehle“.
 
 Die einfache Fassung fragt nur nach dem Betrag; die Kategorie setzt die App dann über deine Regeln („Immer so einordnen“). Die erweiterte Fassung lässt dich vorher eine Vorlage oder Kategorie wählen. Gebucht wird immer am heutigen Tag.
 

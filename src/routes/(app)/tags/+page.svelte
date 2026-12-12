@@ -16,7 +16,7 @@
 	let key = $state(0);
 </script>
 
-<Page title="Tags" back={{ path: 'mehr', label: 'Mehr' }}>
+<Page title="Tags" back={{ path: 'einstellungen', label: 'Einstellungen' }}>
 	{#snippet actions()}
 		<button
 			type="button"

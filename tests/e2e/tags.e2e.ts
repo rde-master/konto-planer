@@ -21,7 +21,7 @@ async function login(page: Page) {
 
 test('tags are created once (case ignored)', async ({ page }) => {
 	await login(page);
-	await page.goto('/mehr');
+	await page.goto('/einstellungen');
 	await page.getByRole('link', { name: 'Tags' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Tags' })).toBeVisible();
 	for (const name of ['#Urlaub Italien', 'urlaub italien']) {

@@ -19,7 +19,7 @@ test('a widget template becomes a Scriptable script with its own token', async (
 	playwright
 }) => {
 	await login(page);
-	await page.goto('/mehr');
+	await page.goto('/einstellungen');
 	await page.getByRole('link', { name: 'Widgets' }).click();
 	const section = page.getByRole('region', { name: 'Alle Konten' });
 	await expect(section.getByRole('img', { name: 'Vorschau' })).toContainText('Konten');
