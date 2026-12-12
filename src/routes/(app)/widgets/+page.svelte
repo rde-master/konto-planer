@@ -55,6 +55,12 @@
 				: data.data.payments
 		});
 	}
+	/** Home screen and lock screen sizes in two labelled rows; "Sperrbildschirm" is the row's name. */
+	const SIZE_ROWS = [
+		{ label: 'Home-Bildschirm', sizes: WIDGET_SIZES.filter((s) => !isLockSize(s)) },
+		{ label: 'Sperrbildschirm', sizes: WIDGET_SIZES.filter((s) => isLockSize(s)) }
+	];
+	const sizeLabel = (s: WidgetSize) => (s === 'lockRect' ? 'Rechteck' : SIZE_LABELS[s]);
 	function toggle(t: string, id: string, on: boolean) {
 		chosen[t] = on ? [...chosen[t], id] : chosen[t].filter((x) => x !== id);
 	}
@@ -119,28 +125,29 @@
 						}}
 				>
 					<input type="hidden" name="template" value={t} />
-					<div
-						class="mb-3 flex flex-wrap gap-2"
-						role="radiogroup"
-						aria-label="Größe {TEMPLATE_INFO[t].title}"
-					>
-						{#each WIDGET_SIZES as s (s)}
-							<label
-								class={[
-									'min-w-[30%] flex-1 cursor-pointer rounded-full px-3 py-1.5 text-center text-[15px]',
-									sizes[t] === s ? 'bg-accent text-white' : 'bg-card'
-								]}
-							>
-								<input
-									type="radio"
-									name="size"
-									value={s}
-									checked={sizes[t] === s}
-									onchange={() => (sizes[t] = s)}
-									class="sr-only"
-								/>
-								{SIZE_LABELS[s]}
-							</label>
+					<div class="mb-3 space-y-2" role="radiogroup" aria-label="Größe {TEMPLATE_INFO[t].title}">
+						{#each SIZE_ROWS as row (row.label)}
+							<p class="px-1 text-[13px] text-label-2">{row.label}</p>
+							<div class="grid grid-cols-3 gap-2">
+								{#each row.sizes as s (s)}
+									<label
+										class={[
+											'min-h-9 cursor-pointer rounded-full px-2 py-1.5 text-center text-[15px]',
+											sizes[t] === s ? 'bg-accent text-white' : 'bg-card'
+										]}
+									>
+										<input
+											type="radio"
+											name="size"
+											value={s}
+											checked={sizes[t] === s}
+											onchange={() => (sizes[t] = s)}
+											class="sr-only"
+										/>
+										{sizeLabel(s)}
+									</label>
+								{/each}
+							</div>
 						{/each}
 					</div>
 					<details class="mb-3 rounded-[var(--radius-row)] bg-card">

@@ -106,14 +106,18 @@
 	}
 </script>
 
-<button
-	type="button"
-	aria-label={taken?.label ?? 'Schnellerfassung'}
-	onclick={taken ? taken.run : start}
-	class="fixed right-4 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.5rem)] z-40 grid size-14 place-items-center rounded-full bg-accent text-accent-contrast shadow-lg active:opacity-80 md:hidden"
->
-	<Plus class="size-7" strokeWidth={2.4} />
-</button>
+<!-- Without an account to book on, the plus only appears where a page takes it over. -->
+{#if taken || accounts.length}
+	<button
+		type="button"
+		aria-label={taken?.label ?? 'Schnellerfassung'}
+		onclick={taken ? taken.run : start}
+		data-fab
+		class="fixed right-4 bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.5rem)] z-40 grid size-14 place-items-center rounded-full bg-accent text-accent-contrast shadow-lg active:opacity-80 md:hidden"
+	>
+		<Plus class="size-7" strokeWidth={2.4} />
+	</button>
+{/if}
 
 <Sheet
 	bind:open

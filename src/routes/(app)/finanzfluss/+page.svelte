@@ -121,8 +121,10 @@
 			{/if}
 		</p>
 		<p class="mt-0.5 text-[15px] tabular">
-			kommt an {formatEuro(v.inflow)} · geht ab {formatEuro(v.outflow)}
-			<span class="text-label-2">im Monat</span>
+			<!-- Breaks only between the parts, never inside an amount or "im Monat". -->
+			<span class="whitespace-nowrap">kommt an {formatEuro(v.inflow)}</span> ·
+			<span class="whitespace-nowrap">geht ab {formatEuro(v.outflow)}</span>
+			<span class="whitespace-nowrap text-label-2">im Monat</span>
 		</p>
 		{#if everyday > 0}
 			<p class="mt-0.5 text-[13px] text-label-2 tabular">
@@ -184,40 +186,45 @@
 			</ul>
 		{/if}
 
-		<nav aria-label="Rückblick" class="mb-4 flex items-center gap-2 overflow-x-auto pb-1">
-			<span class="shrink-0 pl-4 text-[13px] text-label-2 uppercase">Rückblick</span>
-			{#each PAST_MONTHS as m (m)}
-				<a
-					href={resolve(`finanzfluss?${query({ months: m })}`)}
-					aria-current={flow.months === m ? 'page' : undefined}
-					data-sveltekit-replacestate
-					data-sveltekit-reset="false"
-					class={[
-						'shrink-0 rounded-full px-3 py-1 text-[15px] whitespace-nowrap',
-						flow.months === m ? 'bg-accent text-accent-contrast' : 'bg-card text-accent'
-					]}
-				>
-					{m} Monate
-				</a>
-			{/each}
+		<!-- Labelled segments: all choices fit on a phone (chips ran off the screen). -->
+		<nav aria-label="Rückblick" class="mb-3 flex items-center gap-3">
+			<span class="w-[6.5rem] shrink-0 pl-4 text-[13px] text-label-2 uppercase">Rückblick</span>
+			<span class="flex min-w-0 flex-1 gap-1 rounded-full bg-fill p-1 md:max-w-md">
+				{#each PAST_MONTHS as m (m)}
+					<a
+						href={resolve(`finanzfluss?${query({ months: m })}`)}
+						aria-current={flow.months === m ? 'page' : undefined}
+						data-sveltekit-replacestate
+						data-sveltekit-reset="false"
+						class={[
+							'flex-1 rounded-full px-2 py-1.5 text-center text-[13px] font-medium whitespace-nowrap',
+							flow.months === m ? 'bg-card shadow-sm' : 'text-label-2'
+						]}
+					>
+						{m} Monate
+					</a>
+				{/each}
+			</span>
 		</nav>
 
-		<nav aria-label="Ausgaben aufteilen" class="mb-4 flex items-center gap-2 overflow-x-auto pb-1">
-			<span class="shrink-0 pl-4 text-[13px] text-label-2 uppercase">Ausgaben</span>
-			{#each BREAKDOWNS as b (b)}
-				<a
-					href={resolve(`finanzfluss?${query({ breakdown: b })}`)}
-					aria-current={flow.breakdown === b ? 'page' : undefined}
-					data-sveltekit-replacestate
-					data-sveltekit-reset="false"
-					class={[
-						'shrink-0 rounded-full px-3 py-1 text-[15px] whitespace-nowrap',
-						flow.breakdown === b ? 'bg-accent text-accent-contrast' : 'bg-card text-accent'
-					]}
-				>
-					{BREAKDOWN_LABELS[b]}
-				</a>
-			{/each}
+		<nav aria-label="Ausgaben aufteilen" class="mb-4 flex items-center gap-3">
+			<span class="w-[6.5rem] shrink-0 pl-4 text-[13px] text-label-2 uppercase">Ausgaben</span>
+			<span class="flex min-w-0 flex-1 gap-1 rounded-full bg-fill p-1 md:max-w-md">
+				{#each BREAKDOWNS as b (b)}
+					<a
+						href={resolve(`finanzfluss?${query({ breakdown: b })}`)}
+						aria-current={flow.breakdown === b ? 'page' : undefined}
+						data-sveltekit-replacestate
+						data-sveltekit-reset="false"
+						class={[
+							'flex-1 rounded-full px-2 py-1.5 text-center text-[13px] font-medium whitespace-nowrap',
+							flow.breakdown === b ? 'bg-card shadow-sm' : 'text-label-2'
+						]}
+					>
+						{BREAKDOWN_LABELS[b]}
+					</a>
+				{/each}
+			</span>
 		</nav>
 
 		<section class="kp-span mb-8" aria-label="Geldfluss">
@@ -235,6 +242,22 @@
 							: 'Geldfluss je Monat, geplant'}
 					/>
 				{/key}
+				<details class="mt-2 overflow-hidden rounded-[var(--radius-row)] bg-card">
+					<summary class="cursor-pointer px-4 py-3 text-[15px] text-accent">
+						Alle Flüsse als Liste
+					</summary>
+					<ul
+						class="divide-y-[0.5px] divide-separator border-t-[0.5px] border-separator"
+						aria-label="Flüsse"
+					>
+						{#each flows as f (`${f.from}|${f.to}`)}
+							<li class="flex items-baseline gap-3 px-4 py-2 text-[15px]">
+								<span class="min-w-0 flex-1">{f.from} → {f.to}</span>
+								<span class="shrink-0 tabular">{formatEuro(f.amount)}</span>
+							</li>
+						{/each}
+					</ul>
+				</details>
 				<p class="mt-1.5 px-4 text-[13px] text-label-2">
 					{past
 						? `Durchschnitt je Monat aus den Buchungen (${flow.period.label}${flow.period.partial ? ', bisher' : ''}).`
@@ -248,20 +271,6 @@
 						das Zahnrad ein.
 					{/if}
 				</p>
-				<details class="mt-2 overflow-hidden rounded-[var(--radius-row)] bg-card">
-					<summary class="px-4 py-2.5 text-[15px] text-accent">Alle Flüsse als Liste</summary>
-					<ul
-						class="divide-y-[0.5px] divide-separator border-t-[0.5px] border-separator"
-						aria-label="Flüsse"
-					>
-						{#each flows as f (`${f.from}|${f.to}`)}
-							<li class="flex items-baseline gap-3 px-4 py-2 text-[15px]">
-								<span class="min-w-0 flex-1">{f.from} → {f.to}</span>
-								<span class="shrink-0 tabular">{formatEuro(f.amount)}</span>
-							</li>
-						{/each}
-					</ul>
-				</details>
 			{:else}
 				<p
 					class="rounded-[var(--radius-row)] bg-card px-4 py-6 text-center text-[15px] text-label-2"
@@ -299,7 +308,9 @@
 					{@render verdict(`Tatsächlich · ${pastTitle}`, a.past)}
 					{#if a.months.length > 1}
 						<details>
-							<summary class="px-4 py-2.5 text-[15px] text-accent">Monat für Monat</summary>
+							<summary class="cursor-pointer px-4 py-3 text-[15px] text-accent">
+								Monat für Monat
+							</summary>
 							<ul class="divide-y-[0.5px] divide-separator border-t-[0.5px] border-separator">
 								{#each a.months as m (m.month)}
 									<li class="flex items-baseline gap-3 px-4 py-2 text-[15px]">

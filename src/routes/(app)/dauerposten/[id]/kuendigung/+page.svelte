@@ -32,6 +32,11 @@
 		</p>
 	{/if}
 
+	<!-- The title alone does not say which contract the letter is for. -->
+	<p class="kp-span mb-6 px-4 text-[15px] text-label-2">
+		Kündigungsschreiben für „{data.item.name}“ – Anschriften prüfen, dann erstellen.
+	</p>
+
 	{#if data.created}
 		<section class="mb-8 rounded-[var(--radius-card)] bg-card p-5" aria-label="Schreiben erstellt">
 			<div class="mb-3 flex items-center gap-3">

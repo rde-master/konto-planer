@@ -5,6 +5,7 @@
 	import ChevronUp from '@lucide/svelte/icons/chevron-up';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import Page from '#lib/components/Page.svelte';
+	import { takeFab } from '#lib/fab.svelte.js';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import FormField from '#lib/components/FormField.svelte';
@@ -73,6 +74,9 @@
 			? `${r.category.parentName} › ${r.category.name}`
 			: r.category.name;
 	}
+
+	// One plus on phones: the round button opens this page's own form.
+	$effect(() => takeFab('Regel anlegen', () => start(null)));
 </script>
 
 <Page title="Regeln" back={{ path: 'kategorien', label: 'Kategorien' }}>
@@ -81,7 +85,7 @@
 			type="button"
 			aria-label="Regel anlegen"
 			onclick={() => start(null)}
-			class="grid size-11 place-items-center rounded-full text-accent glass active:opacity-60"
+			class="hidden size-11 place-items-center rounded-full text-accent glass active:opacity-60 md:grid"
 		>
 			<Plus class="size-6" strokeWidth={2.2} />
 		</button>

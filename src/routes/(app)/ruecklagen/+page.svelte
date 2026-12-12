@@ -94,7 +94,7 @@
 				{formatEuro(total)}
 			</p>
 			<p class="text-[15px] text-label-2 tabular">
-				davon {formatEuro(covered)} mit Sparziel
+				{covered ? `davon ${formatEuro(covered)} mit Sparziel` : 'noch keine mit Sparziel'}
 			</p>
 		</section>
 

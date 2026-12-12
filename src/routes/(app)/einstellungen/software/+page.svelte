@@ -9,7 +9,9 @@
 <Page title="Frameworks und Bibliotheken" back={{ path: 'einstellungen', label: 'Einstellungen' }}>
 	<p class="kp-span mb-6 px-4 text-[15px] text-label-2">
 		Konto Planer {data.version} baut auf freier Software auf. Hier stehen alle {count} direkt verwendeten
-		Pakete mit der Version, mit der diese Ausgabe der App gebaut wurde, und ihrer Lizenz.
+		Pakete mit der Version, mit der diese Ausgabe der App gebaut wurde, und ihrer Lizenz. Ein Tipp auf
+		den Namen öffnet die Seite des Pakets bei npm; Pakete, die diese ihrerseits mitbringen, sind nicht
+		einzeln aufgeführt.
 	</p>
 
 	<section class="mb-8" aria-label="Laufzeit">
@@ -67,9 +69,4 @@
 			<p class="mt-1.5 px-4 text-[13px] text-label-2">{group.hint}</p>
 		</section>
 	{/each}
-
-	<p class="kp-span mb-4 px-4 text-[13px] text-label-2">
-		Ein Tipp auf den Namen öffnet die Seite des Pakets bei npm. Weitere Pakete, die diese ihrerseits
-		mitbringen, sind hier nicht einzeln aufgeführt.
-	</p>
 </Page>

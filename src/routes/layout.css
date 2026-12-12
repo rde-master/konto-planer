@@ -23,6 +23,8 @@
 	--kp-green: #34c759;
 	--kp-green-text: #248a3d;
 	--kp-orange: #ff9500;
+	/* Orange text on light cards needs a darker tone to stay readable. */
+	--kp-orange-text: #b25000;
 	/* Provisional bookings: the badge, and a darker tone for text on light cards. */
 	--kp-yellow: #ffcc00;
 	--kp-yellow-text: #8f6a00;
@@ -51,6 +53,7 @@
 		--kp-green: #30d158;
 		--kp-green-text: #30d158;
 		--kp-orange: #ff9f0a;
+		--kp-orange-text: #ff9f0a;
 		--kp-yellow: #ffd60a;
 		--kp-yellow-text: #ffd60a;
 		--kp-glass: rgb(36 36 40 / 0.6);
@@ -77,6 +80,7 @@
 	--kp-green: #30d158;
 	--kp-green-text: #30d158;
 	--kp-orange: #ff9f0a;
+	--kp-orange-text: #ff9f0a;
 	--kp-yellow: #ffd60a;
 	--kp-yellow-text: #ffd60a;
 	--kp-glass: rgb(36 36 40 / 0.6);
@@ -119,7 +123,7 @@
 	--color-danger: var(--kp-red);
 	--color-success: var(--kp-green);
 	--color-income: var(--kp-green-text);
-	--color-warning: var(--kp-orange);
+	--color-warning: var(--kp-orange-text);
 	--color-provisional: var(--kp-yellow);
 	--color-provisional-text: var(--kp-yellow-text);
 	--font-sans:
@@ -218,6 +222,22 @@
 
 @utility pb-safe {
 	padding-bottom: env(safe-area-inset-bottom);
+}
+
+/*
+ * Phones: a form's save button (`Button save`) stays at the bottom of the screen while the form
+ * scrolls – above the tab bar, beside the round plus button (same row, centred on it).
+ */
+@media (max-width: 47.99rem) {
+	.kp-save {
+		position: sticky;
+		bottom: calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.6875rem);
+		z-index: 30;
+		box-shadow: 0 6px 20px rgb(0 0 0 / 0.18);
+	}
+	body:has([data-fab]) .kp-save {
+		width: calc(100% - 4.5rem);
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {

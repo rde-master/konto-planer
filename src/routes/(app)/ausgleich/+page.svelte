@@ -16,6 +16,10 @@
 
 	const o = $derived(data.overview);
 	const me = $derived(data.user.id);
+	/** Nothing shared or settled yet: only the explanation, no "0,00 €" and no settle button. */
+	const nothing = $derived(
+		!o.expenses.length && !o.debts.length && !o.settlements.length && o.net === 0
+	);
 	let open = $state(false);
 	let key = $state(0);
 	let pending = $state(false);
@@ -70,17 +74,19 @@
 		</p>
 	{/if}
 
-	<section class="mb-8 rounded-[var(--radius-card)] bg-card p-5" aria-label="Dein Stand">
-		<p class="text-[13px] text-label-2">
-			{o.net > 0 ? 'Du bekommst' : o.net < 0 ? 'Du schuldest' : 'Alles ausgeglichen'}
-		</p>
-		<p
-			class={['text-[28px] font-bold tabular', o.net > 0 && 'text-income']}
-			aria-label="Dein Saldo"
-		>
-			{formatEuro(Math.abs(o.net))}
-		</p>
-	</section>
+	{#if !nothing}
+		<section class="mb-8 rounded-[var(--radius-card)] bg-card p-5" aria-label="Dein Stand">
+			<p class="text-[13px] text-label-2">
+				{o.net > 0 ? 'Du bekommst' : o.net < 0 ? 'Du schuldest' : 'Alles ausgeglichen'}
+			</p>
+			<p
+				class={['text-[28px] font-bold tabular', o.net > 0 && 'text-income']}
+				aria-label="Dein Saldo"
+			>
+				{formatEuro(Math.abs(o.net))}
+			</p>
+		</section>
+	{/if}
 
 	{#if o.debts.length}
 		<section class="mb-8" aria-label="Offen">
@@ -108,9 +114,11 @@
 		</section>
 	{/if}
 
-	<div class="mb-8">
-		<Button type="button" variant="tinted" onclick={() => start(null)}>Ausgleich erfassen</Button>
-	</div>
+	{#if !nothing}
+		<div class="mb-8">
+			<Button type="button" variant="tinted" onclick={() => start(null)}>Ausgleich erfassen</Button>
+		</div>
+	{/if}
 
 	{#if o.expenses.length}
 		<AltNameToggle

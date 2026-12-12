@@ -268,7 +268,8 @@ export async function settlementEvents(
 	for (const { card, giro } of await settledCards(accountIds)) {
 		for (const s of await pendingFor(card, today, until)) {
 			if (s.debitDate <= today || s.debitDate > until || !s.amount) continue;
-			const label = `Kreditkarte ${card.name}`;
+			// "Kreditkarte Kreditkarte" reads oddly when the card is simply called that.
+			const label = /kreditkarte/i.test(card.name) ? card.name : `Kreditkarte ${card.name}`;
 			add(giro.id, { date: s.debitDate, amount: -s.amount, label, cardId: card.id });
 			add(card.id, {
 				date: s.debitDate,

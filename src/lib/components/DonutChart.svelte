@@ -11,7 +11,18 @@
 	echarts.use([PieChart, TooltipComponent, SVGRenderer]);
 
 	/** Ring chart (Apache ECharts) with a legend beside it; colours are account colour names. */
-	let { slices, label, center }: { slices: Slice[]; label: string; center: string } = $props();
+	let {
+		slices,
+		label,
+		center,
+		legend = true
+	}: {
+		slices: Slice[];
+		label: string;
+		center: string;
+		/** Off where the page lists the same slices right below the chart. */
+		legend?: boolean;
+	} = $props();
 
 	let el: HTMLDivElement | undefined = $state();
 	const total = $derived(slices.reduce((s, x) => s + x.amount, 0));
@@ -86,19 +97,22 @@
 			<span class="text-[15px] leading-tight font-semibold tabular">{center}</span>
 		</p>
 	</div>
-	<ul class="w-full min-w-0 flex-1 space-y-1 text-[13px]" aria-label="{label}: Kategorien">
-		{#each slices as s (s.name)}
-			<li class="flex items-center gap-2">
-				<span
-					class="size-2.5 shrink-0 rounded-full"
-					style:background-color={accountColorCss(s.color)}
-				></span>
-				<span class="min-w-0 flex-1 truncate">{s.name}</span>
-				<span class="shrink-0 text-label-2 tabular">
-					{total ? Math.round((s.amount / total) * 100) : 0} %
-				</span>
-				<span class="w-20 shrink-0 text-right tabular">{formatEuro(s.amount)}</span>
-			</li>
-		{/each}
-	</ul>
+	{#if legend}<ul
+			class="w-full min-w-0 flex-1 space-y-1 text-[13px]"
+			aria-label="{label}: Kategorien"
+		>
+			{#each slices as s (s.name)}
+				<li class="flex items-center gap-2">
+					<span
+						class="size-2.5 shrink-0 rounded-full"
+						style:background-color={accountColorCss(s.color)}
+					></span>
+					<span class="min-w-0 flex-1 truncate">{s.name}</span>
+					<span class="shrink-0 text-label-2 tabular">
+						{total ? Math.round((s.amount / total) * 100) : 0} %
+					</span>
+					<span class="w-20 shrink-0 text-right tabular">{formatEuro(s.amount)}</span>
+				</li>
+			{/each}
+		</ul>{/if}
 </figure>

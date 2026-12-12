@@ -20,6 +20,7 @@
 		{ id: 'ha', label: 'Home Assistant' }
 	];
 	let tab = $state('email');
+	const ADMIN_SETS_UP = 'Das richtet der Admin unter Einstellungen › Benachrichtigungen ein.';
 </script>
 
 <Page title="Meine Benachrichtigungen" back={{ path: 'einstellungen', label: 'Einstellungen' }}>
@@ -69,7 +70,7 @@
 					Kontostände, Sparquote, Preiserhöhungen und anstehende Kündigungsfristen des Vormonats –
 					für die Konten, die du siehst.
 				</p>
-				<div class="mt-3"><Button type="submit">Sichern</Button></div>
+				<Button type="submit" save class="mt-3">Sichern</Button>
 			</form>
 			{#if data.smtpReady && data.email}
 				<form method="POST" action="?/reportNow" use:enhance class="mt-3">
@@ -127,7 +128,7 @@
 			<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Pushover</h2>
 			{#if !data.pushoverReady}
 				<p class="rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px] text-label-2">
-					Pushover ist noch nicht eingerichtet.
+					Pushover ist noch nicht eingerichtet. {ADMIN_SETS_UP}
 				</p>
 			{:else}
 				<form
@@ -151,7 +152,7 @@
 						wird verschlüsselt gespeichert. Welche Meldungen über Pushover kommen, legt der Admin je
 						Meldungsregel fest.
 					</p>
-					<div class="mt-3"><Button type="submit">Schlüssel sichern</Button></div>
+					<Button type="submit" save class="mt-3">Schlüssel sichern</Button>
 				</form>
 				{#if data.pushoverKeySet}
 					<form method="POST" action="?/testPushover" use:enhance class="mt-3">
@@ -170,7 +171,7 @@
 			<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Home Assistant</h2>
 			{#if !data.haReady}
 				<p class="rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px] text-label-2">
-					Home Assistant ist noch nicht eingerichtet.
+					Home Assistant ist noch nicht eingerichtet. {ADMIN_SETS_UP}
 				</p>
 			{:else}
 				{#if data.haError}
@@ -210,7 +211,7 @@
 					<p class="mt-1.5 px-4 text-[13px] text-label-2">
 						Die Dienste heißen meist „mobile_app_…“ nach deinem Handy (Home-Assistant-App).
 					</p>
-					<div class="mt-3"><Button type="submit">Geräte sichern</Button></div>
+					<Button type="submit" save class="mt-3">Geräte sichern</Button>
 				</form>
 				<form method="POST" action="?/test" use:enhance class="mt-3">
 					<Button type="submit" variant="tinted">Testnachricht senden</Button>

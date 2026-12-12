@@ -15,6 +15,12 @@
 	function typeLabel(t: string) {
 		return TRASH_TYPE_LABELS[t as TrashType] ?? t;
 	}
+
+	/** "noch 12 Tage", "noch 1 Tag" */
+	function remaining(deletedAt: Date) {
+		const days = daysLeft(deletedAt);
+		return `noch ${days} ${days === 1 ? 'Tag' : 'Tage'}`;
+	}
 </script>
 
 <Page title="Papierkorb" back={{ path: 'mehr', label: 'Mehr' }}>
@@ -53,38 +59,40 @@
 					<li class="flex items-center gap-3 px-4 py-2.5" aria-label={item.label}>
 						<span class="min-w-0 flex-1">
 							<span class="block truncate text-[17px]">{item.label}</span>
-							<span class="block truncate text-[13px] text-label-2">
+							<!-- Wraps: the days left at the end must stay readable on phones. -->
+							<span class="block text-[13px] text-label-2">
 								{typeLabel(item.entityType)} · gelöscht {formatDateTime(
 									item.deletedAt
-								)}{data.isAdmin && item.deletedByName ? ` von ${item.deletedByName}` : ''} · noch {daysLeft(
-									item.deletedAt
-								)} Tage
+								)}{data.isAdmin && item.deletedByName ? ` von ${item.deletedByName}` : ''} ·
+								<span class="whitespace-nowrap">{remaining(item.deletedAt)}</span>
 							</span>
 						</span>
-						{#if item.canRestore}
-							<form method="POST" action="?/restore" use:enhance>
-								<input type="hidden" name="id" value={item.id} />
-								<button
-									type="submit"
-									class="kp-text-button text-[15px] text-accent active:opacity-60"
-									aria-label="{item.label} wiederherstellen"
-								>
-									Wiederherstellen
-								</button>
-							</form>
-						{/if}
-						{#if data.isAdmin}
-							<form method="POST" action="?/purge" use:enhance>
-								<input type="hidden" name="id" value={item.id} />
-								<button
-									type="submit"
-									class="kp-text-button text-[15px] text-danger active:opacity-60"
-									aria-label="{item.label} endgültig löschen"
-								>
-									Löschen
-								</button>
-							</form>
-						{/if}
+						<span class="flex shrink-0 flex-col items-end gap-1">
+							{#if item.canRestore}
+								<form method="POST" action="?/restore" use:enhance>
+									<input type="hidden" name="id" value={item.id} />
+									<button
+										type="submit"
+										class="kp-text-button text-[15px] text-accent active:opacity-60"
+										aria-label="{item.label} wiederherstellen"
+									>
+										Wiederherstellen
+									</button>
+								</form>
+							{/if}
+							{#if data.isAdmin}
+								<form method="POST" action="?/purge" use:enhance>
+									<input type="hidden" name="id" value={item.id} />
+									<button
+										type="submit"
+										class="kp-text-button text-[15px] text-danger active:opacity-60"
+										aria-label="{item.label} endgültig löschen"
+									>
+										Löschen
+									</button>
+								</form>
+							{/if}
+						</span>
 					</li>
 				{/each}
 			</ul>

@@ -44,6 +44,10 @@
 	let items = $state<LayoutItem[]>(start.layout.items.map((i) => ({ ...i })));
 	let style = $state({ ...start.layout.style });
 	let addKind = $state<ItemKind>('payments');
+	const SIZE_ROWS = [
+		{ label: 'Home-Bildschirm', sizes: WIDGET_SIZES.filter((s) => !isLockSize(s)) },
+		{ label: 'Sperrbildschirm', sizes: WIDGET_SIZES.filter((s) => isLockSize(s)) }
+	];
 
 	const chosen = $derived(
 		accountIds.length ? data.accounts.filter((a) => accountIds.includes(a.id ?? '')) : data.accounts
@@ -101,20 +105,25 @@
 			>
 				<FormField label="Name" name="name" bind:value={name} maxlength={40} autocomplete="off" />
 				<li class="px-4 py-2">
-					<div class="flex flex-wrap gap-2" role="radiogroup" aria-label="Größe">
-						{#each WIDGET_SIZES as s (s)}
-							<button
-								type="button"
-								role="radio"
-								aria-checked={size === s}
-								onclick={() => (size = s)}
-								class={[
-									'min-w-[30%] flex-1 rounded-full px-3 py-1.5 text-[15px]',
-									size === s ? 'bg-accent text-white' : 'bg-fill'
-								]}
-							>
-								{SIZE_LABELS[s]}
-							</button>
+					<div class="space-y-2" role="radiogroup" aria-label="Größe">
+						{#each SIZE_ROWS as row (row.label)}
+							<p class="text-[13px] text-label-2">{row.label}</p>
+							<div class="grid grid-cols-3 gap-2">
+								{#each row.sizes as s (s)}
+									<button
+										type="button"
+										role="radio"
+										aria-checked={size === s}
+										onclick={() => (size = s)}
+										class={[
+											'min-h-9 rounded-full px-2 py-1.5 text-[15px]',
+											size === s ? 'bg-accent text-white' : 'bg-fill'
+										]}
+									>
+										{s === 'lockRect' ? 'Rechteck' : SIZE_LABELS[s]}
+									</button>
+								{/each}
+							</div>
 						{/each}
 					</div>
 				</li>
@@ -128,11 +137,11 @@
 			>
 				{#each items as item, i (i)}
 					<li
-						class="flex min-h-11 items-center gap-2 px-4 py-1.5"
+						class="flex min-h-11 items-center gap-1 py-1.5 pr-2 pl-4"
 						aria-label={ITEM_LABELS[item.kind]}
 					>
 						<span class="min-w-0 flex-1">
-							<span class="block truncate text-[17px]">{ITEM_LABELS[item.kind]}</span>
+							<span class="block text-[17px] leading-snug">{ITEM_LABELS[item.kind]}</span>
 							{#if item.kind === 'title'}
 								<input
 									type="text"
@@ -162,7 +171,7 @@
 							aria-label="Nach oben"
 							onclick={() => move(i, -1)}
 							disabled={i === 0}
-							class="p-1.5 text-accent disabled:opacity-30"
+							class="grid size-10 shrink-0 place-items-center text-accent disabled:opacity-30"
 						>
 							<ArrowUp class="size-5" />
 						</button>
@@ -171,7 +180,7 @@
 							aria-label="Nach unten"
 							onclick={() => move(i, 1)}
 							disabled={i === items.length - 1}
-							class="p-1.5 text-accent disabled:opacity-30"
+							class="grid size-10 shrink-0 place-items-center text-accent disabled:opacity-30"
 						>
 							<ArrowDown class="size-5" />
 						</button>
@@ -179,7 +188,7 @@
 							type="button"
 							aria-label="Entfernen"
 							onclick={() => remove(i)}
-							class="p-1.5 text-danger"
+							class="grid size-10 shrink-0 place-items-center text-danger"
 						>
 							<X class="size-5" />
 						</button>

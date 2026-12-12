@@ -359,6 +359,13 @@
 			{/if}
 		</ul>
 		{#if contractOn}
+			<!-- The hint explains the contract fields, so it stands right below them. -->
+			<p class="mt-1.5 px-4 text-[13px] text-label-2">
+				Verlängerung „Unbefristet“: nach der Mindestlaufzeit jederzeit mit Frist kündbar. „Keine“:
+				endet ohne Kündigung zum Laufzeitende. Der Vorlauf bestimmt, wann der Vertrag als „bald
+				kündbar“ gilt. „Gekündigt am“ setzt das Ende des Dauerpostens auf das berechnete
+				Vertragsende.
+			</p>
 			<h4 class="mt-6 mb-1.5 px-4 text-[13px] text-label-2 uppercase">Kündigungsadresse</h4>
 			<ul
 				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
@@ -407,12 +414,6 @@
 					error={errors?.cancelEmail}
 				/>
 			</ul>
-			<p class="mt-1.5 px-4 text-[13px] text-label-2">
-				Verlängerung „Unbefristet“: nach der Mindestlaufzeit jederzeit mit Frist kündbar. „Keine“:
-				endet ohne Kündigung zum Laufzeitende. Der Vorlauf bestimmt, wann der Vertrag als „bald
-				kündbar“ gilt. „Gekündigt am“ setzt das Ende des Dauerpostens auf das berechnete
-				Vertragsende.
-			</p>
 		{/if}
 	</section>
 {/if}

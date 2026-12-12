@@ -86,7 +86,9 @@
 				Stunden.
 			</p>
 		</section>
-		<Button type="submit">{data.feed ? 'Inhalt sichern' : 'Abo-Link erzeugen'}</Button>
+		<Button type="submit" save={!!data.feed}>
+			{data.feed ? 'Inhalt sichern' : 'Abo-Link erzeugen'}
+		</Button>
 	</form>
 
 	{#if data.feed}

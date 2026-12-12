@@ -11,6 +11,7 @@
 	} from '#lib/navigation.js';
 	import Plus from '@lucide/svelte/icons/plus';
 	import QuickEntry from './QuickEntry.svelte';
+	import SavedToast from './SavedToast.svelte';
 	import type { QuickTemplate } from './QuickEntry.svelte';
 
 	type QuickOptions = {
@@ -73,6 +74,7 @@
 	<main class="min-w-0 flex-1 pb-48 md:pb-10">
 		{@render children()}
 	</main>
+	<SavedToast />
 
 	<!-- Phone: floating tab bar -->
 	<nav
@@ -99,7 +101,7 @@
 			{/each}
 		</ul>
 	</nav>
-	{#if quick?.bookingAccounts.length}
+	{#if quick}
 		<QuickEntry
 			bind:this={quickEntry}
 			accounts={quick.bookingAccounts}

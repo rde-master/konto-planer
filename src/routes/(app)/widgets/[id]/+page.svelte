@@ -37,7 +37,7 @@
 		{#key data.id}
 			<WidgetEditor data={data.data} initial={data.initial} />
 		{/key}
-		<Button type="submit">Sichern</Button>
+		<Button type="submit" save>Sichern</Button>
 	</form>
 
 	<form method="POST" action="?/renew" use:enhance class="mt-6">

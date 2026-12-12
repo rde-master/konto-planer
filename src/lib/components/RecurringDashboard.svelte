@@ -144,7 +144,9 @@
 
 <section class="mb-8" aria-label="Konten">
 	<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Konten</h2>
-	<ul class="grid gap-3 sm:grid-cols-2">
+	<!-- Two cards side by side on a tablet; in a desktop column (from 80rem) one, else the names
+	     and the card rows get squeezed. -->
+	<ul class="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
 		{#each accounts as a (a.id)}
 			<li class="flex flex-col overflow-hidden rounded-[var(--radius-card)] bg-card">
 				<a
@@ -261,7 +263,7 @@
 				onclick={() => (side = value)}
 				class={[
 					'rounded-[8px] py-1.5',
-					side === value ? 'bg-card font-semibold shadow-sm' : 'text-label-2'
+					side === value ? 'bg-segment font-semibold shadow-sm' : 'text-label-2'
 				]}
 			>
 				{label}
@@ -274,6 +276,7 @@
 				{slices}
 				label="{sideLabel} der Dauerposten nach Kategorie"
 				center={formatEuro(categorySum)}
+				legend={false}
 			/>
 		{/key}
 		<ul
@@ -309,7 +312,8 @@
 									style:background-color={accountColorCss(c.color)}
 								></span>
 							</span>
-							<span class="mt-1 block truncate text-[13px] text-label-2 tabular">
+							<!-- Wraps: the subcategories with their sums are the point of the line. -->
+							<span class="mt-1 block text-[13px] break-words text-label-2 tabular">
 								{share(c.amount, categorySum)} % · {c.count} Posten{c.subs.length > 1 ||
 								(c.subs.length === 1 && c.subs[0].name !== 'allgemein')
 									? ` · ${c.subs.map((s) => `${s.name} ${formatEuro(s.amount)}`).join(' · ')}`

@@ -62,6 +62,21 @@
 		return new Date(`${month}-15T12:00:00Z`).toLocaleDateString('de-DE', { month: 'short' });
 	}
 
+	/** "Januar" (the year stands above the tiles). */
+	function monthName(month: string) {
+		return new Date(`${month}-15T12:00:00Z`).toLocaleDateString('de-DE', { month: 'long' });
+	}
+
+	/**
+	 * Scrolls a row of chips sideways so that the current one is visible (phones: the chosen
+	 * view or month would otherwise be cut off after a navigation).
+	 */
+	function showCurrent(nav: HTMLElement) {
+		const current = nav.querySelector<HTMLElement>('[aria-current]');
+		if (!current || nav.scrollWidth <= nav.clientWidth) return;
+		nav.scrollLeft = current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2;
+	}
+
 	function percent(v: number) {
 		const text = Math.abs(v * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 });
 		return `${v > 0 ? '+' : v < 0 ? '−' : ''}${text} %`;
@@ -130,7 +145,14 @@
 </script>
 
 <Page title="Auswertungen">
-	<nav aria-label="Ansicht" class="mb-4 flex gap-1 overflow-x-auto rounded-full bg-fill p-1">
+	<nav
+		aria-label="Ansicht"
+		class="relative mb-4 flex gap-1 overflow-x-auto rounded-full bg-fill p-1"
+		{@attach (nav: HTMLElement) => {
+			void data.view;
+			showCurrent(nav);
+		}}
+	>
 		{#each VIEWS as v (v.value)}
 			<a
 				href={resolve(`auswertungen?${q({ ansicht: v.value })}`)}
@@ -158,7 +180,14 @@
 	{/if}
 
 	{#if data.categories}
-		<nav aria-label="Zeitraum" class="mb-4 flex gap-2 overflow-x-auto pb-1">
+		<nav
+			aria-label="Zeitraum"
+			class="relative mb-4 flex gap-2 overflow-x-auto pb-1"
+			{@attach (nav: HTMLElement) => {
+				void data.period;
+				showCurrent(nav);
+			}}
+		>
 			{#each data.periods ?? [] as p (p)}
 				<a
 					href={resolve(`auswertungen?${q({ ansicht: 'kategorien', zeitraum: p })}`)}
@@ -183,7 +212,7 @@
 					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 				>
 					{#each data.categories as c (c.id ?? 'none')}
-						<li aria-label={c.name}>
+						<li aria-label={c.name} class="break-inside-avoid">
 							<button
 								type="button"
 								class="block w-full px-4 py-2.5 text-left active:bg-fill"
@@ -292,9 +321,17 @@
 						onclick={() => openMonth(m.month)}
 						data-drill-month={m.month}
 					>
-						<span class="flex-1 text-accent">{monthLabel(m.month)}</span>
-						<span class="text-income tabular">+{formatEuro(m.income)}</span>
-						<span class="w-28 text-right tabular">−{formatEuro(m.expenses)}</span>
+						<span class="min-w-0 flex-1 truncate text-accent">{monthLabel(m.month)}</span>
+						{#if m.income || m.expenses}
+							<span class="flex shrink-0 flex-col items-end sm:flex-row sm:gap-3">
+								<span class="text-income tabular sm:w-28 sm:text-right">
+									+{formatEuro(m.income)}
+								</span>
+								<span class="tabular sm:w-28 sm:text-right">−{formatEuro(m.expenses)}</span>
+							</span>
+						{:else}
+							<span class="shrink-0 text-[15px] text-label-2">keine Buchungen</span>
+						{/if}
 					</button>
 				</li>
 			{/each}
@@ -348,24 +385,24 @@
 	{:else if data.comparison && data.periods && data.totals && data.compareYear}
 		{@const y = data.compareYear}
 		{@const t = data.totals}
-		<nav aria-label="Jahr" class="mb-4 flex items-center gap-3">
+		<nav aria-label="Jahr" class="mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
 			<a
 				href={resolve(`auswertungen?${q({ ansicht: 'vergleich', jahr: y - 1 })}`)}
-				class="text-accent"
+				class="flex min-h-11 items-center justify-self-start px-1 text-accent tabular"
 				aria-label="Vorjahr"
 			>
 				‹ {y - 1}
 			</a>
-			<span class="flex-1 text-center text-[17px] font-semibold">{y} gegen {y - 1}</span>
+			<span class="text-center text-[17px] font-semibold tabular">{y} gegen {y - 1}</span>
 			{#if y < (data.currentYear ?? y)}
 				<a
 					href={resolve(`auswertungen?${q({ ansicht: 'vergleich', jahr: y + 1 })}`)}
-					class="text-accent"
+					class="flex min-h-11 items-center justify-self-end px-1 text-accent tabular"
 					aria-label="Folgejahr"
 				>
 					{y + 1} ›
 				</a>
-			{:else}<span class="w-12"></span>{/if}
+			{:else}<span></span>{/if}
 		</nav>
 		<section class="mb-6 rounded-[var(--radius-card)] bg-card p-5" aria-label="Summen im Vergleich">
 			<p class="text-[13px] text-label-2">
@@ -381,12 +418,21 @@
 						<span
 							class={[
 								'block text-[13px]',
-								t.now.expenses > t.before.expenses ? 'text-danger' : 'text-income'
+								t.now.expenses > t.before.expenses
+									? 'text-danger'
+									: t.now.expenses < t.before.expenses
+										? 'text-income'
+										: 'text-label-2'
 							]}
 						>
-							{t.now.expenses >= t.before.expenses ? '+' : '−'}{formatEuro(
-								Math.abs(t.now.expenses - t.before.expenses)
-							)} gegenüber {formatEuro(t.before.expenses)}
+							{t.now.expenses === t.before.expenses
+								? 'gleich'
+								: `${t.now.expenses > t.before.expenses ? '+' : '−'}${formatEuro(
+										Math.abs(t.now.expenses - t.before.expenses)
+									)}`}
+						</span>
+						<span class="block text-[13px] text-label-2">
+							vorher {formatEuro(t.before.expenses)}
 						</span>
 					</dd>
 				</div>
@@ -401,11 +447,7 @@
 		</section>
 		<section class="mb-8" aria-label="Vergleich je Kategorie">
 			<h2 class="mb-1.5 flex px-4 text-[13px] text-label-2 uppercase">
-				<span class="flex-1">Je Kategorie</span><span class="w-24 text-right">{y}</span><span
-					class="w-24 text-right"
-				>
-					{y - 1}
-				</span>
+				<span class="flex-1">Je Kategorie</span><span class="tabular">{y}</span>
 			</h2>
 			{#if data.comparison.length}
 				<ul
@@ -426,22 +468,26 @@
 							>
 								<span class="flex items-baseline gap-2">
 									<span
-										class="size-2.5 shrink-0 rounded-full"
+										class="size-2.5 shrink-0 self-center rounded-full"
 										style:background-color={accountColorCss(r.color)}
 									></span>
-									<span class="flex-1 truncate text-accent">{r.name}</span>
-									<span class="w-24 text-right tabular">{formatEuro(r.now)}</span>
-									<span class="w-24 text-right text-label-2 tabular">{formatEuro(r.before)}</span>
+									<span class="min-w-0 flex-1 truncate text-accent">{r.name}</span>
+									<span class="shrink-0 tabular">{formatEuro(r.now)}</span>
 								</span>
-								<span
-									class={[
-										'block text-right text-[13px] tabular',
-										r.diff > 0 ? 'text-danger' : r.diff < 0 ? 'text-income' : 'text-label-2'
-									]}
-								>
-									{r.diff === 0
-										? 'gleich'
-										: `${r.diff > 0 ? '+' : '−'}${formatEuro(Math.abs(r.diff))}${r.ratio !== null ? ` (${percent(r.ratio)})` : ''}`}
+								<span class="flex items-baseline gap-2 pl-[1.125rem] text-[13px] tabular">
+									<span class="min-w-0 flex-1 truncate text-label-2">
+										{y - 1}: {formatEuro(r.before)}
+									</span>
+									<span
+										class={[
+											'shrink-0',
+											r.diff > 0 ? 'text-danger' : r.diff < 0 ? 'text-income' : 'text-label-2'
+										]}
+									>
+										{r.diff === 0
+											? 'gleich'
+											: `${r.diff > 0 ? '+' : '−'}${formatEuro(Math.abs(r.diff))}${r.ratio !== null ? ` (${percent(r.ratio)})` : ''}`}
+									</span>
 								</span>
 							</button>
 						</li>
@@ -484,6 +530,9 @@
 			Sparquote: was netto auf Sparbücher umgebucht wurde ÷ Einnahmen der Girokonten. Alle Konten,
 			die du siehst.
 		</p>
+		<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">
+			Auf Sparbücher umgebucht je Monat
+		</h2>
 		<BarChart
 			label="Sparquote je Monat"
 			labels={m.months.map((x) => short(x.month))}
@@ -506,12 +555,16 @@
 								href={resolve(`dauerposten/${p.id}`)}
 								class="flex min-h-11 items-center gap-3 px-4 py-2 active:bg-fill"
 							>
-								<span class="flex-1 truncate">{p.name}</span>
+								<span class="min-w-0 flex-1 truncate">{p.name}</span>
 								<span
-									class={['tabular', (p.perYear ?? p.change) > 0 ? 'text-danger' : 'text-income']}
+									class={[
+										'shrink-0 tabular',
+										(p.perYear ?? p.change) > 0 ? 'text-danger' : 'text-income'
+									]}
 								>
 									{p.perYear !== null ? `${percent(p.perYear)} / Jahr` : percent(p.change)}
 								</span>
+								<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
 							</a>
 						</li>
 					{/each}
@@ -537,10 +590,11 @@
 							>
 								<span class="min-w-0 flex-1">
 									<span class="block truncate text-[17px]">{p.name}</span>
+									<span class="block truncate text-[15px] tabular">
+										{formatEuro(p.first.amount)} → {formatEuro(p.current.amount)}
+									</span>
 									<span class="block truncate text-[13px] text-label-2 tabular">
-										{formatEuro(p.first.amount)} ({formatDay(p.first.validFrom)}) → {formatEuro(
-											p.current.amount
-										)} ({formatDay(p.current.validFrom)})
+										{formatDay(p.first.validFrom)} → {formatDay(p.current.validFrom)}
 									</span>
 								</span>
 								<span class="shrink-0 text-right">
@@ -566,18 +620,18 @@
 			</p>
 		</section>
 	{:else if data.calendar}
-		<nav aria-label="Jahr" class="mb-4 flex items-center gap-3">
+		<nav aria-label="Jahr" class="mb-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
 			<a
 				href={resolve(`auswertungen?${q({ ansicht: 'kalender', jahr: data.year - 1 })}`)}
-				class="text-accent"
+				class="flex min-h-11 items-center justify-self-start px-1 text-accent tabular"
 				aria-label="Vorjahr"
 			>
 				‹ {data.year - 1}
 			</a>
-			<span class="flex-1 text-center text-[17px] font-semibold">{data.year}</span>
+			<span class="text-center text-[17px] font-semibold tabular">{data.year}</span>
 			<a
 				href={resolve(`auswertungen?${q({ ansicht: 'kalender', jahr: data.year + 1 })}`)}
-				class="text-accent"
+				class="flex min-h-11 items-center justify-self-end px-1 text-accent tabular"
 				aria-label="Folgejahr"
 			>
 				{data.year + 1} ›
@@ -601,7 +655,7 @@
 							data.month === m.month && 'ring-2 ring-accent'
 						]}
 					>
-						<span class="block text-[13px] text-label-2">{monthLabel(m.month)}</span>
+						<span class="block text-[13px] text-label-2">{monthName(m.month)}</span>
 						<span class="block text-[17px] font-semibold tabular">{formatEuro(m.expenses)}</span>
 						<span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-fill">
 							<span
@@ -610,9 +664,9 @@
 							></span>
 						</span>
 						{#each m.top as t (t.id + t.date)}
-							<span class="mt-1 block truncate text-[12px] text-label-2">
-								{t.name}
-								{formatEuro(t.amount)}
+							<span class="mt-1 flex gap-1.5 text-[12px] text-label-2">
+								<span class="min-w-0 flex-1 truncate">{t.name}</span>
+								<span class="shrink-0 tabular">{formatEuro(t.amount)}</span>
 							</span>
 						{/each}
 					</a>

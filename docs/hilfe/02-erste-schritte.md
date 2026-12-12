@@ -108,3 +108,9 @@ Rutscht das Konto nach Plan ins Minus oder reicht der Dispo nicht, zeigt die Kon
 Die Startseite zeigt den Haushalt auf einen Blick. Ganz oben steht **Verfügbar** mit jedem Girokonto einzeln, darunter die Summe aller Konten, dann die nächsten Zahlungen, bald kündbare Verträge, Budgets, offene Überweisungen und Hinweise wie neue Abos oder Preiserhöhungen. Ein Sparvorschlag am Gehaltstag steht ganz unten.
 
 Dazu kommen Grafiken: der **Vermögensverlauf** der letzten sechs Monate mit gestrichelter Vorschau auf die nächsten 30 Tage, die **Ausgaben des Monats nach Kategorie** als Ring, **Einnahmen und Ausgaben** der letzten sechs Monate und je Girokonto eine kleine Linie bis zum Stichtag – der rote Punkt markiert den tiefsten Stand. Budgets und Sparziele zeigen ihren Fortschritt als Ring.
+
+## Bedienung am Handy
+
+Das runde **Plus** über der Tab-Leiste öffnet die Schnellerfassung. Auf Seiten mit eigenem Anlegen-Formular (Konten, Buchungen, Dauerposten, Sparziele, Kategorien …) legt es direkt dort an.
+
+Bei langen Formularen bleibt der Knopf **Sichern** beim Scrollen unten am Bildschirm stehen – du musst nicht bis ans Ende scrollen. Nach dem Speichern bestätigt die App kurz in der Mitte des Bildschirms: **Erfolgreich gespeichert**.

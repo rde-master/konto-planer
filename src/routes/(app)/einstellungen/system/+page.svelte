@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import Page from '#lib/components/Page.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { formatDateTime } from '#lib/dates.js';
 	import { formatBytes, formatDuration } from '#lib/system.js';
 	import type { PageProps } from './$types';
@@ -17,6 +18,13 @@
 	const list =
 		'divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card';
 	const head = 'mb-1.5 px-4 text-[13px] text-label-2 uppercase';
+	/** "PostgreSQL 17.2" → "17.2": the row already says PostgreSQL. */
+	const pgVersion = $derived(s.database.version.replace(/^PostgreSQL\s+/i, ''));
+	/** A job's count of zero says nothing; errors stand on their own line. */
+	function jobNote(message: string | null, ok: boolean | null) {
+		if (!message || ok === false || message === '0') return '';
+		return ` · ${message}`;
+	}
 </script>
 
 <Page title="Systemstatus" back={{ path: 'einstellungen', label: 'Einstellungen' }}>
@@ -37,7 +45,9 @@
 		<h2 class={head}>Version</h2>
 		<ul class={list}>
 			<li class={row}>
-				<span class="flex-1">Konto Planer</span><span class="text-label-2">{s.version}</span>
+				<span class="flex-1">Konto Planer</span><span class="text-label-2 tabular">
+					{s.version}
+				</span>
 			</li>
 			<li class={row}>
 				<span class="flex-1">Update</span>
@@ -50,20 +60,20 @@
 				{/if}
 			</li>
 			<li class={row}>
-				<span class="flex-1">Läuft seit</span><span class="text-label-2">
+				<span class="flex-1">Läuft seit</span><span class="text-label-2 tabular">
 					{formatDateTime(s.startedAt)}
 				</span>
 			</li>
 			<li class={row}>
-				<span class="flex-1">Node.js</span><span class="text-label-2">{s.node}</span>
+				<span class="flex-1">Node.js</span><span class="text-label-2 tabular">{s.node}</span>
 			</li>
 		</ul>
 		<form method="POST" action="?/update" use:enhance class="mt-3">
 			<Button type="submit" variant="tinted">Auf Update prüfen</Button>
 		</form>
 		<p class="mt-1.5 px-4 text-[13px] text-label-2">
-			Fragt nur die öffentliche Release-Liste auf GitHub ab. Update: docker compose pull &amp;&amp;
-			docker compose up -d.
+			Fragt nur die öffentliche Release-Liste auf GitHub ab. Update:
+			<code class="font-mono">docker compose pull &amp;&amp; docker compose up -d</code>
 		</p>
 	</section>
 
@@ -87,11 +97,14 @@
 						</span>
 					</p>
 					{#if j.run}
-						<p class="text-[13px] text-label-2">
+						<p class="text-[13px] text-label-2 tabular">
 							{formatDateTime(j.run.startedAt)}{j.run.durationMs !== null
 								? ` · ${formatDuration(j.run.durationMs)}`
-								: ''}{j.run.message ? ` · ${j.run.message}` : ''}
+								: ''}{jobNote(j.run.message, j.run.ok)}
 						</p>
+						{#if j.run.ok === false && j.run.message}
+							<p class="text-[13px] break-words text-danger">{j.run.message}</p>
+						{/if}
 					{/if}
 				</li>
 			{/each}
@@ -149,16 +162,18 @@
 		<h2 class={head}>Datenbank und Speicher</h2>
 		<ul class={list}>
 			<li class={row}>
-				<span class="flex-1">PostgreSQL</span><span class="text-label-2">{s.database.version}</span>
+				<span class="flex-1">PostgreSQL</span><span class="text-label-2 tabular">
+					{pgVersion}
+				</span>
 			</li>
 			<li class={row}>
-				<span class="flex-1">Größe der Datenbank</span><span class="text-label-2">
+				<span class="flex-1">Größe der Datenbank</span><span class="text-label-2 tabular">
 					{formatBytes(s.database.size)}
 				</span>
 			</li>
 			<li class={row}>
 				<span class="flex-1">Inhalt</span>
-				<span class="text-right text-label-2">
+				<span class="text-right text-label-2 tabular">
 					{s.database.accounts} Konten · {s.database.items} Dauerposten · {s.database.bookings} Buchungen
 					·
 					{s.database.users} Benutzer
@@ -166,14 +181,14 @@
 			</li>
 			<li class={row}>
 				<span class="flex-1">Anhänge</span>
-				<span class="text-label-2">
+				<span class="text-label-2 tabular">
 					{s.storage.attachments.files} Dateien · {formatBytes(s.storage.attachments.bytes)}
 				</span>
 			</li>
 			<li class={row}>
 				<span class="flex-1">Sicherungen</span>
-				<span class="text-label-2">
-					{s.storage.backups.files} · {formatBytes(s.storage.backups.bytes)}
+				<span class="text-label-2 tabular">
+					{s.storage.backups.files} Dateien · {formatBytes(s.storage.backups.bytes)}
 				</span>
 			</li>
 		</ul>
@@ -218,8 +233,12 @@
 			<Button type="submit" disabled={pending}>{pending ? 'Sichere …' : 'Jetzt sichern'}</Button>
 		</form>
 		<p class="mt-1.5 px-4 text-[13px] text-label-2">
-			pg_dump im Datenvolume (data/backups); die neuesten zehn bleiben. Zurückspielen mit
-			pg_restore.
+			Mit pg_dump im Datenvolume (data/backups); die neuesten zehn bleiben.
 		</p>
+		<HelpLink
+			chapter="einrichtung"
+			anchor="sicherung-und-wiederherstellung"
+			label="Sicherung zurückspielen"
+		/>
 	</section>
 </Page>

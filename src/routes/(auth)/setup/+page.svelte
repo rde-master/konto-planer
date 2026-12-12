@@ -12,7 +12,8 @@
 
 <h1 class="mb-1 text-center text-[22px] font-bold">Willkommen</h1>
 <p class="mb-6 text-center text-[15px] text-label-2">
-	Lege das erste Konto für den Admin an. Weitere Benutzer legt der Admin später selbst an.
+	Lege zuerst deinen Zugang als Admin an. Weitere Benutzer legst du danach unter Einstellungen ›
+	Benutzer an.
 </p>
 
 <form

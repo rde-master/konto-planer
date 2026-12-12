@@ -1,8 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { takeFab } from '#lib/fab.svelte.js';
 	import Plus from '@lucide/svelte/icons/plus';
 	import Gauge from '@lucide/svelte/icons/gauge';
+	import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Page from '#lib/components/Page.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import Button from '#lib/components/Button.svelte';
@@ -53,6 +56,8 @@
 		key++;
 		open = true;
 	}
+	// Phones: the round plus at the bottom opens this page's form – one plus, not two.
+	$effect(() => takeFab('Budget anlegen', () => start(null)));
 
 	const BAR: Record<string, string> = {
 		ok: 'bg-accent',
@@ -67,7 +72,7 @@
 			type="button"
 			aria-label="Budget anlegen"
 			onclick={() => start(null)}
-			class="grid size-11 place-items-center rounded-full text-accent glass active:opacity-60"
+			class="hidden size-11 place-items-center rounded-full text-accent glass active:opacity-60 md:grid"
 		>
 			<Plus class="size-6" strokeWidth={2.2} />
 		</button>
@@ -86,13 +91,24 @@
 		</p>
 	{/if}
 
+	<!-- Arrows instead of the neighbouring months' names: the current month stays on one line. -->
 	<nav aria-label="Monat" class="mb-4 flex items-center gap-3">
-		<a href={resolve(`budgets?monat=${prev}`)} class="text-accent" aria-label="Vormonat">
-			‹ {monthLabel(prev)}
+		<a
+			href={resolve(`budgets?monat=${prev}`)}
+			class="grid size-11 shrink-0 place-items-center rounded-full bg-card text-accent active:opacity-60"
+			aria-label="Vormonat"
+			title={monthLabel(prev)}
+		>
+			<ChevronLeft class="size-6" strokeWidth={2.2} />
 		</a>
 		<span class="flex-1 text-center text-[17px] font-semibold">{monthLabel(data.month)}</span>
-		<a href={resolve(`budgets?monat=${next}`)} class="text-accent" aria-label="Folgemonat">
-			{monthLabel(next)} ›
+		<a
+			href={resolve(`budgets?monat=${next}`)}
+			class="grid size-11 shrink-0 place-items-center rounded-full bg-card text-accent active:opacity-60"
+			aria-label="Folgemonat"
+			title={monthLabel(next)}
+		>
+			<ChevronRight class="size-6" strokeWidth={2.2} />
 		</a>
 	</nav>
 
@@ -101,8 +117,8 @@
 			<Gauge class="mx-auto mb-3 size-10 text-label-3" />
 			<p class="text-[17px] font-semibold">Noch keine Budgets</p>
 			<p class="mt-1 text-[15px] text-label-2">
-				Lege für eine Kategorie eine Monatsgrenze fest, z. B. 400 € für Lebensmittel. Die App zeigt,
-				wie viel davon schon ausgegeben ist.
+				Lege mit „+“ für eine Kategorie eine Monatsgrenze fest, z. B. 400 € für Lebensmittel. Die
+				App zeigt, wie viel davon schon ausgegeben ist.
 			</p>
 		</div>
 	{:else}

@@ -12,6 +12,7 @@
 	import { templateValuesFromInput, type TemplateFormValues } from '#lib/templates.js';
 	import { accountColorCss } from '#lib/colors.js';
 	import { formatEuro, formatEuroInput } from '#lib/money.js';
+	import { takeFab } from '#lib/fab.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -67,6 +68,8 @@
 		formKey++;
 		sheetOpen = true;
 	}
+	// Phones: the round plus at the bottom creates a template – one plus, not two.
+	$effect(() => takeFab('Vorlage anlegen', openCreate));
 
 	function openEdit(t: Template) {
 		editing = t;
@@ -103,7 +106,7 @@
 			type="button"
 			aria-label="Vorlage anlegen"
 			onclick={openCreate}
-			class="grid size-11 place-items-center rounded-full text-accent glass active:opacity-60"
+			class="hidden size-11 place-items-center rounded-full text-accent glass active:opacity-60 md:grid"
 		>
 			<Plus class="size-6" strokeWidth={2.2} />
 		</button>

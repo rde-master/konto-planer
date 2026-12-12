@@ -49,12 +49,7 @@
 			<PiggyBank class="size-5" strokeWidth={2.2} />
 		</span>
 		<span class="min-w-0 flex-1">
-			<span class="flex items-baseline gap-2">
-				<span class="flex-1 truncate text-[17px]">{goal.name}</span>
-				<span class="shrink-0 text-[15px] text-label-2 tabular">
-					{formatEuro(goal.allocated)} / {formatEuro(goal.targetAmount)}
-				</span>
-			</span>
+			<span class="block truncate text-[17px]">{goal.name}</span>
 			<span
 				class="mt-1 block h-1.5 overflow-hidden rounded-full bg-fill"
 				role="progressbar"
@@ -68,9 +63,12 @@
 					style:width="{Math.round(goal.progress * 100)}%"
 				></span>
 			</span>
-			{#if details}
-				<span class="mt-0.5 block truncate text-[13px] text-label-2">{details}</span>
-			{/if}
+			<!-- Amounts and details below the bar, so a long name is not cut short. -->
+			<span class="mt-0.5 block text-[13px] text-label-2">
+				<span class="text-label tabular">
+					{formatEuro(goal.allocated)} / {formatEuro(goal.targetAmount)}
+				</span>{#if details}<span> · {details}</span>{/if}
+			</span>
 		</span>
 		<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
 	</a>

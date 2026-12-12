@@ -53,8 +53,8 @@
 						class="size-5 shrink-0 accent-[var(--kp-accent)]"
 					/>
 					<span class="min-w-0 flex-1">
-						<span class="block truncate text-[17px]">{candidateTitle(c)}</span>
-						<span class="block truncate text-[13px] text-label-2">
+						<span class="line-clamp-2 block text-[17px] break-words">{candidateTitle(c)}</span>
+						<span class="line-clamp-2 block text-[13px] break-words text-label-2">
 							{formatDay(c.bookingDate)}{c.fit ? ` · ${FIT_LABELS[c.fit]}` : ''}{c.purpose &&
 							c.purpose !== candidateTitle(c)
 								? ` · ${c.purpose}`
