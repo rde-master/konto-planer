@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.108.0] – Import-Vorschau: alle auswählen und nach Status filtern
+
+### Neu
+
+- **Alle oder keine auswählen**: In der Vorschau eines Imports setzt oder entfernt ein Tipp alle Haken auf einmal; darüber steht, wie viele Zeilen übernommen werden
+- **Nach Status filtern**: Knöpfe über der Liste zeigen nur die neuen Buchungen, die zu Dauerposten gehörenden, die ersetzenden, die Umbuchungen oder die Dubletten – jeweils mit Anzahl. Der Filter blendet nur aus: ausgeblendete Zeilen werden mit ihrem Haken trotzdem übernommen
 ## [0.107.0] – Rückfrage vor dem Widerrufen
 
 ### Neu

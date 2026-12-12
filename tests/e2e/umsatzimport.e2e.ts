@@ -113,12 +113,39 @@ test('preview: recurring items, transfers, suggestions, missing bookings', async
 
 	const missing = page.getByRole('region', { name: 'Ohne echte Buchung' });
 	await expect(missing.getByRole('link', { name: /Hausrat/ })).toHaveCount(2);
+
+	// Filter by status: only the transfers are shown; "Keine auswählen" unticks just them.
+	const filters = page.getByRole('group', { name: 'Zeilen filtern' });
+	await expect(filters.getByRole('button', { name: 'Alle 11' })).toHaveAttribute(
+		'aria-pressed',
+		'true'
+	);
+	await expect(filters.getByRole('button', { name: 'Dublette 1' })).toBeVisible();
+	await expect(filters.getByRole('button', { name: /^Ersetzt/ })).toHaveCount(0);
+	await expect(page.getByText('10 von 10 ausgewählt')).toBeVisible();
+	await filters.getByRole('button', { name: /^Umbuchung/ }).click();
+	await expect(list.getByRole('listitem', { name: 'Zeile 4' })).toBeVisible();
+	await expect(list.getByRole('listitem', { name: 'Zeile 5' })).toBeHidden();
+	await page.getByRole('button', { name: 'Keine auswählen' }).click();
+	await expect(page.getByRole('checkbox', { name: 'Zeile 4 übernehmen' })).not.toBeChecked();
+	await filters.getByRole('button', { name: 'Alle 11' }).click();
+	await expect(page.getByRole('checkbox', { name: 'Zeile 5 übernehmen' })).toBeChecked();
+	await expect(page.getByRole('checkbox', { name: 'Zeile 4 übernehmen' })).not.toBeChecked();
+	await page.getByRole('button', { name: 'Alle auswählen' }).click();
+	await expect(page.getByRole('checkbox', { name: 'Zeile 4 übernehmen' })).toBeChecked();
+	await expect(page.getByText('10 von 10 ausgewählt')).toBeVisible();
 });
 
 test('taking over: bookings, counter bookings, new items, balance check', async ({ page }) => {
 	await login(page);
 	await upload(page, FIXTURE);
-	// Leave out the supermarket (line 8); create the salary as recurring item.
+	// Leave out the supermarket (line 8); create the salary as recurring item. The filter only
+	// hides rows: the recurring items and transfers are taken over all the same.
+	await page
+		.getByRole('group', { name: 'Zeilen filtern' })
+		.getByRole('button', { name: /^Neu/ })
+		.click();
+	await expect(page.getByRole('listitem', { name: 'Zeile 5' })).toBeHidden();
 	await page.getByRole('checkbox', { name: 'Zeile 8 übernehmen' }).uncheck();
 	await page
 		.getByRole('checkbox', { name: 'Beispiel Maschinenbau GmbH als Dauerposten anlegen' })
