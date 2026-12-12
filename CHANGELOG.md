@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.113.0] – Protokoll fasst Wiederholungen zusammen
+
+### Neu
+
+- **Protokoll übersichtlicher**: Gleiche Einträge direkt hintereinander – etwa zehnmal „Konto geändert · Kreditkarte“ von derselben Person innerhalb weniger Minuten – stehen jetzt in einer Zeile „Konto geändert (10×)“. Die Zeile zeigt den neuesten Eintrag, der Pfeil daneben klappt die früheren auf; jeder öffnet wie bisher seine Details
 ## [0.112.0] – Empfänger nach Anzahl oder letzter Zahlung sortieren
 
 ### Neu

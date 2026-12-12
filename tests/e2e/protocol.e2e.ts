@@ -72,6 +72,39 @@ test('an edit is logged with before and after', async ({ page }) => {
 	await expect(sheet.getByText('Rolle')).toHaveCount(0);
 });
 
+test('repeated changes collapse into one row that can be expanded', async ({ page }) => {
+	await login(page, ADMIN.username, ADMIN.password);
+	for (const email of ['lena2@example.org', 'lena@example.org']) {
+		await page.goto('/einstellungen/benutzer');
+		await page.getByRole('link', { name: /Lena Sperre/ }).click();
+		await page.getByLabel('E-Mail (optional)').fill(email);
+		await page.getByRole('button', { name: 'Sichern' }).click();
+		await expect(page.getByRole('status')).toHaveText('Änderungen gesichert.');
+	}
+
+	await page.goto('/einstellungen/protokoll?bereich=user');
+	// The three edits of Lena in a row are one row; it opens the newest entry.
+	const run = row(page, 'Benutzer geändert', /Lena Sperre/);
+	await expect(run).toHaveCount(1);
+	await expect(run).toContainText(/\(3×\)/);
+	await run.click();
+	const sheet = page.getByRole('dialog', { name: 'Eintrag' });
+	await expect(sheet.getByText('lena2@example.org')).toBeVisible();
+	await expect(sheet.getByText('lena@example.org')).toBeVisible();
+	await sheet.getByRole('button', { name: 'Fertig' }).click();
+
+	await page.getByRole('button', { name: '2 frühere Einträge zeigen' }).click();
+	const earlier = page.locator('[data-run-entry]');
+	await expect(earlier).toHaveCount(2);
+	await earlier.last().click();
+	// The oldest edit set the address for the first time.
+	await expect(sheet.getByText('lena@example.org')).toBeVisible();
+	await expect(sheet.getByText('lena2@example.org')).toHaveCount(0);
+	await sheet.getByRole('button', { name: 'Fertig' }).click();
+	await page.getByRole('button', { name: 'Frühere Einträge ausblenden' }).click();
+	await expect(earlier).toHaveCount(0);
+});
+
 test('filters narrow the list and can be reset', async ({ page }) => {
 	await login(page, ADMIN.username, ADMIN.password);
 	await page.goto('/einstellungen/protokoll');

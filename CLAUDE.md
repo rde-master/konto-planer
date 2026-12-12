@@ -139,7 +139,7 @@ iOS-Stil (Liquid Glass): schwebende Tab-Leiste am Handy, Seitenleiste am Desktop
 
 - Öffentliches Repo (MIT). **Nur erfundene Testdaten.** Echte Bankexporte (`*.csv` außerhalb von `tests/fixtures/`), `.env` und Zugangsdaten nie einchecken.
 - Tokens nur als Hash speichern; SMTP- und Home-Assistant-Zugangsdaten verschlüsselt.
-- **Protokoll:** Jede Anlage, Änderung und Löschung schreibt mit `audit(tx, …)` aus `#lib/server/audit.js` in **derselben Transaktion** einen Eintrag; bei Änderungen nur die geänderten Felder (`diff()` aus `audit-rules.ts`). Neue Bereiche/Aktionen und Feldnamen in `src/lib/audit.ts` ergänzen (deutsche Bezeichnungen). Passwörter, Hashes, Tokens filtert `sanitize()` heraus – trotzdem nie absichtlich übergeben.
+- **Protokoll:** Jede Anlage, Änderung und Löschung schreibt mit `audit(tx, …)` aus `#lib/server/audit.js` in **derselben Transaktion** einen Eintrag; bei Änderungen nur die geänderten Felder (`diff()` aus `audit-rules.ts`). Neue Bereiche/Aktionen und Feldnamen in `src/lib/audit.ts` ergänzen (deutsche Bezeichnungen). Passwörter, Hashes, Tokens filtert `sanitize()` heraus – trotzdem nie absichtlich übergeben. Die Seite `/einstellungen/protokoll` fasst je Tag einer geladenen Seite (`?vor=` blättert wie bisher je 50) Folgen gleicher Einträge zusammen: rein `groupRuns()` in `src/lib/audit-runs.ts` (`sameKind()`: gleicher Benutzer, Aktion, Bereich und `entity_label`; Nachbarn höchstens `RUN_GAP_MS` = 2 Minuten auseinander). Die Zeile „… (N×)“ öffnet den neuesten Eintrag (E2E klicken weiter `.first()`), der Pfeil (`aria-expanded`, „N frühere Einträge zeigen“) klappt die übrigen auf (`data-run-entry`).
 
 ## Lokale Entwicklung
 
