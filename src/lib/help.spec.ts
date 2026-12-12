@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chapterFrom, renderHelp, searchHelp, slugify } from './help';
+import { chapterFrom, helpBlocks, renderHelp, searchHelp, slugify } from './help';
 
 describe('renderHelp', () => {
 	it('renders headings, lists, code and safe links', () => {
@@ -38,6 +38,39 @@ describe('renderHelp', () => {
 		expect(renderHelp('[GitHub](https://github.com)', '/hilfe')).toContain(
 			'<a href="https://github.com" rel="external noopener" target="_blank">GitHub</a>'
 		);
+	});
+});
+
+describe('helpBlocks', () => {
+	it('keeps code blocks as plain text between the HTML parts', () => {
+		const blocks = helpBlocks(
+			[
+				'Vorher:',
+				'',
+				'```',
+				'docker compose up -d <x>',
+				'echo "a & b"',
+				'```',
+				'',
+				'- danach'
+			].join('\n'),
+			'/hilfe'
+		);
+		expect(blocks).toEqual([
+			{ kind: 'html', html: '<p>Vorher:</p>' },
+			{ kind: 'code', code: 'docker compose up -d <x>\necho "a & b"' },
+			{ kind: 'html', html: '<ul>\n<li>danach</li>\n</ul>' }
+		]);
+	});
+	it('closes paragraphs and lists before a code block and keeps an unclosed one', () => {
+		const blocks = helpBlocks(['- eins', '```', 'ls'].join('\n'), '/hilfe');
+		expect(blocks).toEqual([
+			{ kind: 'html', html: '<ul>\n<li>eins</li>\n</ul>' },
+			{ kind: 'code', code: 'ls' }
+		]);
+	});
+	it('starts and ends with code without empty HTML parts', () => {
+		expect(helpBlocks('```\nls\n```', '/hilfe')).toEqual([{ kind: 'code', code: 'ls' }]);
 	});
 });
 

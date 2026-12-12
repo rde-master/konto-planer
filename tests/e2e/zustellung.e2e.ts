@@ -440,6 +440,11 @@ test('a manual transfer is reminded until it is marked as transferred', async ({
 		.getByRole('listitem', { name: 'Garagenmiete Melde' });
 	await expect(row).toContainText('Hausverwaltung Beispiel');
 	await expect(row).toContainText(/80,00\s€/);
+	// The amount copies as typed into a banking app: no thousands separator, no "€".
+	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+	await row.getByRole('button', { name: 'Betrag kopieren' }).click();
+	await expect(row.getByRole('button', { name: 'Betrag kopieren' })).toHaveText('Kopiert');
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('80,00');
 	await row.getByRole('button', { name: 'Überwiesen' }).click();
 	await expect(page.getByRole('status')).toHaveText('Garagenmiete Melde: als überwiesen abgehakt.');
 	await expect(page.getByRole('region', { name: 'Zu überweisen' })).toBeHidden();

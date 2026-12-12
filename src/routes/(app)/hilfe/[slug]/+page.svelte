@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Page from '#lib/components/Page.svelte';
+	import CopyButton from '#lib/components/CopyButton.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -8,9 +9,24 @@
 
 <Page title={data.title} back={{ path: 'hilfe', label: 'Hilfe' }} layout="narrow">
 	<article class="help rounded-[var(--radius-card)] bg-card p-5 text-[16px] leading-relaxed">
-		<!-- Rendered from docs/hilfe in the repo; renderHelp() escapes all text. -->
-		<!-- eslint-disable-next-line svelte/no-at-html-tags -->
-		{@html data.html}
+		{#each data.blocks as block, i (i)}
+			{#if block.kind === 'html'}
+				<!-- Rendered from docs/hilfe in the repo; helpBlocks() escapes all text. -->
+				<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+				{@html block.html}
+			{:else}
+				<!-- Code stays plain text: Svelte escapes it, the button copies it unchanged. -->
+				<div class="help-code relative">
+					<pre><code>{block.code}</code></pre>
+					<CopyButton
+						text={block.code}
+						label="Befehl kopieren"
+						caption="Kopieren"
+						class="absolute top-1.5 right-1.5 bg-card text-[13px]"
+					/>
+				</div>
+			{/if}
+		{/each}
 	</article>
 	{#if data.next}
 		<a
@@ -66,6 +82,17 @@
 		padding: 0.75rem;
 		font-size: 13px;
 		line-height: 1.6;
+	}
+	/* The wrapper takes the spacing, so the copy button sits in the corner of the box. */
+	.help-code {
+		margin: 0.5rem 0;
+	}
+	.help-code pre {
+		margin: 0;
+	}
+	/* Room for the copy button in the top right corner of a command. */
+	.help-code:has(:global([data-copy-button])) pre {
+		padding-top: 2.5rem;
 	}
 	.help :global(a) {
 		color: var(--color-accent);

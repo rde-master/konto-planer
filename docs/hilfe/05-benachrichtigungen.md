@@ -44,4 +44,4 @@ Unter **Einstellungen › Meine Benachrichtigungen** wählt jeder selbst, je Weg
 
 ## Erinnerung an Überweisungen
 
-Dauerposten mit Zahlart „manuell“ erscheinen rechtzeitig unter **Zu überweisen** auf der Übersicht. Nach dem Überweisen **Überwiesen** tippen – oder der nächste Import erledigt das.
+Dauerposten mit Zahlart „manuell“ erscheinen rechtzeitig unter **Zu überweisen** auf der Übersicht. Das Symbol zum Kopieren neben der IBAN legt sie ohne Leerzeichen in die Zwischenablage, das neben dem Betrag den Betrag ohne Tausenderpunkt und ohne „€“ (z. B. „1234,56“) – so fügst du beides direkt in die Banking-App ein. Nach dem Überweisen **Überwiesen** tippen – oder der nächste Import erledigt das.

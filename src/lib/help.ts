@@ -43,9 +43,16 @@ function inline(text: string, base: string): string {
 	return out;
 }
 
-/** Renders the Markdown subset used in docs/hilfe (headings, paragraphs, lists, code, links). */
-export function renderHelp(md: string, base: string): string {
-	const out: string[] = [];
+/** A piece of a help page: rendered HTML, or a code block kept as plain text (copy button). */
+export type HelpBlock = { kind: 'html'; html: string } | { kind: 'code'; code: string };
+
+/**
+ * Renders the Markdown subset used in docs/hilfe (headings, paragraphs, lists, code, links).
+ * Code blocks stay plain text, so the page can show them with a copy button.
+ */
+export function helpBlocks(md: string, base: string): HelpBlock[] {
+	const blocks: HelpBlock[] = [];
+	let out: string[] = [];
 	let list: 'ul' | 'ol' | null = null;
 	let para: string[] = [];
 	let code: string[] | null = null;
@@ -57,10 +64,18 @@ export function renderHelp(md: string, base: string): string {
 		if (list) out.push(`</${list}>`);
 		list = null;
 	};
+	const flushHtml = () => {
+		if (out.length) blocks.push({ kind: 'html', html: out.join('\n') });
+		out = [];
+	};
+	const pushCode = (lines: string[]) => {
+		flushHtml();
+		blocks.push({ kind: 'code', code: lines.join('\n') });
+	};
 	for (const raw of md.split(/\r?\n/)) {
 		if (code) {
 			if (raw.startsWith('```')) {
-				out.push(`<pre><code>${escape(code.join('\n'))}</code></pre>`);
+				pushCode(code);
 				code = null;
 			} else code.push(raw);
 			continue;
@@ -105,10 +120,18 @@ export function renderHelp(md: string, base: string): string {
 		closeList();
 		para.push(line.trim());
 	}
-	if (code) out.push(`<pre><code>${escape(code.join('\n'))}</code></pre>`);
+	if (code) pushCode(code);
 	flushPara();
 	closeList();
-	return out.join('\n');
+	flushHtml();
+	return blocks;
+}
+
+/** The whole help page as safe HTML (code blocks as `<pre><code>`). */
+export function renderHelp(md: string, base: string): string {
+	return helpBlocks(md, base)
+		.map((b) => (b.kind === 'html' ? b.html : `<pre><code>${escape(b.code)}</code></pre>`))
+		.join('\n');
 }
 
 /** Chapter from a file: first "# " line is the title; slug from the file name without number. */

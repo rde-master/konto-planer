@@ -14,6 +14,8 @@ Mit `docker compose -f docker-compose.demo.yml up -d` startet eine **Demo** unte
 
 ## Installation
 
+Befehle in grauen Kästen kopierst du mit **Kopieren** oben rechts im Kasten.
+
 ```
 git clone https://github.com/rde-master/konto-planer.git
 cd konto-planer

@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.109.0] – Kopieren mit einem Tipp
+
+### Neu
+
+- **Zu überweisen**: IBAN und Betrag lassen sich auf der Übersicht mit einem Tipp kopieren – die IBAN ohne Leerzeichen, der Betrag wie „1234,56“, passend zum Einfügen in die Banking-App
+- **Hilfe**: Befehle in den grauen Kästen haben einen Knopf „Kopieren“
+- Kopieren bestätigt sich überall kurz mit „Kopiert“, auch bei den Adressen der iOS Kurzbefehle
 ## [0.108.0] – Import-Vorschau: alle auswählen und nach Status filtern
 
 ### Neu
