@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import Page from '#lib/components/Page.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import ConfirmForm from '#lib/components/ConfirmForm.svelte';
 	import { CALENDAR_KINDS, CALENDAR_KIND_LABELS } from '#lib/ical.js';
 	import { formatDateTime } from '#lib/dates.js';
 	import type { PageProps } from './$types';
@@ -97,15 +98,25 @@
 				? `, zuletzt abgerufen ${formatDateTime(data.feed.lastFetchedAt)}`
 				: ', noch nicht abgerufen'}.
 		</p>
-		<form method="POST" action="?/create" use:enhance class="mt-3">
+		<ConfirmForm
+			action="?/create"
+			class="mt-3"
+			variant="tinted"
+			label="Neuen Link erzeugen"
+			title="Neuen Link erzeugen?"
+			text="Der bisherige Link funktioniert danach nicht mehr: Kalender, die ihn abonniert haben, bekommen keine Termine mehr, bis du dort den neuen Link abonnierst."
+		>
 			{#each [...included] as kind (kind)}<input type="hidden" name="include" value={kind} />{/each}
-			<Button type="submit" variant="tinted">Neuen Link erzeugen</Button>
-		</form>
+		</ConfirmForm>
 		<p class="mt-1.5 px-4 text-[13px] text-label-2">
 			Der bisherige Link funktioniert dann nicht mehr.
 		</p>
-		<form method="POST" action="?/delete" use:enhance class="mt-3">
-			<Button type="submit" variant="destructive">Abo beenden</Button>
-		</form>
+		<ConfirmForm
+			action="?/delete"
+			class="mt-3"
+			label="Abo beenden"
+			title="Abo beenden?"
+			text="Der Abo-Link funktioniert danach nicht mehr; abonnierte Kalender bekommen keine Termine mehr. Das lässt sich nicht rückgängig machen – für ein neues Abo erzeugst du einen neuen Link."
+		/>
 	{/if}
 </Page>

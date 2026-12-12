@@ -61,6 +61,10 @@ test('the subscription link delivers the chosen events', async ({ page, playwrig
 
 	// A new link makes the old one useless.
 	await page.getByRole('button', { name: 'Neuen Link erzeugen' }).click();
+	await page
+		.getByRole('dialog', { name: 'Neuen Link erzeugen?' })
+		.getByRole('button', { name: 'Neuen Link erzeugen' })
+		.click();
 	await expect(page.getByTestId('calendar-link')).not.toHaveText(link);
 	res = await anonymous.get(link);
 	expect(res.status()).toBe(404);

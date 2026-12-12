@@ -67,6 +67,12 @@ test('a shortcut gets its access, books with the amount alone and is revoked', a
 	await page.goto('/kurzbefehle');
 	await expect(access).not.toContainText('noch nicht benutzt');
 	await access.getByRole('button', { name: 'Widerrufen' }).click();
+	// Nothing happens before the sheet is confirmed.
+	await expect(access).toHaveCount(1);
+	await page
+		.getByRole('dialog', { name: 'Zugang widerrufen?' })
+		.getByRole('button', { name: 'Widerrufen' })
+		.click();
 	await expect(page.getByRole('status')).toHaveText('Zugang widerrufen.');
 	await expect(access).toHaveCount(0);
 	res = await api.post(url, { headers, data: { amount: '1' } });

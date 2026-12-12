@@ -2,6 +2,7 @@
 	import { enhance } from '$app/forms';
 	import Page from '#lib/components/Page.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import ConfirmForm from '#lib/components/ConfirmForm.svelte';
 	import WidgetEditor from '#lib/components/WidgetEditor.svelte';
 	import ScriptBox from '#lib/components/ScriptBox.svelte';
 	import type { PageProps } from './$types';
@@ -40,14 +41,26 @@
 		<Button type="submit" save>Sichern</Button>
 	</form>
 
-	<form method="POST" action="?/renew" use:enhance class="mt-6">
-		<Button type="submit" variant="tinted">Neues Skript (neuer Zugang)</Button>
-	</form>
+	<ConfirmForm
+		action="?/renew"
+		class="mt-6"
+		variant="tinted"
+		label="Neues Skript (neuer Zugang)"
+		title="Neues Skript erzeugen?"
+		text="Das bisherige Skript funktioniert danach nicht mehr – das Widget zeigt erst wieder Werte, wenn du das neue Skript in Scriptable eingefügt hast."
+		confirmLabel="Neues Skript erzeugen"
+	/>
 	<p class="mt-1.5 px-4 text-[13px] text-label-2">
 		Nötig, wenn das Skript verloren ging, und einmalig für Widgets aus 0.54, damit Farben und
 		Schrift ankommen. Das alte Skript funktioniert danach nicht mehr.
 	</p>
-	<form method="POST" action="?/revoke" use:enhance class="mt-4">
-		<Button type="submit" variant="destructive">Widget widerrufen</Button>
-	</form>
+	<ConfirmForm
+		action="?/revoke"
+		class="mt-4"
+		label="Widget widerrufen"
+		title="Widget widerrufen?"
+		text="„{data.initial
+			.name}“ zeigt danach keine neuen Werte mehr; das Skript auf dem iPhone funktioniert nicht mehr. Das lässt sich nicht rückgängig machen."
+		confirmLabel="Widerrufen"
+	/>
 </Page>

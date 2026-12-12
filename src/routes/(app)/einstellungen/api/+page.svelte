@@ -3,6 +3,7 @@
 	import { resolve } from '$app/paths';
 	import Page from '#lib/components/Page.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import ConfirmForm from '#lib/components/ConfirmForm.svelte';
 	import FormField from '#lib/components/FormField.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
 	import { TOKEN_PURPOSES, TOKEN_PURPOSE_LABELS, type TokenPurpose } from '#lib/api.js';
@@ -114,10 +115,15 @@
 								: 'noch nicht benutzt'}
 						</span>
 					</span>
-					<form method="POST" action="?/revoke" use:enhance>
+					<ConfirmForm
+						action="?/revoke"
+						variant="text"
+						label="Widerrufen"
+						title="Zugang widerrufen?"
+						text="Home Assistant, Kurzbefehle und andere Programme mit „{t.name}“ bekommen danach keine Daten mehr. Das lässt sich nicht rückgängig machen."
+					>
 						<input type="hidden" name="id" value={t.id} />
-						<button type="submit" class="kp-text-button text-[15px] text-danger">Widerrufen</button>
-					</form>
+					</ConfirmForm>
 				</li>
 			{:else}
 				<li class="px-4 py-3 text-[15px] text-label-2">Noch kein Zugang.</li>

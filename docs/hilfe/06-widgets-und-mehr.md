@@ -10,6 +10,8 @@ Widgets laufen über die kostenlose App **Scriptable**. Unter **Einstellungen �
 
 Für den **Sperrbildschirm** (ab iOS 16) gibt es die Größen rechteckig, rund und als Zeile über der Uhr. Änderungen im Editor kommen ohne neues Kopieren an. Ohne Verbindung zeigt das Widget die zuletzt geladenen Werte mit Uhrzeit.
 
+**Widerrufen** und **Neues Skript (neuer Zugang)** fragen vorher nach: Danach funktioniert das bisherige Skript auf dem iPhone nicht mehr, und das lässt sich nicht rückgängig machen.
+
 ## Schnellerfassung per Kurzbefehl
 
 Mit einem iOS-Kurzbefehl buchst du, ohne die App zu öffnen: Betrag eingeben, fertig – vom Home-Bildschirm, mit der Aktionstaste oder per Siri. Unter **Einstellungen › iOS Kurzbefehle** legst du dafür einen Zugang an und wählst das Konto, auf das gebucht wird. Die Seite zeigt Adresse und Kopfzeile zum Kopieren und führt Schritt für Schritt durch die App „Kurzbefehle“.
@@ -25,12 +27,14 @@ Ein zweiter Kurzbefehl schickt den CSV-Export deiner Bank an die App – über �
 
 Das gilt für Girokonten, Sparbücher und Kreditkarten gleichermaßen; ein Zugang reicht für alle Konten. Eine Kreditkarte ohne IBAN kann die App in der Datei nicht erkennen. Ist sie das Konto des Zugangs, landet die Datei dort immer erst in der Vorschau.
 
-Einen fertigen Kurzbefehl zum Laden gibt es nicht: iOS nimmt nur Kurzbefehle an, die Apple signiert hat (iCloud-Link oder Mac). Den Zugang kannst du auf der Seite jederzeit widerrufen – etwa wenn das iPhone verloren geht.
+Einen fertigen Kurzbefehl zum Laden gibt es nicht: iOS nimmt nur Kurzbefehle an, die Apple signiert hat (iCloud-Link oder Mac). Den Zugang kannst du auf der Seite jederzeit widerrufen – etwa wenn das iPhone verloren geht. Die App fragt vorher nach, denn danach kann kein Kurzbefehl mit diesem Zugang mehr buchen oder importieren.
 
 ## Kalender-Abo
 
 Unter **Einstellungen › Kalender-Abo** erzeugst du einen geheimen Link für Apple Kalender und Co. Wählbar: Fälligkeiten, Kündigungsfristen (mit Erinnerung), Kreditkarten-Abbuchungen und Sparziel-Termine. Auf dem iPhone: Einstellungen › Kalender › Accounts › Account hinzufügen › Andere › Kalenderabo hinzufügen.
 
+**Neuen Link erzeugen** und **Abo beenden** fragen vorher nach: Der bisherige Link funktioniert danach nicht mehr, abonnierte Kalender bekommen keine Termine mehr.
+
 ## API und Home Assistant
 
-Unter **Einstellungen › API-Zugänge** legst du lesende Zugänge an (alle oder ausgewählte Konten). Für Home Assistant zeigt die App einen fertigen REST-Sensor zum Kopieren. Alternativ sendet die App die Werte stündlich als Sensoren an Home Assistant (Admin, unter Benachrichtigungen). Jeder Zugang lässt sich einzeln widerrufen.
+Unter **Einstellungen › API-Zugänge** legst du lesende Zugänge an (alle oder ausgewählte Konten). Für Home Assistant zeigt die App einen fertigen REST-Sensor zum Kopieren. Alternativ sendet die App die Werte stündlich als Sensoren an Home Assistant (Admin, unter Benachrichtigungen). Jeder Zugang lässt sich einzeln widerrufen; die App fragt vorher nach, denn Programme mit diesem Zugang bekommen danach keine Daten mehr.

@@ -339,6 +339,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.104.0 | Durchsicht aller Seiten (Handy, Dunkel, Desktop): abgeschnittene Angaben, ein Plus-Knopf je Bildschirm, Einstellungen neu gruppiert; „Sichern“ haftet am Handy unten, „Erfolgreich gespeichert“ in der Mitte (aus den manuellen Tests) |
 | 0.105.0 | „Was ist neu“: nur die zehn neuesten Versionen aufgeklappt, ältere über „Ältere Versionen anzeigen“ (Seite und Blatt nach dem Update) (aus den manuellen Tests) |
 | 0.106.0 | Menü: Geplante Zahlungen, Sparziele, Rücklagen, Budgets, Ausgleich und Was wäre wenn in der aufklappbaren Gruppe „Planen“ (aus den manuellen Tests) |
+| 0.107.0 | Rückfrage vor dem Widerrufen: API-Zugänge, Kurzbefehl-Zugänge, Widgets (auch „Neues Skript“) und Kalender-Abo („Neuen Link erzeugen“, „Abo beenden“) erst nach Bestätigung im Blatt (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.

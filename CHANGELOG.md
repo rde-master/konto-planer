@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.107.0] – Rückfrage vor dem Widerrufen
+
+### Neu
+
+- **Erst fragen, dann widerrufen**: API-Zugänge, Kurzbefehl-Zugänge und Widgets widerruft die App nicht mehr mit einem Tippen. Ein Blatt erklärt vorher, was danach nicht mehr funktioniert, und erst „Widerrufen“ darin führt es aus
+- Ebenso beim Kalender-Abo („Neuen Link erzeugen“, „Abo beenden“) und bei „Neues Skript“ eines Widgets – der bisherige Link bzw. das alte Skript funktionieren danach nicht mehr
 ## [0.106.0] – Menü: alles zum Planen in einer Gruppe
 
 ### Verbessert
