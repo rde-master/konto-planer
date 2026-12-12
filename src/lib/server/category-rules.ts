@@ -108,3 +108,49 @@ export const DEFAULT_CATEGORIES: { name: string; color: string; children: string
 	{ name: 'Gebühren und Steuern', color: 'gray', children: ['Kontoführung', 'Steuern'] },
 	{ name: 'Sonstiges', color: 'gray', children: [] }
 ];
+
+export type MoveInput = {
+	sourceId: string;
+	target: string;
+	name: string;
+	parentId: string;
+	color: string;
+	deleteSource: boolean;
+};
+
+export type MoveTarget = { id: string } | { values: CategoryValues };
+
+/**
+ * Validates "Buchungen umziehen": the target is another existing category or a new one
+ * (`target` = 'neu', validated like any new category). The source may only be deleted
+ * along the way if it has no subcategories (they would go with it).
+ */
+export function validateMove(
+	input: MoveInput,
+	existing: CategoryRow[]
+):
+	| { sourceId: string; target: MoveTarget; deleteSource: boolean; errors: null }
+	| { errors: FieldErrors } {
+	const source = existing.find((c) => c.id === input.sourceId);
+	if (!source) return { errors: { target: 'Kategorie nicht gefunden.' } };
+	if (input.deleteSource && existing.some((c) => c.parentId === source.id))
+		return {
+			errors: { target: 'Eine Kategorie mit Unterkategorien lässt sich hier nicht löschen.' }
+		};
+	let target: MoveTarget;
+	if (input.target === 'neu') {
+		const result = validateCategory(
+			{ name: input.name, parentId: input.parentId, color: input.color },
+			existing
+		);
+		if (!result.values) return { errors: result.errors };
+		if (input.deleteSource && result.values.parentId === source.id)
+			return { errors: { parentId: 'Bitte eine Hauptkategorie wählen.' } };
+		target = { values: result.values };
+	} else {
+		if (input.target === source.id || !existing.some((c) => c.id === input.target))
+			return { errors: { target: 'Bitte eine andere Kategorie wählen.' } };
+		target = { id: input.target };
+	}
+	return { sourceId: source.id, target, deleteSource: input.deleteSource, errors: null };
+}

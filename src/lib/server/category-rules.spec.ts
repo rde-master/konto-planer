@@ -3,6 +3,7 @@ import {
 	DEFAULT_CATEGORIES,
 	buildTree,
 	validateCategory,
+	validateMove,
 	type CategoryRow
 } from './category-rules';
 import { isAccountColor } from '../colors';
@@ -114,5 +115,54 @@ describe('DEFAULT_CATEGORIES', () => {
 			expect(new Set(c.children).size).toBe(c.children.length);
 			for (const name of [c.name, ...c.children]) expect(name.length).toBeLessThanOrEqual(40);
 		}
+	});
+});
+
+describe('validateMove', () => {
+	const base = { name: '', parentId: '', color: 'blue', deleteSource: false };
+
+	it('moves into another existing category', () => {
+		expect(validateMove({ ...base, sourceId: 'm', target: 's' }, rows)).toEqual({
+			sourceId: 'm',
+			target: { id: 's' },
+			deleteSource: false,
+			errors: null
+		});
+	});
+
+	it('rejects the source itself and unknown categories', () => {
+		expect(validateMove({ ...base, sourceId: 'm', target: 'm' }, rows).errors).toEqual({
+			target: 'Bitte eine andere Kategorie wählen.'
+		});
+		expect(validateMove({ ...base, sourceId: 'm', target: 'x' }, rows).errors).toBeTruthy();
+		expect(validateMove({ ...base, sourceId: 'x', target: 's' }, rows).errors).toEqual({
+			target: 'Kategorie nicht gefunden.'
+		});
+	});
+
+	it('validates a new target like any new category', () => {
+		expect(
+			validateMove(
+				{ ...base, sourceId: 'm', target: 'neu', name: ' Kaltmiete ', parentId: 'w' },
+				rows
+			)
+		).toMatchObject({ target: { values: { name: 'Kaltmiete', parentId: 'w', color: null } } });
+		expect(
+			validateMove({ ...base, sourceId: 'm', target: 'neu', name: 'strom', parentId: 'w' }, rows)
+				.errors
+		).toEqual({ name: 'Diese Unterkategorie gibt es hier schon.' });
+		expect(
+			validateMove({ ...base, sourceId: 'a', target: 'neu', name: 'Kfz', color: 'nope' }, rows)
+				.errors
+		).toEqual({ color: 'Bitte eine Farbe wählen.' });
+	});
+
+	it('deletes the source only without subcategories', () => {
+		expect(
+			validateMove({ ...base, sourceId: 'w', target: 'a', deleteSource: true }, rows).errors
+		).toEqual({ target: 'Eine Kategorie mit Unterkategorien lässt sich hier nicht löschen.' });
+		expect(
+			validateMove({ ...base, sourceId: 'm', target: 'a', deleteSource: true }, rows)
+		).toMatchObject({ deleteSource: true, errors: null });
 	});
 });
