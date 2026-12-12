@@ -1,6 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { requireAdmin } from '#lib/server/guards.js';
 import {
+	bookingCounts,
 	categoryUsage,
 	CategoryError,
 	createCategory,
@@ -22,13 +23,16 @@ import { fieldError, formString } from '#lib/server/validation.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	const isAdmin = locals.user!.role === 'admin';
-	return {
-		tree: buildTree(await listCategories()),
-		isAdmin,
+	const user = locals.user!;
+	const isAdmin = user.role === 'admin';
+	const [cats, counts, usage] = await Promise.all([
+		listCategories(),
+		// Everybody sees how many bookings a category has – on the accounts they may see.
+		bookingCounts(user),
 		// Only admins move bookings (like deleting, it changes data on every account).
-		usage: isAdmin ? await categoryUsage() : {}
-	};
+		isAdmin ? categoryUsage() : {}
+	]);
+	return { tree: buildTree(cats), isAdmin, counts, usage };
 };
 
 function readForm(data: FormData): CategoryInput {

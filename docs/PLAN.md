@@ -343,6 +343,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.108.0 | Import-Vorschau: „Alle/Keine auswählen“ und Filter nach Status (Neu, Dauerposten, Ersetzt, Umbuchung, Dublette) mit Anzahl; der Filter blendet nur aus (aus den manuellen Tests) |
 | 0.109.0 | Kopier-Knöpfe: IBAN und Betrag unter „Zu überweisen“, Befehle in der Hilfe (`CopyButton`) (aus den manuellen Tests) |
 | 0.110.0 | Papierkorb: nach Art filtern (nur vorkommende Arten mit Anzahl, `?art=`), mehrere Einträge auswählen und gemeinsam wiederherstellen bzw. (Admin) endgültig löschen (aus den manuellen Tests) |
+| 0.111.0 | Kategorien: Anzahl der Buchungen je Kategorie in der Liste, Hauptkategorien zusätzlich zusammen mit ihren Unterkategorien; Benutzer zählen nur Buchungen ihrer sichtbaren Konten (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.

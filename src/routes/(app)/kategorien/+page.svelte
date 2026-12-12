@@ -16,6 +16,7 @@
 	import ToggleField from '#lib/components/ToggleField.svelte';
 	import { accountColorCss } from '#lib/colors.js';
 	import { EMPTY_USAGE, NEW_TARGET, moveTargets, usageText } from '#lib/category-move.js';
+	import { bookingCount, countValue, countsFooter, mainNote } from '#lib/category-counts.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -81,6 +82,10 @@
 		...data.tree.filter((m) => m.id !== editing?.id).map((m) => ({ value: m.id, label: m.name }))
 	]);
 	const count = $derived(data.tree.reduce((n, m) => n + 1 + m.children.length, 0));
+	/** Bookings with the category itself (or a part in it). */
+	const own = (id: string) => data.counts.own[id] ?? 0;
+	/** Second line of a main category: its subcategories and all their bookings together. */
+	const note = (main: Main) => mainNote(main.children.length, data.counts.total[main.id] ?? 0);
 
 	function open(values: { name: string; parentId: string; color: string }, cat: Editing | null) {
 		editing = cat;
@@ -184,9 +189,11 @@
 				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 			>
 				<li>
+					<!-- The name alone names the button (tests match it exactly); the numbers describe it. -->
 					<button
 						type="button"
 						onclick={() => openEdit(main)}
+						aria-describedby="count-{main.id}"
 						class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left active:bg-fill"
 					>
 						<span
@@ -195,18 +202,37 @@
 						>
 							<Tag class="size-[18px]" strokeWidth={2.2} />
 						</span>
-						<span class="min-w-0 flex-1 truncate text-[17px] font-semibold">{main.name}</span>
-						<span class="shrink-0 text-[15px] text-label-2 tabular">
-							{main.children.length || ''}
+						<span class="min-w-0 flex-1">
+							<span class="block truncate text-[17px] font-semibold">{main.name}</span>
+							{#if note(main)}
+								<span
+									class="block truncate text-[13px] text-label-2"
+									aria-hidden="true"
+									data-booking-total
+								>
+									{note(main)}
+								</span>
+							{/if}
+						</span>
+						<span
+							class="shrink-0 text-[15px] text-label-2 tabular"
+							aria-hidden="true"
+							data-booking-count
+						>
+							{countValue(own(main.id))}
 						</span>
 						<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
 					</button>
+					<span id="count-{main.id}" hidden>
+						{[bookingCount(own(main.id)), note(main)].filter(Boolean).join('; ')}
+					</span>
 				</li>
 				{#each main.children as sub (sub.id)}
 					<li>
 						<button
 							type="button"
 							onclick={() => openEdit(sub)}
+							aria-describedby="count-{sub.id}"
 							class="flex min-h-11 w-full items-center gap-3 py-2.5 pr-4 pl-[3.75rem] text-left active:bg-fill"
 						>
 							<span
@@ -215,8 +241,16 @@
 								aria-hidden="true"
 							></span>
 							<span class="min-w-0 flex-1 truncate text-[17px]">{sub.name}</span>
+							<span
+								class="shrink-0 text-[15px] text-label-2 tabular"
+								aria-hidden="true"
+								data-booking-count
+							>
+								{countValue(own(sub.id))}
+							</span>
 							<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
 						</button>
+						<span id="count-{sub.id}" hidden>{bookingCount(own(sub.id))}</span>
 					</li>
 				{/each}
 				<li>
@@ -232,6 +266,12 @@
 			</ul>
 		</section>
 	{/each}
+
+	{#if data.tree.length}
+		<p class="kp-span -mt-4 px-4 text-[13px] text-label-2" data-counts-footer>
+			{countsFooter(data.isAdmin)}
+		</p>
+	{/if}
 </Page>
 
 <Sheet

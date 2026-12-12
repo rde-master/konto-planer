@@ -1,4 +1,4 @@
-import { asc, count, eq, inArray, isNotNull, or } from 'drizzle-orm';
+import { asc, count, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { db } from './db/index.js';
 import {
@@ -17,6 +17,9 @@ import { snapshotCategory, toTrash } from './trash.js';
 import { diff } from './audit-rules.js';
 import { DEFAULT_CATEGORIES, type CategoryValues, type MoveTarget } from './category-rules.js';
 import { budgetPlan, EMPTY_USAGE, type CategoryUsage } from '../category-move.js';
+import type { CategoryCounts } from '../category-counts.js';
+import type { Viewer } from './account-rules.js';
+import { listAccountsFor } from './accounts.js';
 
 export class CategoryError extends Error {}
 
@@ -179,6 +182,45 @@ export async function categoryUsage(): Promise<Record<string, CategoryUsage>> {
 	await tally('templates', bookingTemplates, bookingTemplates.categoryId);
 	await tally('budgets', budgets, budgets.categoryId);
 	return usage;
+}
+
+/**
+ * Bookings per category for the categories page: a booking counts for its category and for the
+ * categories of its split parts, once each; `total` counts the bookings of a main category and its
+ * subcategories once. Admins count all bookings, others only those on accounts they may see.
+ */
+export async function bookingCounts(viewer: Viewer): Promise<CategoryCounts> {
+	let scope = sql`true`;
+	if (viewer.role !== 'admin') {
+		const ids = (await listAccountsFor(viewer)).map((a) => a.id);
+		if (!ids.length) return { own: {}, total: {} };
+		scope = sql`b.account_id in (${sql.join(
+			ids.map((id) => sql`${id}`),
+			sql`, `
+		)})`;
+	}
+	// `union` (not `union all`) drops a part in the booking's own category.
+	const touched = sql`
+		select b.id as booking_id, b.category_id as category_id
+		from bookings b where b.category_id is not null and ${scope}
+		union
+		select bp.booking_id, bp.category_id
+		from booking_parts bp join bookings b on b.id = bp.booking_id
+		where bp.category_id is not null and ${scope}`;
+	const [own, total] = await Promise.all([
+		db.execute<{ id: string; n: number }>(
+			sql`select t.category_id as id, count(*)::int as n from (${touched}) t group by t.category_id`
+		),
+		db.execute<{ id: string; n: number }>(
+			sql`select coalesce(c.parent_id, c.id) as id, count(distinct t.booking_id)::int as n
+				from (${touched}) t join categories c on c.id = t.category_id
+				group by coalesce(c.parent_id, c.id)`
+		)
+	]);
+	return {
+		own: Object.fromEntries(own.map((r) => [r.id, Number(r.n)])),
+		total: Object.fromEntries(total.map((r) => [r.id, Number(r.n)]))
+	};
 }
 
 export type MoveResult = {
