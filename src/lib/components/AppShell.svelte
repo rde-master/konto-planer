@@ -17,6 +17,7 @@
 	import Plus from '@lucide/svelte/icons/plus';
 	import QuickEntry from './QuickEntry.svelte';
 	import SavedToast from './SavedToast.svelte';
+	import FullText from './FullText.svelte';
 	import type { QuickTemplate } from './QuickEntry.svelte';
 
 	type QuickOptions = {
@@ -132,6 +133,7 @@
 		{@render children()}
 	</main>
 	<SavedToast />
+	<FullText />
 
 	<!-- Phone: floating tab bar -->
 	<nav

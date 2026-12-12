@@ -174,6 +174,10 @@
  * Rows that react to a tap also react to the pointer; small text buttons get a pill shape.
  */
 @media (hover: hover) and (pointer: fine) {
+	/* A cut-off text that opens in full on a click (FullText.svelte). */
+	[data-full-text-hint] {
+		cursor: pointer;
+	}
 	:is(a, button).active\:bg-fill:hover {
 		background-color: var(--kp-fill);
 	}

@@ -346,6 +346,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.111.0 | Kategorien: Anzahl der Buchungen je Kategorie in der Liste, Hauptkategorien zusätzlich zusammen mit ihren Unterkategorien; Benutzer zählen nur Buchungen ihrer sichtbaren Konten (aus den manuellen Tests) |
 | 0.112.0 | Auswertungen › Empfänger: sortieren nach Betrag, Anzahl der Zahlungen oder letzter Zahlung |
 | 0.113.0 | Protokoll: Folgen gleicher Einträge (Benutzer, Aktion, Bereich, Objekt; höchstens 2 Minuten Abstand) zu einer aufklappbaren Zeile „… (N×)“ zusammengefasst (aus den manuellen Tests) |
+| 0.114.0 | Abgeschnittene Texte: ein Tipp zeigt den ganzen Text in einem kleinen Fenster, zentral für alle Seiten (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.
