@@ -2,6 +2,8 @@
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
+	import { SvelteSet } from 'svelte/reactivity';
 	import Page from '#lib/components/Page.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
@@ -15,6 +17,7 @@
 		fieldLabel,
 		formatFieldValue
 	} from '#lib/audit.js';
+	import { groupRuns } from '#lib/audit-runs.js';
 	import { dayLabel, formatDateTime, formatTime, groupByDay } from '#lib/dates.js';
 	import type { PageProps } from './$types';
 
@@ -26,7 +29,24 @@
 	let detail: Entry | null = $state(null);
 	let detailOpen = $state(false);
 
-	const groups = $derived(groupByDay(data.entries, (e) => e.at));
+	/** Days of the loaded page; within a day, runs of identical entries collapse into one row. */
+	const groups = $derived(
+		groupByDay(data.entries, (e) => e.at).map((g) => ({ day: g.day, runs: groupRuns(g.items) }))
+	);
+	/** Runs (by their newest entry) whose earlier entries are shown. */
+	const expanded = new SvelteSet<number>();
+
+	function showDetail(entry: Entry) {
+		detail = entry;
+		detailOpen = true;
+	}
+
+	/** "10:05" or "10:01–10:05" when a run spans several minutes (newest first). */
+	function runTime(run: Entry[]): string {
+		const newest = formatTime(run[0].at);
+		const oldest = formatTime(run[run.length - 1].at);
+		return newest === oldest ? newest : `${oldest}–${newest}`;
+	}
 	const base = resolve('einstellungen/protokoll');
 
 	const activeFilters = $derived.by(() => {
@@ -102,20 +122,19 @@
 	{#each groups as group (group.day)}
 		<section class="kp-flow mb-8">
 			<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">
-				{dayLabel(group.items[0].at)}
+				{dayLabel(group.runs[0][0].at)}
 			</h2>
 			<ul
 				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 			>
-				{#each group.items as entry (entry.id)}
-					<li>
+				{#each group.runs as run (run[0].id)}
+					{@const entry = run[0]}
+					{@const open = expanded.has(entry.id)}
+					<li class="flex items-stretch" data-run={run.length > 1 ? run.length : undefined}>
 						<button
 							type="button"
-							onclick={() => {
-								detail = entry;
-								detailOpen = true;
-							}}
-							class="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left active:bg-fill"
+							onclick={() => showDetail(entry)}
+							class="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-4 py-2 text-left active:bg-fill"
 						>
 							<span class="min-w-0 flex-1">
 								<span
@@ -125,6 +144,9 @@
 									]}
 								>
 									{entryTitle(entry.entityType, entry.action)}
+									{#if run.length > 1}
+										<span class="text-label-2 tabular">({run.length}×)</span>
+									{/if}
 								</span>
 								<span class="block truncate text-[13px] text-label-2">
 									{[entry.entityLabel, entry.actorName ? `von ${entry.actorName}` : null]
@@ -132,9 +154,47 @@
 										.join(' · ')}
 								</span>
 							</span>
-							<span class="shrink-0 text-[15px] text-label-2 tabular">{formatTime(entry.at)}</span>
+							<span class="shrink-0 text-[15px] text-label-2 tabular">{runTime(run)}</span>
 						</button>
+						{#if run.length > 1}
+							<button
+								type="button"
+								aria-expanded={open}
+								aria-label={open
+									? 'Frühere Einträge ausblenden'
+									: `${run.length - 1} frühere Einträge zeigen`}
+								onclick={() => (open ? expanded.delete(entry.id) : expanded.add(entry.id))}
+								class="grid w-12 shrink-0 place-items-center text-accent active:bg-fill"
+							>
+								<ChevronDown
+									class={[
+										'size-5 transition-transform motion-reduce:transition-none',
+										open && 'rotate-180'
+									]}
+									strokeWidth={2.2}
+								/>
+							</button>
+						{/if}
 					</li>
+					{#if open}
+						{#each run.slice(1) as earlier (earlier.id)}
+							<li>
+								<button
+									type="button"
+									onclick={() => showDetail(earlier)}
+									data-run-entry
+									class="flex min-h-11 w-full items-center gap-3 bg-fill/40 py-2 pr-4 pl-8 text-left active:bg-fill"
+								>
+									<span class="min-w-0 flex-1 truncate text-[15px]">
+										{entryTitle(earlier.entityType, earlier.action)}
+									</span>
+									<span class="shrink-0 text-[15px] text-label-2 tabular">
+										{formatTime(earlier.at)}
+									</span>
+								</button>
+							</li>
+						{/each}
+					{/if}
 				{/each}
 			</ul>
 		</section>

@@ -12,6 +12,8 @@ Eine Ausgabe lässt sich als **gemeinsam** markieren: Wer hat gezahlt, wer ist b
 
 Jede Änderung wird im **Protokoll** (Admin) festgehalten: wer, wann, was – bei Änderungen mit vorher und nachher.
 
+Gleiche Einträge direkt hintereinander – dieselbe Person ändert dasselbe Objekt mehrmals kurz nacheinander, etwa zehnmal „Konto geändert · Kreditkarte“ – fasst das Protokoll zu **einer Zeile** zusammen, zum Beispiel „Konto geändert (10×)“. Die Zeile öffnet den neuesten Eintrag; der Pfeil rechts klappt die früheren einzeln auf, und jeder davon zeigt wieder seine Details. Zusammengefasst wird nur, was höchstens zwei Minuten auseinanderliegt und am selben Tag auf derselben Seite steht – dieselbe Änderung eine Stunde später bekommt eine eigene Zeile.
+
 ## Systemstatus
 
 Unter **Einstellungen › Systemstatus** sieht der Admin Version, Hintergrundjobs, Verbindungen, Speicher und Sicherungen.
