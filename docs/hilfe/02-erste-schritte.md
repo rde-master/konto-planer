@@ -114,3 +114,5 @@ Dazu kommen Grafiken: der **Vermögensverlauf** der letzten sechs Monate mit ges
 Das runde **Plus** über der Tab-Leiste öffnet die Schnellerfassung. Auf Seiten mit eigenem Anlegen-Formular (Konten, Buchungen, Dauerposten, Sparziele, Kategorien …) legt es direkt dort an.
 
 Bei langen Formularen bleibt der Knopf **Sichern** beim Scrollen unten am Bildschirm stehen – du musst nicht bis ans Ende scrollen. Nach dem Speichern bestätigt die App kurz in der Mitte des Bildschirms: **Erfolgreich gespeichert**.
+
+Unter **Mehr** (am Desktop in der Seitenleiste) sind die Seiten zum Vorausplanen in der Gruppe **Planen** zusammengefasst: Geplante Zahlungen, Sparziele, Rücklagen, Budgets, Ausgleich und Was wäre wenn. Ein Tipp auf „Planen“ klappt die Gruppe auf oder zu; die App merkt sich das, und auf einer dieser Seiten ist sie am Desktop von selbst offen.

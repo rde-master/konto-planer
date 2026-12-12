@@ -107,8 +107,13 @@ test('desktop sidebar has every section and shows the version', async ({ page })
 
 	const sidebar = page.getByRole('navigation', { name: 'Hauptnavigation' }).first();
 	await expect(sidebar).toBeVisible();
-	for (const label of ['Geplante Zahlungen', 'Sparziele', 'Rücklagen', 'Einstellungen'])
+	await expect(sidebar.getByRole('link', { name: 'Einstellungen' })).toBeVisible();
+	// Planning pages sit in the folded group "Planen".
+	await expect(sidebar.getByRole('link', { name: 'Sparziele' })).toBeHidden();
+	await sidebar.getByText('Planen', { exact: true }).click();
+	for (const label of ['Geplante Zahlungen', 'Sparziele', 'Rücklagen', 'Budgets', 'Ausgleich'])
 		await expect(sidebar.getByRole('link', { name: label })).toBeVisible();
+	await expect(sidebar.getByRole('link', { name: 'Was wäre wenn' })).toBeVisible();
 	await expect(sidebar.getByRole('link', { name: 'Kategorien' })).toHaveCount(0);
 	await expect(sidebar.getByLabel('Version')).toHaveText(/^Version \d+\.\d+\.\d+$/);
 	// Categories, tags, widgets and shortcuts are reached through the settings.
@@ -120,7 +125,19 @@ test('desktop sidebar has every section and shows the version', async ({ page })
 		'page'
 	);
 
+	// The group opens by itself on one of its pages.
+	await page.goto('/budgets');
+	await expect(sidebar.getByRole('link', { name: 'Budgets' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/mehr');
 	await expect(page.getByText(/^Konto Planer \d+\.\d+\.\d+$/)).toBeVisible();
+	const main = page.getByRole('main');
+	await expect(main.getByText('Planen', { exact: true })).toBeVisible();
+	await expect(main.getByRole('link', { name: 'Budgets' })).toBeVisible();
+	await main.getByText('Planen', { exact: true }).click();
+	await expect(main.getByRole('link', { name: 'Budgets' })).toBeHidden();
 });

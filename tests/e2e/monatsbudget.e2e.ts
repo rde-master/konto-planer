@@ -41,6 +41,10 @@ test('a budget shows what is left after each booking', async ({ page }) => {
 	await expect(account).toBeHidden();
 
 	await page.goto('/mehr');
+	// "Budgets" sits in the group "Planen", folded unless it was opened before.
+	const budgets = page.getByRole('link', { name: 'Budgets' });
+	if (!(await budgets.isVisible()))
+		await page.getByRole('main').getByText('Planen', { exact: true }).click();
 	await page.getByRole('link', { name: 'Budgets' }).click();
 	await page.getByRole('button', { name: 'Budget anlegen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neues Budget' });
