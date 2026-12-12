@@ -36,6 +36,22 @@
 	});
 
 	let list: HTMLElement | undefined = $state();
+	/** Which edges hide further tabs (narrow phones): those edges fade out as a hint. */
+	let more = $state({ start: false, end: false });
+
+	function measure() {
+		if (!list) return;
+		const { scrollLeft, scrollWidth, clientWidth } = list;
+		more = { start: scrollLeft > 1, end: scrollLeft + clientWidth < scrollWidth - 1 };
+	}
+
+	$effect(() => {
+		if (!list) return;
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(list);
+		return () => observer.disconnect();
+	});
 
 	/** Arrow keys move between the tabs, as the pattern asks. */
 	function onkeydown(e: KeyboardEvent) {
@@ -63,6 +79,9 @@
 		aria-label={label}
 		tabindex="-1"
 		class="kp-span kp-tabs mb-6 flex gap-1 overflow-x-auto rounded-full bg-fill p-1"
+		class:fade-start={more.start}
+		class:fade-end={more.end}
+		onscroll={measure}
 		{onkeydown}
 	>
 		{#each tabs as t (t.id)}
@@ -77,7 +96,7 @@
 					e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 				}}
 				class={[
-					'flex-1 shrink-0 rounded-full px-3 py-1.5 text-center text-[13px] font-medium whitespace-nowrap focus-visible:outline-3 focus-visible:outline-accent',
+					'flex-1 shrink-0 rounded-full px-1.5 py-1.5 text-center text-[13px] font-medium whitespace-nowrap focus-visible:outline-3 focus-visible:outline-accent sm:px-3 md:text-sm',
 					active === t.id ? 'bg-card shadow-sm' : 'text-label-2'
 				]}
 			>
@@ -94,5 +113,36 @@
 	}
 	.kp-tabs::-webkit-scrollbar {
 		display: none;
+	}
+	.fade-end {
+		mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+	}
+	.fade-start {
+		mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+	}
+	.fade-start.fade-end {
+		mask-image: linear-gradient(
+			to right,
+			transparent,
+			#000 2rem,
+			#000 calc(100% - 2rem),
+			transparent
+		);
+	}
+	/* Desktop: the row stays as wide as one column, under the head card, instead of stretching
+	   across the whole page. */
+	@media (min-width: 80rem) {
+		:global(.kp-columns) > .kp-tabs {
+			max-width: calc((100% - 2rem) / 2);
+		}
+		/* The columns before the row swallow the bottom margin of the head card. */
+		:global(.kp-columns) > .kp-tabs:not(:first-child) {
+			margin-top: 1.5rem;
+		}
+	}
+	@media (min-width: 120rem) {
+		:global(.kp-columns) > .kp-tabs {
+			max-width: calc((100% - 4rem) / 3);
+		}
 	}
 </style>

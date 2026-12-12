@@ -276,12 +276,18 @@
 				footer="Fällt ein Termin auf ein Wochenende oder einen Bankfeiertag, gilt der nächste Bankarbeitstag."
 			>
 				{#each data.upcoming as due (due.dueDate)}
-					<ListRow
-						label={due.bookingDate === due.dueDate
-							? formatDay(due.bookingDate)
-							: `${formatDay(due.bookingDate)} (statt ${formatDay(due.dueDate)})`}
-						value={`${sign}${formatEuro(due.amount)}`}
-					/>
+					<!-- A moved date names the original one in a second line instead of being cut off. -->
+					<li class="flex min-h-11 items-center gap-3 px-4 py-2.5">
+						<span class="min-w-0 flex-1">
+							<span class="block tabular">{formatDay(due.bookingDate)}</span>
+							{#if due.bookingDate !== due.dueDate}
+								<span class="block text-[13px] text-label-2 tabular">
+									statt {formatDay(due.dueDate)}
+								</span>
+							{/if}
+						</span>
+						<span class="shrink-0 text-label-2 tabular">{sign}{formatEuro(due.amount)}</span>
+					</li>
 				{/each}
 			</ListGroup>
 		{:else if !item.archivedAt}
@@ -363,7 +369,7 @@
 						label="Laufzeit bis"
 						value={formatDay(contract.termEnd)}
 					/>{/if}
-				{#if reminder}<ListRow label="Bald kündbar ab" value={formatDay(reminder)} />{/if}
+				{#if reminder}<ListRow label="Erinnerung ab" value={formatDay(reminder)} />{/if}
 				{#if item.canEdit && !item.archivedAt && contractState.state !== 'ends'}
 					<ListRow
 						label="Kündigungsschreiben erstellen"
@@ -428,7 +434,7 @@
 						? undefined
 						: 'Über die Art wird aus einer Ausgabe oder Einnahme eine Umbuchung zwischen zwei Konten – und umgekehrt. Vorläufige Buchungen ziehen mit um, Buchungen der Bank bleiben, wie sie sind.'}
 				/>
-				<Button type="submit" disabled={savePending} class="mb-8">Sichern</Button>
+				<Button type="submit" save disabled={savePending} class="mb-8">Sichern</Button>
 			</form>
 		{:else}
 			<ListGroup
@@ -670,8 +676,7 @@
 						<button
 							type="submit"
 							class={[
-								'flex min-h-11 w-full items-center px-4 py-2.5 text-left active:bg-fill',
-								item.archivedAt && 'text-accent'
+								'flex min-h-11 w-full items-center px-4 py-2.5 text-left text-accent active:bg-fill'
 							]}
 						>
 							{item.archivedAt ? 'Wiederherstellen' : 'Archivieren'}

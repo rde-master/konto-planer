@@ -15,7 +15,7 @@
 	import { monthName } from '#lib/monthly-report.js';
 	import { accountColorCss } from '#lib/colors.js';
 	import { formatEuro } from '#lib/money.js';
-	import { dayLabel, formatDateTime, formatDay } from '#lib/dates.js';
+	import { formatDateTime, formatDay, todayBerlin } from '#lib/dates.js';
 	import { INTERVAL_LABELS } from '#lib/recurring.js';
 	import BankMark from '#lib/components/BankMark.svelte';
 	import type { PageProps } from './$types';
@@ -44,6 +44,25 @@
 
 	function asOfText(a: { date: string; source: string }) {
 		return `Stand vom ${formatDay(a.date)}${a.source === 'import' ? ' (Import)' : a.source === 'adjustment' ? ' (korrigiert)' : ' (Startsaldo)'}`;
+	}
+
+	/** "Mehr"/"Alle" beside a section heading: small text, but a full-size tap target. */
+	const headerLink =
+		'-my-3 -mr-2 inline-flex min-h-11 items-center px-2 text-[15px] text-accent normal-case';
+
+	const shortDayFormat = new Intl.DateTimeFormat('de-DE', {
+		weekday: 'short',
+		day: 'numeric',
+		month: 'short',
+		timeZone: 'UTC'
+	});
+	/** "Heute", "Morgen" or e.g. "Mo., 14. Dez." – the year is clear for the next seven days. */
+	function shortDay(day: string) {
+		const today = todayBerlin();
+		const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86_400_000);
+		if (day === today) return 'Heute';
+		if (day === tomorrow.toISOString().slice(0, 10)) return 'Morgen';
+		return shortDayFormat.format(new Date(`${day}T12:00:00Z`));
 	}
 
 	function signed(amount: number) {
@@ -91,32 +110,56 @@
 						<li>
 							<a
 								href={resolve(`konten/${g.id}`)}
-								class="flex items-center gap-3 px-4 py-3 active:bg-fill"
+								class="flex items-start gap-3 px-4 py-3 active:bg-fill"
 								aria-label="{g.name} verfügbar"
 							>
 								<span
-									class="size-3 shrink-0 rounded-full"
+									class="mt-2 size-3 shrink-0 rounded-full"
 									style:background-color={accountColorCss(g.color)}
 								></span>
 								<span class="min-w-0 flex-1">
-									<span class="block text-[17px] leading-snug break-words">{g.name}</span>
-									{#if g.asOf}
+									<!-- Name and balance share a line; a long name pushes the balance below it
+									     instead of breaking mid-word. -->
+									<span class="flex flex-wrap items-baseline justify-between gap-x-3">
+										<span class="min-w-0 text-[17px] leading-snug break-words">{g.name}</span>
 										<span
 											class={[
-												'block truncate text-[13px]',
-												g.asOf.stale ? 'text-danger' : 'text-label-2'
+												'ml-auto shrink-0 text-[20px] leading-snug font-semibold tabular',
+												g.balance < 0 && 'text-danger'
 											]}
+										>
+											{formatEuro(g.balance)}
+										</span>
+									</span>
+									<!-- Key figures as label/value lines: nothing important is cut off. -->
+									<span class="mt-0.5 flex justify-between gap-3 text-[13px] text-label-2">
+										<span>
+											Verfügbar{g.cutoff ? ` bis ${formatDay(g.cutoff).slice(0, 6)}` : ''}
+										</span>
+										<span
+											class={[
+												'shrink-0 tabular',
+												(g.available ?? 0) < 0 ? 'text-danger' : 'text-label'
+											]}
+										>
+											{g.available !== null ? formatEuro(g.available) : '–'}
+										</span>
+									</span>
+									{#if g.minimum}
+										<span class="flex justify-between gap-3 text-[13px] text-label-2">
+											<span>Mindestbestand</span>
+											<span class="shrink-0 tabular">{formatEuro(g.minimum)}</span>
+										</span>
+									{/if}
+									{#if g.asOf}
+										<span
+											class={['block text-[13px]', g.asOf.stale ? 'text-danger' : 'text-label-2']}
 										>
 											{asOfText(g.asOf)}
 										</span>
 									{/if}
-									{#if g.minimum}
-										<span class="block truncate text-[13px] text-label-2 tabular">
-											Mindestbestand {formatEuro(g.minimum)}
-										</span>
-									{/if}
 									{#if data.charts?.sparks[g.id]}
-										<span class="mt-1 block sm:hidden">
+										<span class="mt-1 block">
 											<Sparkline
 												points={data.charts.sparks[g.id]}
 												label="Verlauf von {g.name} bis zum Stichtag"
@@ -128,37 +171,14 @@
 											role="alert"
 											class="mt-0.5 flex items-center gap-1 text-[13px] text-danger"
 										>
-											<TriangleAlert class="size-4" />
+											<TriangleAlert class="size-4 shrink-0" />
 											{g.exceedsOverdraft
 												? 'Dispo könnte überschritten werden'
 												: 'Konto rutscht ins Minus'}
 										</span>
 									{/if}
 								</span>
-								{#if data.charts?.sparks[g.id]}
-									<!-- Phones show the line under the text, wider screens beside the amount. -->
-									<span class="hidden sm:block">
-										<Sparkline
-											points={data.charts.sparks[g.id]}
-											label="Verlauf von {g.name} bis zum Stichtag"
-										/>
-									</span>
-								{/if}
-								<!-- Right: the balance today on top, below it what is left until the cut-off day. -->
-								<span class="flex shrink-0 flex-col items-end text-right tabular">
-									<span class={['text-[20px] font-semibold', g.balance < 0 && 'text-danger']}>
-										{formatEuro(g.balance)}
-									</span>
-									<span
-										class={['text-[13px]', (g.available ?? 0) < 0 ? 'text-danger' : 'text-label-2']}
-									>
-										{g.cutoff ? `bis ${formatDay(g.cutoff).slice(0, 6)}: ` : ''}{g.available !==
-										null
-											? formatEuro(g.available)
-											: '–'}
-									</span>
-								</span>
-								<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
+								<ChevronRight class="size-5 shrink-0 self-center text-label-3" strokeWidth={2.5} />
 							</a>
 						</li>
 					{/each}
@@ -215,7 +235,7 @@
 		{#if data.charts}
 			{@const nw = data.charts.netWorth}
 			<section class="mb-8" aria-label="Vermögensverlauf">
-				<h2 class="mb-1.5 flex px-4 text-[13px] text-label-2 uppercase">
+				<h2 class="mb-1.5 flex items-center px-4 text-[13px] text-label-2 uppercase">
 					<span class="flex-1">Vermögen · 6 Monate und Vorschau</span>
 					<span class={['normal-case tabular', nw.change < 0 ? 'text-danger' : 'text-income']}>
 						{signed(nw.change)}
@@ -247,7 +267,7 @@
 								<BankMark state="check" />
 								<span class="min-w-0 flex-1">
 									<span class="block truncate">{c.accountName}</span>
-									<span class="block truncate text-[13px] text-label-2">
+									<span class="block text-[13px] text-label-2">
 										{c.count === 1 ? 'Eine Buchung' : `${c.count} Buchungen`} zu prüfen
 									</span>
 								</span>
@@ -278,7 +298,7 @@
 							>
 								<span class="min-w-0 flex-1">
 									<span class="block truncate text-accent">{d.accountName}: Vorschau öffnen</span>
-									<span class="block truncate text-[13px] text-label-2">
+									<span class="block text-[13px] text-label-2">
 										hochgeladen {formatDateTime(d.createdAt)} · {d.rowCount}
 										{d.rowCount === 1 ? 'Zeile' : 'Zeilen'}
 									</span>
@@ -306,12 +326,12 @@
 							<div class="flex items-center gap-3">
 								<span class="min-w-0 flex-1">
 									<span class="block truncate">{h.name}</span>
-									<span class="block truncate text-[13px] text-label-2">
+									<span class="block text-[13px] text-label-2">
 										{INTERVAL_LABELS[h.interval as keyof typeof INTERVAL_LABELS] ?? h.interval} · {h.count}
 										Zahlungen, zuletzt {formatDay(h.lastDate)} · {h.accountName}
 									</span>
 								</span>
-								<span class="tabular">{formatEuro(h.amount)}</span>
+								<span class="shrink-0 tabular">{formatEuro(h.amount)}</span>
 							</div>
 							{#if h.canEdit}
 								<div class="mt-2 flex gap-4">
@@ -353,12 +373,12 @@
 							>
 								<span class="min-w-0 flex-1">
 									<span class="block truncate">{x.name}</span>
-									<span class="block truncate text-[13px] text-label-2">
+									<span class="block text-[13px] text-label-2 tabular">
 										{x.source === 'paid' ? 'abgebucht am' : 'ab'}
 										{formatDay(x.from)}: {formatEuro(x.before)} → {formatEuro(x.after)}
 									</span>
 								</span>
-								<span class="text-right text-danger tabular">
+								<span class="shrink-0 text-right whitespace-nowrap text-danger tabular">
 									+{x.percent} %
 									<span class="block text-[13px]">+{formatEuro(x.perYear)}/Jahr</span>
 								</span>
@@ -377,22 +397,23 @@
 					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 				>
 					{#each data.transfers as t (`${t.recurringId}:${t.dueDate}`)}
-						<li class="flex min-h-11 items-center gap-3 px-4 py-2" aria-label={t.name}>
-							<span class="min-w-0 flex-1">
-								<span class="block truncate">{t.name}</span>
-								<span
-									class={['block truncate text-[13px]', t.overdue ? 'text-danger' : 'text-label-2']}
-								>
-									{t.overdue ? 'war fällig' : 'fällig'}
-									{formatDay(t.bookingDate)} · {t.accountName}{t.to ? ` → ${t.to}` : ''}
+						<li class="px-4 py-2.5" aria-label={t.name}>
+							<div class="flex items-start gap-3">
+								<span class="min-w-0 flex-1">
+									<span class="block break-words">{t.name}</span>
+									<span class={['block text-[13px]', t.overdue ? 'text-danger' : 'text-label-2']}>
+										{t.overdue ? 'war fällig' : 'fällig'}
+										{formatDay(t.bookingDate)} · {t.accountName}{t.to ? ` → ${t.to}` : ''}
+									</span>
+									{#if t.iban}
+										<!-- Needed to type the transfer: shown in full, never cut off. -->
+										<span class="block text-[13px] text-label-2 tabular select-all">{t.iban}</span>
+									{/if}
 								</span>
-								{#if t.iban}
-									<span class="block truncate text-[13px] text-label-2 tabular">{t.iban}</span>
-								{/if}
-							</span>
-							<span class="tabular">{formatEuro(t.amount)}</span>
+								<span class="shrink-0 tabular">{formatEuro(t.amount)}</span>
+							</div>
 							{#if t.canEdit}
-								<form method="POST" action="?/transferred" use:enhance>
+								<form method="POST" action="?/transferred" use:enhance class="mt-2">
 									<input type="hidden" name="recurringId" value={t.recurringId} />
 									<input type="hidden" name="dueDate" value={t.dueDate} />
 									<button type="submit" class="kp-text-button text-[15px] text-accent">
@@ -423,11 +444,11 @@
 							>
 								<span class="min-w-0 flex-1">
 									<span class="block truncate">{m.name}</span>
-									<span class="block truncate text-[13px] text-label-2">
+									<span class="block text-[13px] text-label-2">
 										fällig {formatDay(m.date)} · {m.accountName}
 									</span>
 								</span>
-								<span class="tabular">{signed(m.amount)}</span>
+								<span class="shrink-0 tabular">{signed(m.amount)}</span>
 								<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
 							</a>
 						</li>
@@ -443,9 +464,9 @@
 		{#if data.charts && data.charts.expenses.slices.length}
 			{@const e = data.charts.expenses}
 			<section class="mb-8" aria-label="Ausgaben nach Kategorie">
-				<h2 class="mb-1.5 flex px-4 text-[13px] text-label-2 uppercase">
+				<h2 class="mb-1.5 flex items-center px-4 text-[13px] text-label-2 uppercase">
 					<span class="flex-1">Ausgaben im {monthName(e.month)}</span>
-					<a href={resolve('auswertungen')} class="text-accent normal-case">Mehr</a>
+					<a href={resolve('auswertungen')} class={headerLink}>Mehr</a>
 				</h2>
 				<DonutChart
 					slices={e.slices}
@@ -465,9 +486,9 @@
 		{#if data.charts && data.charts.inOut.income.some((v, i) => v || data.charts?.inOut.expenses[i])}
 			{@const io = data.charts.inOut}
 			<section class="mb-8" aria-label="Einnahmen und Ausgaben">
-				<h2 class="mb-1.5 flex px-4 text-[13px] text-label-2 uppercase">
+				<h2 class="mb-1.5 flex items-center px-4 text-[13px] text-label-2 uppercase">
 					<span class="flex-1">Einnahmen und Ausgaben</span>
-					<a href={resolve('auswertungen?ansicht=einaus')} class="text-accent normal-case">Mehr</a>
+					<a href={resolve('auswertungen?ansicht=einaus')} class={headerLink}>Mehr</a>
 				</h2>
 				<BarChart
 					labels={io.months.map((m) => monthName(m).slice(0, 3))}
@@ -483,9 +504,9 @@
 
 		{#if data.budgets.length}
 			<section class="mb-8" aria-label="Budgets">
-				<h2 class="mb-1.5 flex px-4 text-[13px] text-label-2 uppercase">
+				<h2 class="mb-1.5 flex items-center px-4 text-[13px] text-label-2 uppercase">
 					<span class="flex-1">Budgets</span>
-					<a href={resolve('budgets')} class="text-accent normal-case">Alle</a>
+					<a href={resolve('budgets')} class={headerLink}>Alle</a>
 				</h2>
 				<ul
 					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
@@ -524,9 +545,9 @@
 
 		{#if data.goals.length}
 			<section class="mb-8" aria-label="Sparziele">
-				<h2 class="mb-1.5 flex px-4 text-[13px] text-label-2 uppercase">
+				<h2 class="mb-1.5 flex items-center px-4 text-[13px] text-label-2 uppercase">
 					<span class="flex-1">Sparziele</span>
-					<a href={resolve('sparziele')} class="text-accent normal-case">Alle</a>
+					<a href={resolve('sparziele')} class={headerLink}>Alle</a>
 				</h2>
 				<ul
 					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
@@ -559,9 +580,9 @@
 		{/if}
 
 		<section class="mb-8" aria-label="Nächste 7 Tage">
-			<h2 class="mb-1.5 flex px-4 text-[13px] text-label-2 uppercase">
+			<h2 class="mb-1.5 flex items-center px-4 text-[13px] text-label-2 uppercase">
 				<span class="flex-1">Nächste 7 Tage</span>
-				<a href={resolve('offene-zahlungen')} class="text-accent normal-case">Alle</a>
+				<a href={resolve('offene-zahlungen')} class={headerLink}>Alle</a>
 			</h2>
 			{#if data.upcoming.length}
 				<ul
@@ -576,8 +597,8 @@
 								<Logo name={p.name} logo={data.logos[p.recurringId]?.logo ?? null} />
 								<span class="min-w-0 flex-1">
 									<span class="block truncate text-[17px]">{p.name}</span>
-									<span class="block truncate text-[13px] text-label-2">
-										{dayLabel(new Date(`${p.bookingDate}T12:00:00Z`))} · {p.accountName}
+									<span class="block text-[13px] text-label-2">
+										{shortDay(p.bookingDate)} · {p.accountName}
 									</span>
 								</span>
 								<span class={['shrink-0 tabular', p.amount > 0 && 'text-income']}>
@@ -608,7 +629,7 @@
 							>
 								<span class="min-w-0 flex-1">
 									<span class="block truncate text-[17px]">{c.name}</span>
-									<span class="block truncate text-[13px] text-label-2">
+									<span class="block text-[13px] text-label-2">
 										{c.deadline
 											? `kündigen bis ${formatDay(c.deadline)}, endet dann am ${formatDay(c.end)}`
 											: `kündbar, endet frühestens am ${formatDay(c.end)}`}

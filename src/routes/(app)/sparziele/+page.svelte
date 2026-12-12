@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { onMount } from 'svelte';
+	import { takeFab } from '#lib/fab.svelte.js';
 	import Plus from '@lucide/svelte/icons/plus';
 	import PiggyBank from '@lucide/svelte/icons/piggy-bank';
 	import Page from '#lib/components/Page.svelte';
@@ -48,6 +49,8 @@
 		key++;
 		open = true;
 	}
+	// Phones: the round plus at the bottom opens this page's form – one plus, not two.
+	$effect(() => (data.accounts.length ? takeFab('Sparziel anlegen', () => start()) : undefined));
 
 	onMount(() => {
 		if (data.preselect) start(data.preselect);
@@ -61,7 +64,7 @@
 				type="button"
 				aria-label="Sparziel anlegen"
 				onclick={() => start()}
-				class="grid size-11 place-items-center rounded-full text-accent glass active:opacity-60"
+				class="hidden size-11 place-items-center rounded-full text-accent glass active:opacity-60 md:grid"
 			>
 				<Plus class="size-6" strokeWidth={2.2} />
 			</button>

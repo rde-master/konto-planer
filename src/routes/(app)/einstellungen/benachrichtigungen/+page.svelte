@@ -28,6 +28,13 @@
 	const status = $derived(form && 'success' in form ? form.success : undefined);
 	const message = $derived(form && 'message' in form ? form.message : undefined);
 
+	const CHANNELS: Record<string, string> = {
+		email: 'E-Mail',
+		push: 'Push',
+		pushover: 'Pushover',
+		ha: 'Home Assistant'
+	};
+
 	let modes = $state<Record<string, string>>({});
 
 	const tabs = [
@@ -154,7 +161,7 @@
 				<p class="mt-1.5 px-4 text-[13px] text-label-2">
 					Das Passwort wird verschlüsselt gespeichert.
 				</p>
-				<div class="mt-3"><Button type="submit">E-Mail sichern</Button></div>
+				<Button type="submit" save class="mt-3">E-Mail sichern</Button>
 			</form>
 			<form method="POST" action="?/testEmail" use:enhance class="mt-3">
 				<Button type="submit" variant="tinted">
@@ -197,7 +204,7 @@
 					Das Token legst du in Home Assistant im Profil an; es wird verschlüsselt gespeichert.
 					Welche Geräte benachrichtigt werden, wählt jeder unter „Meine Benachrichtigungen“.
 				</p>
-				<div class="mt-3"><Button type="submit">Home Assistant sichern</Button></div>
+				<Button type="submit" save class="mt-3">Home Assistant sichern</Button>
 			</form>
 			<form method="POST" action="?/testHa" use:enhance class="mt-3">
 				<Button type="submit" variant="tinted">Verbindung testen</Button>
@@ -208,8 +215,9 @@
 				use:enhance={() =>
 					async ({ update }) =>
 						update({ reset: false })}
-				class="mt-6"
+				class="mt-8"
 			>
+				<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Sensoren</h2>
 				<ul class="overflow-hidden rounded-[var(--radius-row)] bg-card">
 					<ToggleField
 						label="Werte als Sensoren senden"
@@ -222,7 +230,7 @@
 					Erscheinen in Home Assistant als sensor.konto_planer_… (alle Konten). Alternativ liest
 					Home Assistant die Werte selbst über einen API-Zugang (Einstellungen › API-Zugänge).
 				</p>
-				<div class="mt-3"><Button type="submit">Sichern und senden</Button></div>
+				<Button type="submit" save class="mt-3">Sichern und senden</Button>
 			</form>
 		</section>
 	{/if}
@@ -254,7 +262,7 @@
 					Token hier ein; es wird verschlüsselt gespeichert. Seinen Benutzerschlüssel trägt jeder
 					unter „Meine Benachrichtigungen“ ein. Die Meldungen laufen über die Server von Pushover.
 				</p>
-				<div class="mt-3"><Button type="submit">Pushover sichern</Button></div>
+				<Button type="submit" save class="mt-3">Pushover sichern</Button>
 			</form>
 			{#if s.pushoverSet}
 				<form method="POST" action="?/testPushover" use:enhance class="mt-3">
@@ -381,7 +389,7 @@
 							{RULE_HINTS[rule.type]} Gesendet wird ab 8 Uhr; ausgewählte Empfänger bekommen die Meldung
 							nur zu Konten, die sie bearbeiten dürfen.
 						</p>
-						<div class="mt-3"><Button type="submit">Regel sichern</Button></div>
+						<Button type="submit" save class="mt-3">Regel sichern</Button>
 					</form>
 				</details>
 			</section>
@@ -395,8 +403,16 @@
 			<form method="POST" action="?/run" use:enhance>
 				<Button type="submit" variant="tinted">Jetzt prüfen und senden</Button>
 			</form>
-			{#if data.log.length}
-				<h2 class="mt-6 mb-1.5 px-4 text-[13px] text-label-2 uppercase">Zuletzt verschickt</h2>
+			<p class="mt-1.5 px-4 text-[13px] text-label-2">
+				Die App prüft stündlich von selbst und verschickt ab 8 Uhr. Hier prüfst du sofort, auch vor
+				8 Uhr.
+			</p>
+			<h2 class="mt-6 mb-1.5 px-4 text-[13px] text-label-2 uppercase">Zuletzt verschickt</h2>
+			{#if !data.log.length}
+				<p class="rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px] text-label-2">
+					Noch nichts verschickt.
+				</p>
+			{:else}
 				<ul
 					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 					aria-label="Zuletzt verschickt"
@@ -404,15 +420,13 @@
 					{#each data.log as l (l.id)}
 						<li class="px-4 py-2.5">
 							<span class="block truncate">{l.title}</span>
-							<span class={['block truncate text-[13px]', l.ok ? 'text-label-2' : 'text-danger']}>
-								{formatDateTime(l.sentAt)} · {l.channel === 'email'
-									? 'E-Mail'
-									: l.channel === 'push'
-										? 'Push'
-										: l.channel === 'pushover'
-											? 'Pushover'
-											: 'Home Assistant'} · {l.userName ?? '–'}{l.ok ? '' : ` · Fehler: ${l.error}`}
+							<span class="block truncate text-[13px] text-label-2">
+								{formatDateTime(l.sentAt)} · {CHANNELS[l.channel] ?? 'Home Assistant'} · {l.userName ??
+									'–'}
 							</span>
+							{#if !l.ok}
+								<span class="block text-[13px] break-words text-danger">Fehler: {l.error}</span>
+							{/if}
 						</li>
 					{/each}
 				</ul>

@@ -431,7 +431,7 @@
 			<p class={['text-[28px] font-bold tabular', income && 'text-income']}>
 				{income ? '+' : ''}{formatEuro(booking.amount)}
 			</p>
-			<p class="truncate text-[13px] text-label-2">{categoryText}</p>
+			<p class="text-[13px] text-label-2">{categoryText}</p>
 		</div>
 	</section>
 
@@ -496,9 +496,7 @@
 					categories={data.categoryGroups}
 					full
 				/>
-				<div class="mt-6 mb-8">
-					<Button type="submit" disabled={savePending}>Sichern</Button>
-				</div>
+				<Button type="submit" save disabled={savePending} class="mt-6 mb-8">Sichern</Button>
 			</form>
 			{#if booking.source === 'import'}
 				<ListGroup
@@ -527,7 +525,7 @@
 						action="?/category"
 						use:enhance
 						bind:this={categoryForm}
-						class="contents"
+						class="block"
 					>
 						<SelectField
 							label="Kategorie"
@@ -552,7 +550,7 @@
 						value={booking.counterparty}
 					/>{/if}
 				{#if booking.purpose && booking.source !== 'provisional'}<ListRow
-						label="Notiz"
+						label={booking.source === 'import' ? 'Verwendungszweck' : 'Notiz'}
 						value={booking.purpose}
 					/>{/if}
 				<ListRow
@@ -684,7 +682,9 @@
 								? 'Anpassungen entstehen beim Korrigieren des Kontostands. Ändern lassen sie sich nicht, nur löschen.'
 								: booking.source === 'settlement'
 									? 'Kartenabrechnungen bucht die App selbst – auf der Karte und auf dem Abrechnungskonto.'
-									: 'Du kannst diese Buchung nur ansehen.'}
+									: booking.source === 'import' && booking.canCategorize
+										? 'Buchungen aus dem Import bleiben so, wie die Bank sie gebucht hat. Die Kategorie kannst du ändern.'
+										: 'Du kannst diese Buchung nur ansehen.'}
 			</p>
 		{/if}
 		{#if data.transfer || data.assigned}

@@ -2,6 +2,36 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.104.0] – Übersichtlicher auf allen Seiten, Sichern immer griffbereit
+
+### Neu
+
+- **Sichern bleibt unten stehen**: Bei langen Formularen am Handy (Buchung, Konto, Dauerposten, Benutzer, Widgets, Benachrichtigungen …) haftet der Knopf „Sichern“ beim Scrollen unten über der Tab-Leiste – kein Scrollen ans Ende mehr
+- **„Erfolgreich gespeichert“**: Nach jedem Speichern – auch in den Blättern – bestätigt die App kurz in der Mitte des Bildschirms, dass alles gesichert ist
+
+### Verbessert
+
+- **Übersicht und Konten**: lange Kontonamen werden nicht mehr mitten im Wort umbrochen; „Verfügbar bis …“, Mindestbestand und „Stand vom …“ stehen vollständig in eigenen Zeilen
+- **Ein Plus-Knopf am Handy**: Auf Konten, Geplant, Sparziele, Budgets, Was wäre wenn, Kategorien, Regeln, Tags, Benutzer und Vorlagen legt das runde Plus jetzt direkt dort an – vorher gab es zwei Plus-Knöpfe auf einem Bildschirm
+- Wichtige Angaben in Listen (Konto, Datum, Notizen, Beträge vorher/nachher) werden nicht mehr abgeschnitten, sondern umbrechen bei Bedarf
+- **Einstellungen** neu geordnet: Passwort bei „Angemeldet als“, eigene Gruppen „Mitteilungen und Verbindungen“ und „Über die App“
+- **Reiter**: am Desktop so breit wie eine Spalte und besser lesbar; am Handy zeigt ein Ausblenden am Rand, dass weitere Reiter folgen
+- **Auswertungen**: die gewählte Ansicht und der Monat bleiben am Handy im Blick; Vergleich, Preise, Kalender und Ein/Aus ordnen Namen und Beträge klarer
+- **Finanzfluss**: Zeitraum und Aufteilung als Umschalter, die Liste aller Flüsse direkt unter dem Diagramm
+- **Dauerposten**: Notizen, Kategorien und Monatsanteil umbrechen statt abgeschnitten zu werden; „Bald kündbar“ zeigt das Datum deutlicher
+- Sparziele zeigen den ganzen Namen; Budgets blättern mit größeren Pfeilen durch die Monate
+- Orange Warnhinweise sind im hellen Modus besser lesbar; „Was ist neu“ zeigt Hervorhebungen fett statt mit Sternchen
+- Hilfe: Befehle umbrechen in ihrem Kasten statt über den Rand zu laufen
+
+### Behoben
+
+- Dauerposten: „Pro Monat: Ausgaben −0,00 €“ ohne Ausgaben
+- Was wäre wenn: ein leeres Szenario meldete fälschlich „Mit dem Szenario rutscht das Konto ins Minus“
+- Papierkorb: „noch 1 Tag“ statt „noch 1 Tage“
+- Offene Zahlungen: „Kreditkarte Kreditkarte“, wenn die Karte so heißt
+- Systemstatus: „PostgreSQL PostgreSQL“; API-Zugänge für Kurzbefehle hießen „nur lesend“, obwohl sie buchen
+- Buchung: fehlende Trennlinie im Formular; importierte Buchungen nennen den Verwendungszweck nicht mehr „Notiz“
+
 ## [0.103.0] – Kategorien, Tags, Widgets und Kurzbefehle in den Einstellungen
 
 ### Geändert

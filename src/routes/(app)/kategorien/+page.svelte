@@ -4,6 +4,7 @@
 	import Tag from '@lucide/svelte/icons/tag';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Page from '#lib/components/Page.svelte';
+	import { takeFab } from '#lib/fab.svelte.js';
 	import ListGroup from '#lib/components/ListGroup.svelte';
 	import ListRow from '#lib/components/ListRow.svelte';
 	import Wand from '@lucide/svelte/icons/wand-sparkles';
@@ -118,6 +119,9 @@
 		sheetOpen = false;
 		moveOpen = true;
 	}
+
+	// One plus on phones: the round button opens this page's own form.
+	$effect(() => takeFab('Kategorie anlegen', () => openCreate()));
 </script>
 
 <Page title="Kategorien" back={{ path: 'einstellungen', label: 'Einstellungen' }}>
@@ -126,7 +130,7 @@
 			type="button"
 			aria-label="Kategorie anlegen"
 			onclick={() => openCreate()}
-			class="grid size-11 place-items-center rounded-full text-accent glass active:opacity-60"
+			class="hidden size-11 place-items-center rounded-full text-accent glass active:opacity-60 md:grid"
 		>
 			<Plus class="size-6" strokeWidth={2.2} />
 		</button>
@@ -157,10 +161,22 @@
 			</form>
 		</div>
 	{:else}
-		<p class="mb-4 px-4 text-[13px] text-label-2">
+		<p class="kp-span mb-4 px-4 text-[13px] text-label-2">
 			{count} Kategorien, für alle Benutzer gleich. Unterkategorien haben die Farbe ihrer Hauptkategorie.
 		</p>
 	{/if}
+
+	<!-- Above the long list of categories, so it is found without scrolling. -->
+	<ListGroup
+		footer="Regeln setzen beim Import die Kategorie, z. B. „Verwendungszweck enthält Miete → Wohnen“."
+	>
+		<ListRow
+			label="Regeln für den Import"
+			href="kategorien/regeln"
+			icon={Wand}
+			iconColor="bg-[#5856d6]"
+		/>
+	</ListGroup>
 
 	{#each data.tree as main (main.id)}
 		<section class="mb-6" aria-label={main.name}>
@@ -216,16 +232,6 @@
 			</ul>
 		</section>
 	{/each}
-	<ListGroup
-		footer="Regeln setzen beim Import die Kategorie, z. B. „Verwendungszweck enthält Miete → Wohnen“."
-	>
-		<ListRow
-			label="Regeln für den Import"
-			href="kategorien/regeln"
-			icon={Wand}
-			iconColor="bg-[#5856d6]"
-		/>
-	</ListGroup>
 </Page>
 
 <Sheet

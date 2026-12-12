@@ -136,7 +136,7 @@
 		</section>
 	{:else}
 		<p class="mb-8 rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px] text-label-2">
-			Keine Buchungen mit diesem Tag in {s.year}.
+			Keine Buchungen mit diesem Tag im Jahr {s.year}.
 		</p>
 	{/each}
 

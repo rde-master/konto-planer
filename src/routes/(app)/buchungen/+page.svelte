@@ -211,7 +211,7 @@
 					type="search"
 					name="q"
 					defaultValue={data.filter.text}
-					placeholder="Empfänger, Zweck oder IBAN"
+					placeholder="Name, Zweck, IBAN"
 					enterkeyhint="search"
 					class="min-w-0 flex-1 bg-transparent py-2.5 text-[17px] outline-none placeholder:text-label-3"
 				/>
@@ -368,7 +368,8 @@
 							</span>
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-[17px]">{title(b)}</span>
-								<span class="block truncate text-[13px] text-label-2">
+								<!-- Up to two lines: the account at the end must not be cut off. -->
+								<span class="line-clamp-2 text-[13px] text-label-2">
 									{#if b.source === 'provisional'}
 										<span class="font-medium text-provisional-text">vorläufig</span> ·
 									{/if}

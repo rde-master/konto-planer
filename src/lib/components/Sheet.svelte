@@ -73,6 +73,7 @@
 					type="submit"
 					form={formId}
 					disabled={confirmDisabled}
+					data-save={/sichern|speichern/i.test(confirmLabel) ? '' : undefined}
 					class={[
 						'justify-self-end py-2 text-[17px] font-semibold disabled:opacity-40',
 						destructive ? 'text-danger' : 'text-accent'

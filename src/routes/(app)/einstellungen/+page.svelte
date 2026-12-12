@@ -78,16 +78,13 @@
 		<p class="mt-1.5 px-4 text-[13px] text-label-2">„System“ folgt der Einstellung des Geräts.</p>
 	</section>
 
-	<ListGroup header="Angemeldet als">
+	<ListGroup
+		header="Angemeldet als"
+		footer={passwordSaved ? 'Passwort geändert. Andere Geräte wurden abgemeldet.' : undefined}
+	>
 		<ListRow label="Name" value={data.user.name} />
 		<ListRow label="Benutzername" value={data.user.username} />
 		<ListRow label="Rolle" value={data.user.role === 'admin' ? 'Admin' : 'Benutzer'} />
-	</ListGroup>
-
-	<ListGroup
-		header="Sicherheit"
-		footer={passwordSaved ? 'Passwort geändert. Andere Geräte wurden abgemeldet.' : undefined}
-	>
 		<ListRow
 			label="Passwort ändern"
 			icon={KeyRound}
@@ -105,6 +102,13 @@
 		{/each}
 	</ListGroup>
 
+	<ListGroup
+		header="Schnellerfassung"
+		footer="Häufige Buchungen mit einem Tipp ausfüllen – eigene und gemeinsame."
+	>
+		<ListRow label="Vorlagen" href="einstellungen/vorlagen" icon={Zap} iconColor="bg-[#5856d6]" />
+	</ListGroup>
+
 	<ListGroup header="iPhone" footer="Widgets mit Scriptable und Buchen per Kurzbefehl.">
 		{#each iphone as item (item.path)}
 			<ListRow label={item.label} href={item.path} icon={item.icon} iconColor={item.color} />
@@ -112,21 +116,14 @@
 	</ListGroup>
 
 	<ListGroup
-		header="Schnellerfassung"
-		footer="Häufige Buchungen mit einem Tipp ausfüllen – eigene und gemeinsame."
+		header="Mitteilungen und Verbindungen"
+		footer="E-Mail, Push und Home Assistant, Termine im Kalender und Zugänge für andere Programme."
 	>
-		<ListRow label="Vorlagen" href="einstellungen/vorlagen" icon={Zap} iconColor="bg-[#5856d6]" />
 		<ListRow
 			label="Meine Benachrichtigungen"
 			href="einstellungen/meine-benachrichtigungen"
 			icon={Bell}
 			iconColor="bg-[#ff3b30]"
-		/>
-		<ListRow
-			label="API-Zugänge"
-			href="einstellungen/api"
-			icon={KeyRound}
-			iconColor="bg-[#34c759]"
 		/>
 		<ListRow
 			label="Kalender-Abo"
@@ -135,16 +132,10 @@
 			iconColor="bg-[#ff9500]"
 		/>
 		<ListRow
-			label="Was ist neu"
-			href="einstellungen/neuigkeiten"
-			icon={Sparkles}
-			iconColor="bg-[#af52de]"
-		/>
-		<ListRow
-			label="Frameworks und Bibliotheken"
-			href="einstellungen/software"
-			icon={Blocks}
-			iconColor="bg-[#8e8e93]"
+			label="API-Zugänge"
+			href="einstellungen/api"
+			icon={KeyRound}
+			iconColor="bg-[#34c759]"
 		/>
 	</ListGroup>
 
@@ -198,6 +189,7 @@
 					<li>
 						<button
 							type="submit"
+							data-save
 							disabled={contractsPending}
 							class="flex min-h-11 w-full items-center px-4 py-2.5 text-left text-accent active:bg-fill disabled:opacity-50"
 						>
@@ -214,9 +206,22 @@
 		</section>
 	{/if}
 
-	<LogoutButton />
+	<ListGroup header="Über die App" footer={`Konto Planer ${__APP_VERSION__}`}>
+		<ListRow
+			label="Was ist neu"
+			href="einstellungen/neuigkeiten"
+			icon={Sparkles}
+			iconColor="bg-[#af52de]"
+		/>
+		<ListRow
+			label="Frameworks und Bibliotheken"
+			href="einstellungen/software"
+			icon={Blocks}
+			iconColor="bg-[#8e8e93]"
+		/>
+	</ListGroup>
 
-	<p class="pb-4 text-center text-[13px] text-label-2">Konto Planer {__APP_VERSION__}</p>
+	<LogoutButton />
 </Page>
 
 <Sheet

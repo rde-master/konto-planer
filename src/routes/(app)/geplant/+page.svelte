@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { takeFab } from '#lib/fab.svelte.js';
 	import Plus from '@lucide/svelte/icons/plus';
 	import CalendarPlus from '@lucide/svelte/icons/calendar-plus';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -42,6 +43,8 @@
 		key++;
 		open = true;
 	}
+	// Phones: the round plus at the bottom opens this page's form – one plus, not two.
+	$effect(() => (data.accounts.length ? takeFab('Zahlung planen', start) : undefined));
 
 	function signed(r: Row) {
 		return `${r.kind === 'income' ? '+' : '−'}${formatEuro(r.amount)}`;
@@ -93,7 +96,7 @@
 				type="button"
 				aria-label="Zahlung planen"
 				onclick={start}
-				class="grid size-11 place-items-center rounded-full text-accent glass active:opacity-60"
+				class="hidden size-11 place-items-center rounded-full text-accent glass active:opacity-60 md:grid"
 			>
 				<Plus class="size-6" strokeWidth={2.2} />
 			</button>
@@ -111,8 +114,8 @@
 			<CalendarPlus class="mx-auto mb-3 size-10 text-label-3" />
 			<p class="text-[17px] font-semibold">Nichts geplant</p>
 			<p class="mt-1 text-[15px] text-label-2">
-				Plane einmalige Ausgaben wie Urlaub oder eine Anschaffung, oder erwartete Eingänge wie eine
-				Steuererstattung. Liegen sie vor dem Stichtag, zählen sie im Mindestbestand mit.
+				Plane mit „+“ einmalige Ausgaben wie Urlaub oder eine Anschaffung oder erwartete Eingänge
+				wie eine Steuererstattung. Liegen sie vor dem Stichtag, zählen sie im Mindestbestand mit.
 			</p>
 		</div>
 	{/if}

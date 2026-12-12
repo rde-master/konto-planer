@@ -30,12 +30,13 @@
 		scroll-margin-top: 5rem;
 	}
 	.help :global(h3) {
-		margin: 1rem 0 0.25rem;
-		font-size: 17px;
+		margin: 1.5rem 0 0.25rem;
+		font-size: 18px;
 		font-weight: 600;
 		scroll-margin-top: 5rem;
 	}
-	.help :global(h2:first-child) {
+	.help :global(h2:first-child),
+	.help :global(h3:first-child) {
 		margin-top: 0;
 	}
 	.help :global(p),
@@ -56,12 +57,15 @@
 		font-family: ui-monospace, monospace;
 		font-size: 0.9em;
 	}
+	/* Long commands wrap inside the box instead of hiding behind its edge on phones. */
 	.help :global(pre) {
-		overflow-x: auto;
+		white-space: pre-wrap;
+		overflow-wrap: anywhere;
 		border-radius: 10px;
 		background: var(--color-fill);
 		padding: 0.75rem;
 		font-size: 13px;
+		line-height: 1.6;
 	}
 	.help :global(a) {
 		color: var(--color-accent);

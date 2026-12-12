@@ -115,8 +115,10 @@
 			{#each rows as r (r.label)}
 				{@const better = r.good === 'up' ? r.after > r.before : r.after < r.before}
 				<li class="px-4 py-2.5" aria-label={r.label}>
-					<div class="flex items-baseline gap-2">
-						<span class="flex-1 truncate">{r.label}</span>
+					<!-- On a phone the label gets its own line: next to two amounts it would be cut off. -->
+					<div class="flex flex-wrap items-baseline gap-x-2">
+						<span class="min-w-0 basis-full break-words sm:flex-1 sm:basis-auto">{r.label}</span>
+						<span class="flex-1 sm:hidden" aria-hidden="true"></span>
 						<span class="w-24 text-right text-label-2 tabular">{formatEuro(r.before)}</span>
 						<span class="w-28 text-right tabular">{formatEuro(r.after)}</span>
 					</div>
@@ -129,8 +131,21 @@
 			{/each}
 		</ul>
 		{#if v.after.lowest && v.after.lowest.balance < 0}
+			<!-- Say whether the scenario causes the minus or it is there anyway. -->
 			<p class="mt-1.5 px-4 text-[13px] text-danger">
-				Mit dem Szenario rutscht das Konto am {formatDay(v.after.lowest.date)} ins Minus.
+				{#if v.before.lowest && v.before.lowest.balance < 0}
+					Das Konto rutscht {v.changes.length ? 'auch ohne Szenario' : ''} am
+					{formatDay(v.before.lowest.date)} ins Minus{v.changes.length &&
+					v.after.lowest.date !== v.before.lowest.date
+						? `, mit Szenario am ${formatDay(v.after.lowest.date)}`
+						: ''}.
+				{:else}
+					Mit dem Szenario rutscht das Konto am {formatDay(v.after.lowest.date)} ins Minus.
+				{/if}
+			</p>
+		{:else if !v.changes.length}
+			<p class="mt-1.5 px-4 text-[13px] text-label-2">
+				Noch keine Änderung – beide Spalten zeigen den heutigen Plan.
 			</p>
 		{/if}
 	</section>

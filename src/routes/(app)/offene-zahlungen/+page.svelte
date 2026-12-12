@@ -101,8 +101,8 @@
 					<li>
 						{#snippet row()}
 							<span class="min-w-0 flex-1">
-								<span class="block truncate text-[17px]">{r.name}</span>
-								<span class="block truncate text-[13px] text-label-2">
+								<span class="line-clamp-2 block text-[17px] break-words">{r.name}</span>
+								<span class="block text-[13px] break-words text-label-2">
 									{[
 										data.accountId ? null : r.accountName,
 										r.dueDate !== r.bookingDate ? `planmäßig ${formatDay(r.dueDate)}` : null,

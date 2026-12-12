@@ -124,7 +124,7 @@
 		>
 			<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Zugang anlegen</h2>
 			<ul
-				class="mb-4 divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 			>
 				<FormField
 					label="Name"
@@ -140,11 +140,11 @@
 					options={data.accounts}
 				/>
 			</ul>
-			<Button type="submit">Zugang anlegen</Button>
-			<p class="mt-1.5 px-4 text-[13px] text-label-2">
+			<p class="mt-1.5 mb-4 px-4 text-[13px] text-label-2">
 				Der Zugang darf nur buchen, Bankexporte importieren und die Auswahlliste lesen. Gebucht wird
 				am heutigen Tag auf dieses Konto – oder auf das Konto einer gewählten Vorlage.
 			</p>
+			<Button type="submit">Zugang anlegen</Button>
 		</form>
 	{:else}
 		<p class="mb-8 rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px] text-label-2">

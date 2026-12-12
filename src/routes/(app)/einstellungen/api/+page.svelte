@@ -189,8 +189,14 @@
 				{/if}
 			</ul>
 			<p class="mt-1.5 px-4 text-[13px] text-label-2">
-				Nur lesend: Kontostände, verfügbar und Mindestbestand, nächste Zahlungen, Budgets und
-				Warnungen. Das Token wird nur als Hash gespeichert und lässt sich jederzeit widerrufen.
+				{#if purpose === 'shortcut'}
+					Liest die Vorlagen und Kategorien und bucht heute – auf das Konto der Vorlage, sonst auf
+					„Bucht auf“.
+				{:else}
+					Nur lesend: Kontostände, verfügbar und Mindestbestand, nächste Zahlungen, Budgets und
+					Warnungen.
+				{/if}
+				Das Token wird nur als Hash gespeichert und lässt sich jederzeit widerrufen.
 			</p>
 		</section>
 		<Button type="submit">Zugang anlegen</Button>

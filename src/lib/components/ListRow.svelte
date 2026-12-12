@@ -40,7 +40,8 @@
 	>
 		{label}
 	</span>
-	{#if value}<span class="truncate text-label-2 tabular">{value}</span>{/if}
+	<!-- A long value never pushes the label out of the row. -->
+	{#if value}<span class="max-w-[60%] truncate text-label-2 tabular">{value}</span>{/if}
 	{@render trailing?.()}
 	{#if href}<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />{/if}
 {/snippet}

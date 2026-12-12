@@ -4,6 +4,7 @@
 	import Landmark from '@lucide/svelte/icons/landmark';
 	import PiggyBank from '@lucide/svelte/icons/piggy-bank';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
 	import { resolve } from '$app/paths';
 	import Page from '#lib/components/Page.svelte';
 	import Tabs from '#lib/components/Tabs.svelte';
@@ -324,7 +325,7 @@
 									Abbuchung {formatDay(s.debitDate)} von {s.giroName}
 								</span>
 							</span>
-							<span class="tabular">{s.amount ? formatEuro(s.amount) : 'nichts'}</span>
+							<span class="shrink-0 tabular">{s.amount ? formatEuro(s.amount) : 'nichts'}</span>
 						</li>
 					{/each}
 				</ul>
@@ -368,7 +369,7 @@
 										</button>
 									</form>
 								{/if}
-								{#if s.amount}<span class="tabular">{formatEuro(s.amount)}</span>{/if}
+								{#if s.amount}<span class="shrink-0 tabular">{formatEuro(s.amount)}</span>{/if}
 							</li>
 						{/each}
 					</ul>
@@ -397,10 +398,13 @@
 					</p>
 				</div>
 			{:else if p.goesNegative}
-				<p class="mb-4 rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px]">
-					Bis zum Stichtag rutscht das Konto ins Minus: am {formatDay(p.lowest!.date)} auf {formatEuro(
-						p.lowest!.balance
-					)}. Der Dispo reicht dafür.
+				<p class="mb-4 flex gap-3 rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px]">
+					<TriangleAlert class="mt-0.5 size-5 shrink-0 text-danger" />
+					<span>
+						Bis zum Stichtag rutscht das Konto ins Minus: am {formatDay(p.lowest!.date)} auf {formatEuro(
+							p.lowest!.balance
+						)}. Der Dispo reicht dafür.
+					</span>
 				</p>
 			{/if}
 			{#if p.overdraftInUse}
@@ -447,8 +451,8 @@
 							role={canEdit ? undefined : 'group'}
 							class="flex min-h-11 w-full items-center gap-3 px-4 py-2.5 text-left active:bg-fill"
 						>
-							<span class="flex-1 text-[17px]">Stichtag</span>
-							<span class="min-w-0 truncate text-right text-label-2">{cutoffText}</span>
+							<span class="shrink-0 text-[17px]">Stichtag</span>
+							<span class="min-w-0 flex-1 text-right text-label-2">{cutoffText}</span>
 							{#if canEdit}<ChevronRight
 									class="size-5 shrink-0 text-label-3"
 									strokeWidth={2.5}
@@ -479,11 +483,13 @@
 							<li>
 								<a
 									href={resolve(`dauerposten/${l.id}`)}
-									class="flex min-h-11 items-center gap-3 px-4 py-2.5 active:bg-fill"
+									class="flex min-h-14 items-center gap-3 px-4 py-2 active:bg-fill"
 								>
-									<span class="min-w-0 flex-1 truncate text-[17px]">{l.name}</span>
-									<span class="text-[15px] text-label-2">{formatDay(l.date)}</span>
-									<span class={['text-[17px] tabular', l.amount > 0 && 'text-income']}>
+									<span class="min-w-0 flex-1">
+										<span class="block truncate text-[17px]">{l.name}</span>
+										<span class="block text-[13px] text-label-2">{formatDay(l.date)}</span>
+									</span>
+									<span class={['shrink-0 text-[17px] tabular', l.amount > 0 && 'text-income']}>
 										{l.amount > 0 ? '+' : ''}{formatEuro(l.amount)}
 									</span>
 								</a>
@@ -828,7 +834,7 @@
 					errors={updateErrors}
 					giroAccounts={data.card?.giroAccounts ?? []}
 				/>
-				<Button type="submit" disabled={savePending} class="mb-8">Sichern</Button>
+				<Button type="submit" save disabled={savePending} class="mb-8">Sichern</Button>
 			</form>
 		{:else}
 			<ListGroup
@@ -878,7 +884,7 @@
 							und Kontodaten.
 						</p>
 					</section>
-					<Button type="submit" variant="tinted" class="mb-8">Zugriffe sichern</Button>
+					<Button type="submit" save class="mb-8">Zugriffe sichern</Button>
 				</form>
 			{:else}
 				<p class="mb-8 px-4 text-[13px] text-label-2">

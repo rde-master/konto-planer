@@ -250,7 +250,8 @@
 		return Object.values(byAccount)
 			.sort((a, b) => a.account.name.localeCompare(b.account.name, 'de'))
 			.map((g) => {
-				const expense = -total(g.entries.filter((e) => e.effect < 0));
+				// `|| 0`: no expenses must not read as "−0,00 €".
+				const expense = -total(g.entries.filter((e) => e.effect < 0)) || 0;
 				const income = total(g.entries.filter((e) => e.effect > 0));
 				const runningEntries = g.entries.filter((e) => running(e.item));
 				return {
@@ -413,18 +414,20 @@
 			{#if item.kind !== 'transfer'}
 				<Logo name={item.counterparty ?? item.name} logo={data.logos[item.id]?.logo ?? null} />
 			{:else}
+				<!-- Same size as a logo, so the titles of all rows line up. -->
 				<span
-					class="grid size-10 shrink-0 place-items-center rounded-full text-white"
+					class="grid size-9 shrink-0 place-items-center rounded-full text-white"
 					style:background-color={accountColorCss(color)}
 				>
 					<Icon class="size-5" strokeWidth={2.2} />
 				</span>
 			{/if}
 			<span class="min-w-0 flex-1">
-				<span class="block truncate text-[17px]">{listTitle(item, alt)}</span>
+				<span class="line-clamp-2 block text-[17px] break-words">{listTitle(item, alt)}</span>
 				<!-- On a phone the category gets its own line; from tablet width on it follows. -->
 				<span class="flex flex-wrap items-center gap-x-1 text-[13px] text-label-2 md:flex-nowrap">
-					<span class="min-w-0 truncate">
+					<!-- The notes wrap rather than being cut: "auf Haushaltskonto" says where it goes. -->
+					<span class="min-w-0 break-words">
 						<span
 							class="rounded-full px-1.5 py-px text-[12px] font-medium text-label"
 							style:background-color="color-mix(in srgb, {accountColorCss(
@@ -436,14 +439,14 @@
 						</span>{rest ? ` · ${rest}` : ''}
 					</span>
 					{#if category}
-						<span class="min-w-0 basis-full truncate md:basis-auto" data-category>
+						<span class="min-w-0 basis-full break-words md:basis-auto" data-category>
 							<span class="hidden md:inline" aria-hidden="true">· </span>{category}
 						</span>
 					{/if}
 				</span>
 				{#if fraction && item.amount}
 					<!-- What the payment means per month, as the sums count it. -->
-					<span class="block truncate text-[13px] text-label-2 tabular" data-monthly-share>
+					<span class="block text-[13px] text-label-2 tabular" data-monthly-share>
 						1/{fraction} = {formatEuro(monthlyEquivalent(item.amount, item))} im Monat
 					</span>
 				{/if}
@@ -656,7 +659,7 @@
 					onclick={() => set({ view: value })}
 					class={[
 						'rounded-[8px] py-1.5',
-						view === value ? 'bg-card font-semibold shadow-sm' : 'text-label-2'
+						view === value ? 'bg-segment font-semibold shadow-sm' : 'text-label-2'
 					]}
 				>
 					{label}
@@ -825,9 +828,12 @@
 									{status.state === 'fixed' ? `kündbar zum ${formatDay(status.end)}` : ''}
 								</span>
 							</span>
-							<span class="shrink-0 text-right text-[15px] font-semibold tabular">
-								{status.state === 'fixed' ? `bis ${formatDay(status.deadline)}` : ''}
-							</span>
+							{#if status.state === 'fixed'}
+								<span class="shrink-0 text-right tabular">
+									<span class="block text-[13px] text-label-2">kündigen bis</span>
+									<span class="block text-[15px] font-semibold">{formatDay(status.deadline)}</span>
+								</span>
+							{/if}
 							<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
 						</a>
 					</li>
@@ -928,7 +934,7 @@
 	>
 		<span class="flex-1 text-[17px]">Geplante Zahlungen</span>
 		<span class="text-label-2 tabular">{data.plannedCount || ''}</span>
-		<span class="text-label-3" aria-hidden="true">›</span>
+		<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
 	</a>
 	<p class="-mt-6 mb-8 px-4 text-[13px] text-label-2">
 		Einmalige Ausgaben und Einnahmen wie Urlaub, Anschaffungen oder eine Steuererstattung.

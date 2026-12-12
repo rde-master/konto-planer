@@ -125,10 +125,13 @@ test('a booking is saved as template; order and deletion; protocol', async ({ pa
 	await expect(own.getByRole('listitem').first()).toContainText('Bäcker groß');
 	await page.getByRole('button', { name: 'Fertig' }).click();
 
+	// On the templates page the round plus adds a template; the quick entry opens elsewhere.
+	await page.goto('/');
 	await page.getByRole('button', { name: 'Schnellerfassung' }).click();
 	const chips = quickSheet(page).getByRole('group', { name: 'Vorlagen' }).getByRole('button');
 	await expect(chips).toHaveText(['Bäcker groß', 'Bäcker', 'Tankstelle']);
 	await page.keyboard.press('Escape');
+	await page.goto('/einstellungen/vorlagen');
 
 	await own.getByRole('button', { name: /Bäcker groß/ }).click();
 	await page

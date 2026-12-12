@@ -8,6 +8,7 @@
 	import FormField from '#lib/components/FormField.svelte';
 	import SegmentedField from '#lib/components/SegmentedField.svelte';
 	import { ROLE_OPTIONS, roleLabel } from '#lib/roles.js';
+	import { takeFab } from '#lib/fab.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -18,6 +19,13 @@
 
 	const errors = $derived(form && 'errors' in form ? form.errors : undefined);
 	const values = $derived(form && 'values' in form ? form.values : undefined);
+
+	function openCreate() {
+		formEl?.reset();
+		createOpen = true;
+	}
+	// Phones: the round plus at the bottom creates a user – one plus, not two.
+	$effect(() => takeFab('Benutzer anlegen', openCreate));
 </script>
 
 <Page title="Benutzer" back={{ path: 'einstellungen', label: 'Einstellungen' }}>
@@ -25,11 +33,8 @@
 		<button
 			type="button"
 			aria-label="Benutzer anlegen"
-			onclick={() => {
-				formEl?.reset();
-				createOpen = true;
-			}}
-			class="grid size-11 place-items-center rounded-full text-accent glass active:opacity-60"
+			onclick={openCreate}
+			class="hidden size-11 place-items-center rounded-full text-accent glass active:opacity-60 md:grid"
 		>
 			<Plus class="size-6" strokeWidth={2.2} />
 		</button>

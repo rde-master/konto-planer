@@ -107,14 +107,17 @@
 					error={updateErrors?.role}
 				/>
 			</div>
+			<p class="mt-1.5 px-4 text-[13px] text-label-2">
+				Admins verwalten Benutzer, Einstellungen und sehen alle Konten.
+			</p>
 		</section>
 
-		<Button type="submit" disabled={savePending} class="mb-8">Sichern</Button>
+		<Button type="submit" save disabled={savePending} class="mb-8">Sichern</Button>
 	</form>
 
 	{#if isSelf}
 		<p class="mb-8 px-4 text-[13px] text-label-2">
-			Dein eigenes Passwort änderst du unter Einstellungen → Passwort ändern.
+			Dein eigenes Passwort änderst du unter Einstellungen › Passwort ändern.
 		</p>
 	{:else}
 		<ListGroup header="Zugang">

@@ -79,7 +79,7 @@
 								<span class="block truncate">{m.label}</span>
 								<span class="block text-[13px] text-label-2">vorläufig am {formatDay(m.date)}</span>
 							</span>
-							<span class="tabular">{signed(m.amount)}</span>
+							<span class="shrink-0 tabular">{signed(m.amount)}</span>
 						</a>
 					</li>
 				{/each}
@@ -107,17 +107,24 @@
 
 	{#if view.status === 'draft'}
 		<section class="mb-6 rounded-[var(--radius-card)] bg-card p-5" aria-label="Zusammenfassung">
-			<p class="text-[17px] font-semibold">{view.fileName}</p>
+			<p class="text-[17px] font-semibold break-words">{view.fileName}</p>
 			<p class="mt-1 text-[15px] text-label-2">
 				{view.rows.length} Zeilen{view.from && view.to
 					? ` vom ${formatDay(view.from)} bis ${formatDay(view.to)}`
 					: ''}
 			</p>
-			<p class="mt-3 text-[15px] tabular">
-				<span aria-label="Neu">{counts.new} neu</span> ·
-				<span aria-label="Dauerposten">{counts.recurring} zu Dauerposten</span> ·
-				<span aria-label="Ersetzt">{counts.replace} ersetzen eine Buchung</span> ·
-				<span aria-label="Schon vorhanden">{counts.duplicate} schon vorhanden</span>
+			<!-- Each count stays in one piece; they wrap as a whole. -->
+			<p class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[15px] tabular">
+				<span class="whitespace-nowrap" aria-label="Neu">{counts.new} neu</span>
+				<span class="whitespace-nowrap" aria-label="Dauerposten">
+					{counts.recurring} zu Dauerposten
+				</span>
+				<span class="whitespace-nowrap" aria-label="Ersetzt">
+					{counts.replace} ersetzen eine Buchung
+				</span>
+				<span class="whitespace-nowrap" aria-label="Schon vorhanden">
+					{counts.duplicate} schon vorhanden
+				</span>
 			</p>
 			<p class="mt-2 text-[13px] text-label-2">
 				Erkannt: Zeichensatz {view.encoding}, Datum {view.dateFormat}, Beträge {view.numberFormat}
@@ -132,9 +139,11 @@
 			{/if}
 		</section>
 
+		<!-- Desktop: the rows of a long file flow over the columns. -->
 		<form
 			method="POST"
 			action="?/commit"
+			class="kp-flow"
 			use:enhance={() => {
 				pending = true;
 				return async ({ update }) => {
@@ -172,7 +181,7 @@
 								{formatDay(r.bookingDate)} · {statusText(r)}
 							</span>
 							{#if r.purpose}
-								<span class="block truncate text-[13px] text-label-2">{r.purpose}</span>
+								<span class="line-clamp-2 text-[13px] break-words text-label-2">{r.purpose}</span>
 							{/if}
 							{#if r.status !== 'duplicate' && r.categoryId}
 								<span class="block truncate text-[13px] text-label-2">

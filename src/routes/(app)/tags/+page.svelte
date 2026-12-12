@@ -5,6 +5,7 @@
 	import Hash from '@lucide/svelte/icons/hash';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Page from '#lib/components/Page.svelte';
+	import { takeFab } from '#lib/fab.svelte.js';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import FormField from '#lib/components/FormField.svelte';
 	import type { PageProps } from './$types';
@@ -14,6 +15,14 @@
 	let open = $state(false);
 	let pending = $state(false);
 	let key = $state(0);
+
+	function openCreate() {
+		key++;
+		open = true;
+	}
+
+	// One plus on phones: the round button opens this page's own form.
+	$effect(() => takeFab('Tag anlegen', openCreate));
 </script>
 
 <Page title="Tags" back={{ path: 'einstellungen', label: 'Einstellungen' }}>
@@ -21,11 +30,8 @@
 		<button
 			type="button"
 			aria-label="Tag anlegen"
-			onclick={() => {
-				key++;
-				open = true;
-			}}
-			class="grid size-11 place-items-center rounded-full text-accent glass active:opacity-60"
+			onclick={openCreate}
+			class="hidden size-11 place-items-center rounded-full text-accent glass active:opacity-60 md:grid"
 		>
 			<Plus class="size-6" strokeWidth={2.2} />
 		</button>
@@ -68,7 +74,7 @@
 					</li>
 				{/each}
 			</ul>
-			<p class="mt-1.5 px-4 text-[13px] text-label-2">Anzahl der Buchungen in {data.year}.</p>
+			<p class="mt-1.5 px-4 text-[13px] text-label-2">Anzahl der Buchungen im Jahr {data.year}.</p>
 		</section>
 	{/if}
 </Page>

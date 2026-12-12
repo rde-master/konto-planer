@@ -9,6 +9,7 @@
 	import Page from '#lib/components/Page.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import AccountFields from '#lib/components/AccountFields.svelte';
+	import { takeFab } from '#lib/fab.svelte.js';
 	import { accountColorCss } from '#lib/colors.js';
 	import { formatEuro } from '#lib/money.js';
 	import { shortIban } from '#lib/iban.js';
@@ -21,6 +22,13 @@
 	let createOpen = $state(false);
 	let pending = $state(false);
 	let formKey = $state(0);
+
+	function openCreate() {
+		formKey++;
+		createOpen = true;
+	}
+	// Phones: the round plus at the bottom opens this page's form – one plus, not two.
+	$effect(() => (data.isAdmin ? takeFab('Konto anlegen', openCreate) : undefined));
 
 	const active = $derived(data.accounts.filter((a) => !a.archivedAt));
 	const giroAccounts = $derived(
@@ -67,11 +75,8 @@
 			<button
 				type="button"
 				aria-label="Konto anlegen"
-				onclick={() => {
-					formKey++;
-					createOpen = true;
-				}}
-				class="grid size-11 place-items-center rounded-full text-accent glass active:opacity-60"
+				onclick={openCreate}
+				class="hidden size-11 place-items-center rounded-full text-accent glass active:opacity-60 md:grid"
 			>
 				<Plus class="size-6" strokeWidth={2.2} />
 			</button>
@@ -109,6 +114,15 @@
 								: account.type === 'kreditkarte'
 									? CreditCard
 									: PiggyBank}
+						{@const meta = [
+							account.iban ? shortIban(account.iban) : null,
+							account.asOf && !account.archivedAt
+								? `Stand vom ${formatDay(account.asOf.date)}`
+								: null,
+							account.level === 'view' ? 'Nur ansehen' : null
+						]
+							.filter(Boolean)
+							.join(' · ')}
 						<li>
 							<a
 								href={resolve(`konten/${account.id}`)}
@@ -124,26 +138,33 @@
 									<Icon class="size-5" strokeWidth={2.2} />
 								</span>
 								<span class="min-w-0 flex-1">
-									<span class="block truncate text-[17px]">{account.name}</span>
-									<span class="block truncate text-[13px] text-label-2">
-										{[
-											account.available !== null
-												? `verfügbar ${formatEuro(account.available)}`
-												: null,
-											account.iban ? shortIban(account.iban) : null,
-											account.asOf && !account.archivedAt
-												? `Stand vom ${formatDay(account.asOf.date)}`
-												: null,
-											account.level === 'view' ? 'Nur ansehen' : null
-										]
-											.filter(Boolean)
-											.join(' · ') || ACCOUNT_TYPE_LABELS[account.type]}
+									<!-- A long name pushes the balance to the next line instead of being cut off. -->
+									<span class="flex flex-wrap items-baseline justify-between gap-x-3">
+										<span class="min-w-0 text-[17px] break-words">{account.name}</span>
+										<span
+											class={[
+												'ml-auto shrink-0 text-[17px] tabular',
+												account.balance < 0 && 'text-danger'
+											]}
+										>
+											{formatEuro(account.balance)}
+										</span>
 									</span>
-								</span>
-								<span
-									class={['shrink-0 text-[17px] tabular', account.balance < 0 && 'text-danger']}
-								>
-									{formatEuro(account.balance)}
+									{#if account.available !== null}
+										<span
+											class={[
+												'block text-[13px] tabular',
+												account.available < 0 ? 'text-danger' : 'text-label-2'
+											]}
+										>
+											verfügbar {formatEuro(account.available)}
+										</span>
+									{/if}
+									{#if meta || account.available === null}
+										<span class="block text-[13px] text-label-2">
+											{meta || ACCOUNT_TYPE_LABELS[account.type]}
+										</span>
+									{/if}
 								</span>
 								<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
 							</a>

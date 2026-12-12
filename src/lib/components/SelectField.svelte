@@ -26,7 +26,7 @@
 
 <li class="flex min-h-11 flex-wrap items-center gap-x-3 px-4 py-1.5">
 	<label for={id} class="flex-1 text-[17px]">{label}</label>
-	<span class="relative flex items-center">
+	<span class="relative flex max-w-[70%] min-w-0 items-center">
 		<select
 			{id}
 			{name}
@@ -34,7 +34,7 @@
 			aria-invalid={error ? 'true' : undefined}
 			aria-describedby={error ? `${id}-err` : undefined}
 			onchange={(e) => onchange?.(e.currentTarget.value)}
-			class="max-w-48 appearance-none truncate bg-transparent py-1.5 pr-6 text-right text-[17px] text-label-2 outline-none"
+			class="max-w-full appearance-none truncate bg-transparent py-1.5 pr-6 text-right text-[17px] text-label-2 outline-none"
 		>
 			{#each options as option (option.value)}
 				<option value={option.value}>{option.label}</option>

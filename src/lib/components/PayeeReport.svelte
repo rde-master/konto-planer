@@ -169,7 +169,8 @@
 	</span>
 {/snippet}
 
-<nav aria-label="Zeitraum" class="mb-3 flex gap-2 overflow-x-auto pb-1">
+<!-- Wraps: five short presets, all visible on phones too. -->
+<nav aria-label="Zeitraum" class="mb-3 flex flex-wrap gap-2">
 	{#each presets as p (p.label)}
 		<a
 			href={periodHref(p)}

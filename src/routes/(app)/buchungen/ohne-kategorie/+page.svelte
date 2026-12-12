@@ -9,7 +9,6 @@
 	import Button from '#lib/components/Button.svelte';
 	import ToggleField from '#lib/components/ToggleField.svelte';
 	import Logo from '#lib/components/Logo.svelte';
-	import Ring from '#lib/components/Ring.svelte';
 	import AltNameToggle from '#lib/components/AltNameToggle.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import { accountColorCss } from '#lib/colors.js';
@@ -114,19 +113,14 @@
 					{data.stats.withSuggestion ? 'mit einem Tipp erledigt' : 'keine Vorschläge'}
 				</p>
 			</div>
-			<div
-				class="flex items-center gap-3 rounded-[var(--radius-row)] bg-card px-4 py-3"
-				data-stat="share"
-			>
-				<Ring
-					part={sharePercent}
-					whole={100}
-					label="Ausgaben eingeordnet"
-					color="var(--kp-green)"
-				/>
-				<p class="min-w-0 text-[13px] text-label-2">
-					der Ausgaben der letzten {data.shareDays} Tage eingeordnet
-				</p>
+			<!-- Same build as the other tiles: label, figure, explanation. -->
+			<div class="rounded-[var(--radius-row)] bg-card px-4 py-3" data-stat="share">
+				<p class="text-[13px] text-label-2">Eingeordnet</p>
+				<p class="text-[22px] font-semibold tabular">{sharePercent} %</p>
+				<div class="my-1 h-1.5 overflow-hidden rounded-full bg-fill" aria-hidden="true">
+					<div class="h-full rounded-full bg-success" style:width="{sharePercent}%"></div>
+				</div>
+				<p class="text-[13px] text-label-2">der Ausgaben der letzten {data.shareDays} Tage</p>
 			</div>
 		</div>
 
@@ -250,11 +244,11 @@
 								</span>
 								{#if b.suggestion}
 									<span
-										class="mt-0.5 flex items-center gap-1 text-[13px] text-accent"
+										class="mt-0.5 flex items-start gap-1 text-[13px] text-accent"
 										data-suggestion={categoryLabel(b.suggestion.categoryId)}
 									>
 										<span
-											class="size-2 shrink-0 rounded-full"
+											class="mt-[5px] size-2 shrink-0 rounded-full"
 											style:background-color={categoryColor(b.suggestion.categoryId)}
 											aria-hidden="true"
 										></span>

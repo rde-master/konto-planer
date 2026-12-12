@@ -46,7 +46,7 @@
 						>
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-accent">Vorschau öffnen</span>
-								<span class="block truncate text-[13px] text-label-2">
+								<span class="block text-[13px] break-words text-label-2">
 									{d.fileName} · {formatDateTime(d.createdAt)} · {d.rowCount}
 									{d.rowCount === 1 ? 'Zeile' : 'Zeilen'}
 								</span>
@@ -79,10 +79,16 @@
 				<FileUp class="mx-auto mb-3 size-10 text-accent" />
 				<p class="text-[17px] font-semibold">Bankexport hochladen</p>
 				<p class="mt-1 text-[15px] text-label-2">
-					CSV-Datei der Volksbank (Semikolon) für {data.account.name}, IBAN
-					{formatIban(data.account.iban ?? '')}. Zeichensatz, Datums- und Zahlenformat erkennt die
-					App selbst; vor dem Speichern siehst du eine Vorschau. Die Datei muss nicht auf „.csv“
-					enden.
+					CSV-Datei der Volksbank für {data.account.name}
+				</p>
+				{#if data.account.iban}
+					<p class="text-[15px] text-label-2 tabular">
+						IBAN <span class="whitespace-nowrap">{formatIban(data.account.iban)}</span>
+					</p>
+				{/if}
+				<p class="mx-auto mt-3 max-w-md text-[13px] text-pretty text-label-2">
+					Zeichensatz, Datums- und Zahlenformat erkennt die App selbst; die Datei muss nicht auf
+					„.csv“ enden. Vor dem Speichern siehst du eine Vorschau.
 				</p>
 				<label class="mt-4 block">
 					<span class="sr-only">CSV-Datei</span>
@@ -108,7 +114,7 @@
 			>
 				{#each data.recent as r (r.id)}
 					<li class="px-4 py-2.5">
-						<span class="block truncate text-[17px]">{r.fileName}</span>
+						<span class="block text-[17px] break-words">{r.fileName}</span>
 						<span class="block text-[13px] text-label-2">
 							{r.completedAt ? formatDateTime(r.completedAt) : ''} · {r.newCount} neu · {r.matchedCount}
 							ersetzt · {r.skippedCount} übersprungen

@@ -190,8 +190,8 @@
 		>
 			{#each [['Aktion', entryTitle(detail.entityType, detail.action)], ['Zeitpunkt', formatDateTime(detail.at)], ['Ausgeführt von', detail.actorName ?? 'Unbekannt'], ['Objekt', detail.entityLabel ?? '–']] as [label, value] (label)}
 				<li class="flex min-h-11 items-center gap-3 px-4 py-2.5">
-					<span class="flex-1">{label}</span>
-					<span class="truncate text-right text-label-2">{value}</span>
+					<span class="shrink-0">{label}</span>
+					<span class="min-w-0 flex-1 text-right break-words text-label-2">{value}</span>
 				</li>
 			{/each}
 		</ul>
