@@ -113,6 +113,14 @@ Schneller geht es an der Buchung selbst: **Immer so einordnen** (unter „Verwal
 
 Auch unter Kategorien › Regeln kann eine Regel mehrere Bedingungen haben: **Weitere Bedingung** fügt eine hinzu (höchstens fünf), und die Regel gilt nur, wenn alle zutreffen. Buchungstext und Kategorie der Bank gibt es nur bei importierten Buchungen.
 
+### Buchungen umziehen
+
+Willst du eine Kategorie aufräumen oder zwei zusammenlegen, tippe unter Kategorien auf die Kategorie und dann auf **Buchungen umziehen** (nur Admin). Das Blatt zeigt, wie viel umzieht. Unter **Nach** wählst du eine andere Kategorie oder „Neue Kategorie …“ – dann gibst du Name, Hauptkategorie und Farbe gleich mit an.
+
+Es zieht alles um, was auf die Kategorie zeigt: Buchungen und Teile aufgeteilter Buchungen, Dauerposten, Regeln, die gemerkten Empfänger und Vorlagen. So landen auch künftige Importe gleich in der neuen Kategorie. Budgets ziehen mit, außer die neue Kategorie hat für dasselbe Konto schon eins. Bei einer Hauptkategorie zieht nur um, was direkt auf ihr liegt; die Unterkategorien behalten ihre Buchungen und lassen sich einzeln umziehen.
+
+Mit **danach löschen** verschwindet die alte, nun leere Kategorie im selben Schritt in den Papierkorb (nicht bei Hauptkategorien mit Unterkategorien). Rückgängig machst du ein Umziehen, indem du zurückziehst – solange die Zielkategorie vorher leer war, ist danach alles wie zuvor.
+
 ### Buchungen ohne Kategorie
 
 Oben in der Buchungsliste steht **Ohne Kategorie** mit der Anzahl der Buchungen, denen noch eine Kategorie fehlt. Die Seite dahinter zeigt zuerst die Kennzahlen: Anzahl und ältestes Datum, die Summe der Ausgaben ohne Kategorie, wie viele einen Vorschlag haben und welcher Anteil deiner Ausgaben der letzten 90 Tage schon eingeordnet ist. Darunter stehen die Empfänger mit den meisten Buchungen ohne Kategorie. Umbuchungen zwischen deinen Konten und aufgeteilte Buchungen fehlen hier, weil sie keine Kategorie brauchen.

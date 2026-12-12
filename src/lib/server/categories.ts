@@ -1,10 +1,22 @@
-import { asc, eq, or } from 'drizzle-orm';
+import { asc, count, eq, inArray, isNotNull, or } from 'drizzle-orm';
+import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import { db } from './db/index.js';
-import { categories, type Category } from './db/schema.js';
-import { audit, type Actor } from './audit.js';
+import {
+	bookingParts,
+	bookings,
+	bookingTemplates,
+	budgets,
+	categories,
+	categoryRules,
+	counterpartyCategories,
+	recurringItems,
+	type Category
+} from './db/schema.js';
+import { audit, auditMany, type Actor, type AuditEntry } from './audit.js';
 import { snapshotCategory, toTrash } from './trash.js';
 import { diff } from './audit-rules.js';
-import { DEFAULT_CATEGORIES, type CategoryValues } from './category-rules.js';
+import { DEFAULT_CATEGORIES, type CategoryValues, type MoveTarget } from './category-rules.js';
+import { budgetPlan, EMPTY_USAGE, type CategoryUsage } from '../category-move.js';
 
 export class CategoryError extends Error {}
 
@@ -110,34 +122,260 @@ export async function updateCategory(
  * (their foreign key uses ON DELETE SET NULL).
  */
 export async function deleteCategory(actor: NonNullable<Actor>, id: string): Promise<string> {
-	return db.transaction(async (tx) => {
-		const affected = await tx
-			.select()
-			.from(categories)
-			.where(or(eq(categories.id, id), eq(categories.parentId, id)));
-		const target = affected.find((c) => c.id === id);
-		if (!target) throw new CategoryError('Kategorie nicht gefunden.');
-		const parentName = target.parentId ? (await auditFields(tx, target)).parent : null;
-		// Children first, so their log entries still name the parent.
-		for (const c of [...affected.filter((c) => c.id !== id), target]) {
-			await audit(tx, {
+	return db.transaction((tx) => deleteIn(tx, actor, id));
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+async function deleteIn(tx: Tx, actor: NonNullable<Actor>, id: string): Promise<string> {
+	const affected = await tx
+		.select()
+		.from(categories)
+		.where(or(eq(categories.id, id), eq(categories.parentId, id)));
+	const target = affected.find((c) => c.id === id);
+	if (!target) throw new CategoryError('Kategorie nicht gefunden.');
+	const parentName = target.parentId ? (await auditFields(tx, target)).parent : null;
+	// Children first, so their log entries still name the parent.
+	for (const c of [...affected.filter((c) => c.id !== id), target]) {
+		await audit(tx, {
+			actor,
+			entityType: 'category',
+			action: 'delete',
+			entityId: c.id,
+			entityLabel: c.name,
+			before: { name: c.name, parent: c.id === id ? parentName : target.name, color: c.color }
+		});
+	}
+	await toTrash(tx, actor, {
+		type: 'category',
+		id,
+		label: target.name,
+		snapshot: await snapshotCategory(tx, id)
+	});
+	await tx.delete(categories).where(eq(categories.id, id));
+	return target.name;
+}
+
+/** How many bookings, parts, items, rules … point to each category (for "Buchungen umziehen"). */
+export async function categoryUsage(): Promise<Record<string, CategoryUsage>> {
+	const usage: Record<string, CategoryUsage> = {};
+	const tally = async (key: keyof CategoryUsage, table: PgTable, column: PgColumn) => {
+		const rows = await db
+			.select({ id: column, n: count() })
+			.from(table)
+			.where(isNotNull(column))
+			.groupBy(column);
+		for (const r of rows) {
+			const id = r.id as string;
+			usage[id] ??= { ...EMPTY_USAGE };
+			usage[id][key] = r.n;
+		}
+	};
+	await tally('bookings', bookings, bookings.categoryId);
+	await tally('parts', bookingParts, bookingParts.categoryId);
+	await tally('items', recurringItems, recurringItems.categoryId);
+	await tally('rules', categoryRules, categoryRules.categoryId);
+	await tally('payees', counterpartyCategories, counterpartyCategories.categoryId);
+	await tally('templates', bookingTemplates, bookingTemplates.categoryId);
+	await tally('budgets', budgets, budgets.categoryId);
+	return usage;
+}
+
+export type MoveResult = {
+	source: string;
+	target: string;
+	usage: CategoryUsage;
+	keptBudgets: number;
+	deleted: boolean;
+};
+
+/**
+ * "Buchungen umziehen": everything that points to the source category – bookings, booking parts,
+ * recurring items (with their provisional bookings), rules, remembered payees, templates and
+ * budgets – points to the target afterwards. Subcategories keep theirs. A budget stays with the
+ * source if the target already has one for the same account or owner. The target may be created
+ * on the way; the source may be deleted on the way (into the trash, it is empty by then).
+ */
+export async function moveCategory(
+	actor: NonNullable<Actor>,
+	move: { sourceId: string; target: MoveTarget; deleteSource: boolean }
+): Promise<MoveResult> {
+	try {
+		return await db.transaction(async (tx) => {
+			const [source] = await tx.select().from(categories).where(eq(categories.id, move.sourceId));
+			if (!source) throw new CategoryError('Kategorie nicht gefunden.');
+			if (move.deleteSource) {
+				const [child] = await tx
+					.select({ id: categories.id })
+					.from(categories)
+					.where(eq(categories.parentId, source.id))
+					.limit(1);
+				if (child)
+					throw new CategoryError(
+						'Eine Kategorie mit Unterkategorien lässt sich hier nicht löschen.'
+					);
+			}
+			let target: Category | undefined;
+			if ('id' in move.target) {
+				[target] = await tx.select().from(categories).where(eq(categories.id, move.target.id));
+				if (!target || target.id === source.id)
+					throw new CategoryError('Bitte eine andere Kategorie wählen.');
+			} else {
+				[target] = await tx.insert(categories).values(move.target.values).returning();
+				await audit(tx, {
+					actor,
+					entityType: 'category',
+					action: 'create',
+					entityId: target.id,
+					entityLabel: target.name,
+					after: await auditFields(tx, target)
+				});
+			}
+			const from = source.id;
+			const to = target.id;
+			const now = new Date();
+			const change = { before: { category: source.name }, after: { category: target.name } };
+			const entries: AuditEntry[] = [];
+
+			const movedBookings = await tx
+				.update(bookings)
+				.set({ categoryId: to, updatedAt: now })
+				.where(eq(bookings.categoryId, from))
+				.returning({
+					id: bookings.id,
+					counterparty: bookings.counterparty,
+					purpose: bookings.purpose
+				});
+			for (const b of movedBookings)
+				entries.push({
+					actor,
+					entityType: 'booking',
+					action: 'update',
+					entityId: b.id,
+					entityLabel: b.counterparty ?? b.purpose ?? 'Buchung',
+					...change
+				});
+
+			const movedParts = await tx
+				.update(bookingParts)
+				.set({ categoryId: to })
+				.where(eq(bookingParts.categoryId, from))
+				.returning({ id: bookingParts.id });
+
+			const movedItems = await tx
+				.update(recurringItems)
+				.set({ categoryId: to, updatedAt: now })
+				.where(eq(recurringItems.categoryId, from))
+				.returning({ id: recurringItems.id, name: recurringItems.name });
+			for (const r of movedItems)
+				entries.push({
+					actor,
+					entityType: 'recurring',
+					action: 'update',
+					entityId: r.id,
+					entityLabel: r.name,
+					...change
+				});
+
+			const movedRules = await tx
+				.update(categoryRules)
+				.set({ categoryId: to, updatedAt: now })
+				.where(eq(categoryRules.categoryId, from))
+				.returning({ id: categoryRules.id, value: categoryRules.value });
+			for (const r of movedRules)
+				entries.push({
+					actor,
+					entityType: 'rule',
+					action: 'update',
+					entityId: r.id,
+					entityLabel: r.value,
+					...change
+				});
+
+			const movedPayees = await tx
+				.update(counterpartyCategories)
+				.set({ categoryId: to, updatedAt: now })
+				.where(eq(counterpartyCategories.categoryId, from))
+				.returning({ key: counterpartyCategories.key });
+
+			const movedTemplates = await tx
+				.update(bookingTemplates)
+				.set({ categoryId: to, updatedAt: now })
+				.where(eq(bookingTemplates.categoryId, from))
+				.returning({ id: bookingTemplates.id, name: bookingTemplates.name });
+			for (const t of movedTemplates)
+				entries.push({
+					actor,
+					entityType: 'template',
+					action: 'update',
+					entityId: t.id,
+					entityLabel: t.name,
+					...change
+				});
+
+			const scoped = { id: budgets.id, accountId: budgets.accountId, ownerId: budgets.ownerId };
+			const plan = budgetPlan(
+				await tx.select(scoped).from(budgets).where(eq(budgets.categoryId, from)),
+				await tx.select(scoped).from(budgets).where(eq(budgets.categoryId, to))
+			);
+			if (plan.move.length) {
+				await tx
+					.update(budgets)
+					.set({ categoryId: to, updatedAt: now })
+					.where(inArray(budgets.id, plan.move));
+				for (const id of plan.move)
+					entries.push({
+						actor,
+						entityType: 'budget',
+						action: 'update',
+						entityId: id,
+						entityLabel: target.name,
+						...change
+					});
+			}
+
+			const usage: CategoryUsage = {
+				bookings: movedBookings.length,
+				parts: movedParts.length,
+				items: movedItems.length,
+				rules: movedRules.length,
+				payees: movedPayees.length,
+				templates: movedTemplates.length,
+				budgets: plan.move.length
+			};
+			entries.push({
 				actor,
 				entityType: 'category',
-				action: 'delete',
-				entityId: c.id,
-				entityLabel: c.name,
-				before: { name: c.name, parent: c.id === id ? parentName : target.name, color: c.color }
+				action: 'move',
+				entityId: from,
+				entityLabel: source.name,
+				after: {
+					moveTarget: target.name,
+					movedBookings: usage.bookings,
+					movedParts: usage.parts,
+					movedItems: usage.items,
+					movedRules: usage.rules,
+					movedPayees: usage.payees,
+					movedTemplates: usage.templates,
+					movedBudgets: usage.budgets,
+					keptBudgets: plan.keep.length
+				}
 			});
-		}
-		await toTrash(tx, actor, {
-			type: 'category',
-			id,
-			label: target.name,
-			snapshot: await snapshotCategory(tx, id)
+			await auditMany(tx, entries);
+
+			if (move.deleteSource) await deleteIn(tx, actor, from);
+			return {
+				source: source.name,
+				target: target.name,
+				usage,
+				keptBudgets: plan.keep.length,
+				deleted: move.deleteSource
+			};
 		});
-		await tx.delete(categories).where(eq(categories.id, id));
-		return target.name;
-	});
+	} catch (e) {
+		if (isUniqueViolation(e)) throw new CategoryError(NAME_TAKEN);
+		throw e;
+	}
 }
 
 /** Creates the suggested categories; only while there are none yet. Returns the count. */

@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.102.0] – Buchungen einer Kategorie umziehen
+
+### Neu
+
+- **Buchungen umziehen**: Unter Kategorien › (Kategorie) › „Buchungen umziehen“ wandert alles aus einer Kategorie in eine andere – in eine bestehende oder in eine neue, die du dabei gleich anlegst
+- Mit den Buchungen ziehen auch aufgeteilte Buchungsteile, Dauerposten, Regeln, gemerkte Empfänger, Vorlagen und Budgets um – künftige Importe landen also gleich in der neuen Kategorie
+- Vorher steht da, wie viel umzieht; die alte Kategorie kann im selben Schritt gelöscht werden (Papierkorb). Bei einer Hauptkategorie zieht nur um, was direkt auf ihr liegt – die Unterkategorien behalten ihre Buchungen
+- Nur für den Admin, weil es die Buchungen aller Konten ändert; jede Änderung steht im Protokoll
+
 ## [0.101.0] – Dauerposten in der Buchungsliste deutlicher
 
 ### Geändert

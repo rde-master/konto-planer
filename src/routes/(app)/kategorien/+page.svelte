@@ -12,7 +12,9 @@
 	import FormField from '#lib/components/FormField.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
 	import ColorPicker from '#lib/components/ColorPicker.svelte';
+	import ToggleField from '#lib/components/ToggleField.svelte';
 	import { accountColorCss } from '#lib/colors.js';
+	import { EMPTY_USAGE, NEW_TARGET, moveTargets, usageText } from '#lib/category-move.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -31,8 +33,35 @@
 	/** Current parent selection; the colour picker is only shown for main categories. */
 	let parentId = $state('');
 
+	/** "Buchungen umziehen": the source category and the chosen target. */
+	let moveOpen = $state(false);
+	let moving: Editing | null = $state(null);
+	let moveTarget = $state(NEW_TARGET);
+	let moveParent = $state('');
+	let moveKey = $state(0);
+
 	const editingMain = $derived(editing ? data.tree.find((m) => m.id === editing!.id) : undefined);
-	const errors = $derived(form && 'errors' in form ? form.errors : undefined);
+	const movingMain = $derived(moving ? data.tree.find((m) => m.id === moving!.id) : undefined);
+	const movingColor = $derived.by(() => {
+		const cat: Editing | null = moving;
+		if (!cat) return 'blue';
+		return data.tree.find((m) => m.id === (cat.parentId ?? cat.id))?.color ?? 'blue';
+	});
+	const moveUsage = $derived.by(() => {
+		const cat: Editing | null = moving;
+		const usage: Record<string, typeof EMPTY_USAGE> = data.usage;
+		return (cat && usage[cat.id]) || EMPTY_USAGE;
+	});
+	const moveOptions = $derived.by(() => {
+		const cat: Editing | null = moving;
+		return cat ? moveTargets(data.tree, cat.id) : [];
+	});
+	const moveErrors = $derived(
+		form?.action === 'move' && 'errors' in form ? form.errors : undefined
+	);
+	const errors = $derived(
+		form && form.action !== 'move' && 'errors' in form ? form.errors : undefined
+	);
 	const message = $derived(form && 'message' in form ? form.message : undefined);
 	const status = $derived.by(() => {
 		if (!form) return undefined;
@@ -42,6 +71,7 @@
 				: `Kategorie „${form.saved}“ wurde gesichert.`;
 		if ('deleted' in form) return `Kategorie „${form.deleted}“ wurde gelöscht.`;
 		if ('count' in form) return `${form.count} Kategorien wurden angelegt.`;
+		if ('moved' in form) return form.moved;
 		return undefined;
 	});
 
@@ -69,6 +99,24 @@
 
 	function openEdit(cat: Editing) {
 		open({ name: cat.name, parentId: cat.parentId ?? '', color: cat.color ?? 'blue' }, cat);
+	}
+
+	function setMoveTarget(value: string) {
+		moveTarget = value;
+	}
+
+	function setMoveParent(value: string) {
+		moveParent = value;
+	}
+
+	function openMove(cat: Editing) {
+		moving = cat;
+		moveTarget = NEW_TARGET;
+		// A new category lands next to the old one: same main category, same colour.
+		moveParent = cat.parentId ?? '';
+		moveKey++;
+		sheetOpen = false;
+		moveOpen = true;
 	}
 </script>
 
@@ -244,10 +292,13 @@
 	</form>
 
 	{#if editing && data.isAdmin}
+		<Button type="button" variant="tinted" class="mt-8" onclick={() => openMove(editing!)}>
+			Buchungen umziehen
+		</Button>
 		<Button
 			type="button"
 			variant="tinted"
-			class="mt-8 !text-danger"
+			class="mt-3 !text-danger"
 			onclick={() => {
 				sheetOpen = false;
 				deleteOpen = true;
@@ -259,6 +310,99 @@
 </Sheet>
 
 {#if data.isAdmin}
+	<Sheet
+		bind:open={moveOpen}
+		title="Buchungen umziehen"
+		confirmLabel="Umziehen"
+		formId="move-form"
+		confirmDisabled={pending}
+	>
+		{#if moving}
+			<p class="mb-4 px-4 text-[15px]" data-move-usage>
+				{#if usageText(moveUsage)}
+					Aus „{moving.name}“ ziehen {usageText(moveUsage)} in die gewählte Kategorie um.
+				{:else}
+					„{moving.name}“ ist noch nirgends zugeordnet.
+				{/if}
+				{#if movingMain?.children.length}
+					Die Unterkategorien behalten ihre Buchungen.
+				{/if}
+			</p>
+			<form
+				id="move-form"
+				method="POST"
+				action="?/move"
+				use:enhance={() => {
+					pending = true;
+					return async ({ result, update }) => {
+						pending = false;
+						if (result.type === 'success') moveOpen = false;
+						await update({ reset: false });
+					};
+				}}
+			>
+				{#key moveKey}
+					<input type="hidden" name="sourceId" value={moving.id} />
+					<ul
+						class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+					>
+						<SelectField
+							label="Nach"
+							name="target"
+							options={moveOptions}
+							value={moveTarget}
+							error={moveErrors?.target}
+							onchange={setMoveTarget}
+						/>
+						{#if moveTarget === NEW_TARGET}
+							<FormField
+								label="Name"
+								name="name"
+								value=""
+								maxlength={40}
+								required
+								autocomplete="off"
+								error={moveErrors?.name}
+							/>
+							<SelectField
+								label="Hauptkategorie"
+								name="parentId"
+								options={[
+									{ value: '', label: 'Keine' },
+									...data.tree.map((m) => ({ value: m.id, label: m.name }))
+								]}
+								value={moveParent}
+								error={moveErrors?.parentId}
+								onchange={setMoveParent}
+							/>
+						{/if}
+					</ul>
+					{#if moveTarget === NEW_TARGET && !moveParent}
+						<h3 class="mt-6 mb-1.5 px-4 text-[13px] text-label-2 uppercase">Farbe</h3>
+						<div class="overflow-hidden rounded-[var(--radius-row)] bg-card">
+							<ColorPicker name="color" initial={movingColor} error={moveErrors?.color} />
+						</div>
+					{/if}
+					<p class="mt-1.5 px-4 text-[13px] text-label-2">
+						Auch Dauerposten, Regeln, gemerkte Empfänger, Vorlagen und Budgets zeigen danach auf die
+						neue Kategorie – künftige Importe landen also gleich dort.
+					</p>
+					{#if !movingMain?.children.length}
+						<ul
+							class="mt-6 divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+						>
+							<ToggleField
+								label="„{moving.name}“ danach löschen"
+								name="deleteSource"
+								hint="Liegt dann 30 Tage im Papierkorb."
+							/>
+						</ul>
+					{/if}
+				{/key}
+			</form>
+		{/if}
+	</Sheet>
+
 	<Sheet bind:open={deleteOpen} title="Kategorie löschen">
 		{#if editing}
 			<p class="mb-6 px-4 text-center text-[15px]">

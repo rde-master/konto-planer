@@ -55,7 +55,8 @@ export const ACTIONS = [
 	'loan_extra',
 	'undo',
 	'apply',
-	'purge'
+	'purge',
+	'move'
 ] as const;
 export type AuditAction = (typeof ACTIONS)[number];
 
@@ -107,7 +108,8 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
 	loan_extra: 'Sondertilgung geändert',
 	undo: 'Import rückgängig gemacht',
 	apply: 'Regeln angewendet',
-	purge: 'Endgültig gelöscht'
+	purge: 'Endgültig gelöscht',
+	move: 'Kategorie umgezogen'
 };
 
 /** Short title for a log row, e.g. "Benutzer angelegt" or "Anmeldung fehlgeschlagen". */
@@ -199,6 +201,15 @@ const FIELD_LABELS: Record<string, string> = {
 	itemsCreated: 'Neue Dauerposten',
 	bookingsRemoved: 'Entfernte Buchungen',
 	bookingsRestored: 'Wiederhergestellte Buchungen',
+	moveTarget: 'Umgezogen nach',
+	movedBookings: 'Buchungen',
+	movedParts: 'Buchungsteile',
+	movedItems: 'Dauerposten',
+	movedRules: 'Regeln',
+	movedPayees: 'Gemerkte Empfänger',
+	movedTemplates: 'Vorlagen',
+	movedBudgets: 'Budgets',
+	keptBudgets: 'Nicht übernommene Budgets',
 	itemsRemoved: 'Entfernte Dauerposten',
 	rule: 'Regel',
 	split: 'Aufteilung',

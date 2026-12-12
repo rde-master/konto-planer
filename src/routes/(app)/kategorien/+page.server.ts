@@ -1,19 +1,34 @@
 import { fail } from '@sveltejs/kit';
 import { requireAdmin } from '#lib/server/guards.js';
 import {
+	categoryUsage,
 	CategoryError,
 	createCategory,
 	createDefaultCategories,
 	deleteCategory,
 	listCategories,
+	moveCategory,
 	updateCategory
 } from '#lib/server/categories.js';
-import { buildTree, validateCategory, type CategoryInput } from '#lib/server/category-rules.js';
+import {
+	buildTree,
+	validateCategory,
+	validateMove,
+	type CategoryInput,
+	type MoveInput
+} from '#lib/server/category-rules.js';
+import { moveResultText } from '#lib/category-move.js';
 import { fieldError, formString } from '#lib/server/validation.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals }) => {
-	return { tree: buildTree(await listCategories()), isAdmin: locals.user!.role === 'admin' };
+	const isAdmin = locals.user!.role === 'admin';
+	return {
+		tree: buildTree(await listCategories()),
+		isAdmin,
+		// Only admins move bookings (like deleting, it changes data on every account).
+		usage: isAdmin ? await categoryUsage() : {}
+	};
 };
 
 function readForm(data: FormData): CategoryInput {
@@ -71,6 +86,28 @@ export const actions: Actions = {
 			return { action: 'delete', deleted: await deleteCategory(actor, id) };
 		} catch (e) {
 			if (e instanceof CategoryError) return fail(400, { action: 'delete', message: e.message });
+			throw e;
+		}
+	},
+
+	move: async ({ request, locals }) => {
+		const actor = requireAdmin(locals.user);
+		const data = await request.formData();
+		const input: MoveInput = {
+			sourceId: formString(data, 'sourceId'),
+			target: formString(data, 'target'),
+			name: formString(data, 'name'),
+			parentId: formString(data, 'parentId'),
+			color: formString(data, 'color'),
+			deleteSource: data.get('deleteSource') === 'on'
+		};
+		const checked = validateMove(input, await listCategories());
+		if (checked.errors) return fail(400, { action: 'move', input, errors: checked.errors });
+		try {
+			return { action: 'move', moved: moveResultText(await moveCategory(actor, checked)) };
+		} catch (e) {
+			if (e instanceof CategoryError)
+				return fail(400, { action: 'move', input, errors: fieldError('target', e.message) });
 			throw e;
 		}
 	},
