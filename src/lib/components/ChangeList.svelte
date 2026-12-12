@@ -1,7 +1,21 @@
 <script lang="ts">
-	import type { ChangelogEntry } from '#lib/system.js';
+	import { resolve } from '$app/paths';
+	import { recentAndOlder, type ChangelogEntry } from '#lib/system.js';
 
-	let { entries }: { entries: ChangelogEntry[] } = $props();
+	let {
+		entries,
+		allLink = false,
+		onall
+	}: {
+		entries: ChangelogEntry[];
+		/** Below folded versions: link to the page with all versions (in the sheet). */
+		allLink?: boolean;
+		/** Called when that link is followed (closes the sheet). */
+		onall?: () => void;
+	} = $props();
+
+	// The newest versions stay open, older ones fold away (works without JavaScript).
+	const split = $derived(recentAndOlder(entries));
 
 	/** `**bold**` in the changelog as plain/bold parts (no HTML from the file). */
 	function parts(item: string): { text: string; bold: boolean }[] {
@@ -12,7 +26,7 @@
 	}
 </script>
 
-{#each entries as e (e.version)}
+{#snippet entry(e: ChangelogEntry)}
 	<section class="mb-6" aria-label="Version {e.version}">
 		<h2 class="mb-1 text-[17px] font-semibold">{e.title}</h2>
 		<p class="mb-2 text-[13px] text-label-2">Version {e.version}</p>
@@ -31,4 +45,31 @@
 			</ul>
 		{/each}
 	</section>
+{/snippet}
+
+{#each split.recent as e (e.version)}
+	{@render entry(e)}
 {/each}
+
+{#if split.older.length}
+	<details class="group" data-older-versions>
+		<summary class="cursor-pointer py-2 text-[15px] text-accent">
+			<span class="group-open:hidden">Ältere Versionen anzeigen ({split.older.length})</span>
+			<span class="hidden group-open:inline">Ältere Versionen ausblenden</span>
+		</summary>
+		<div class="pt-4">
+			{#each split.older as e (e.version)}
+				{@render entry(e)}
+			{/each}
+		</div>
+	</details>
+	{#if allLink}
+		<a
+			href={resolve('einstellungen/neuigkeiten')}
+			class="mt-2 inline-block py-2 text-[15px] text-accent"
+			onclick={() => onall?.()}
+		>
+			Alle Versionen in den Einstellungen
+		</a>
+	{/if}
+{/if}
