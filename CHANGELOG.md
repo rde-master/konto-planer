@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.114.0] – Ganzer Text auf Antippen
+
+### Neu
+
+- **Abgeschnittene Texte ganz lesen**: Endet ein Name, eine Notiz oder ein Wert mit „…“, zeigt ein Tipp darauf den ganzen Text in einem kleinen Fenster – auf allen Seiten. Verweise und Knöpfe öffnen weiter ihre Seite
 ## [0.113.0] – Protokoll fasst Wiederholungen zusammen
 
 ### Neu
