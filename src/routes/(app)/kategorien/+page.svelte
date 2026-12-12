@@ -120,7 +120,7 @@
 	}
 </script>
 
-<Page title="Kategorien" back={{ path: 'mehr', label: 'Mehr' }}>
+<Page title="Kategorien" back={{ path: 'einstellungen', label: 'Einstellungen' }}>
 	{#snippet actions()}
 		<button
 			type="button"

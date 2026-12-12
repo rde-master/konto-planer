@@ -55,16 +55,23 @@ export const MORE: (NavItem & { color: string })[] = [
 	{ path: 'ruecklagen', label: 'Rücklagen', icon: Vault, color: 'bg-[#5856d6]' },
 	{ path: 'budgets', label: 'Budgets', icon: Gauge, color: 'bg-[#ff9500]' },
 	{ path: 'ausgleich', label: 'Ausgleich', icon: HandCoins, color: 'bg-[#34c759]' },
-	{ path: 'kategorien', label: 'Kategorien', icon: Tags, color: 'bg-[#ff9500]' },
-	{ path: 'tags', label: 'Tags', icon: Hash, color: 'bg-[#30b0c7]' },
 	{ path: 'auswertungen', label: 'Auswertungen', icon: ChartPie, color: 'bg-[#af52de]' },
 	{ path: 'finanzfluss', label: 'Finanzfluss', icon: Workflow, color: 'bg-[#30b0c7]' },
 	{ path: 'was-waere-wenn', label: 'Was wäre wenn', icon: FlaskConical, color: 'bg-[#5ac8fa]' },
-	{ path: 'widgets', label: 'Widgets', icon: LayoutGrid, color: 'bg-[#007aff]' },
-	{ path: 'kurzbefehle', label: 'iOS Kurzbefehle', icon: Smartphone, color: 'bg-[#5856d6]' },
 	{ path: 'papierkorb', label: 'Papierkorb', icon: Trash2, color: 'bg-[#8e8e93]' },
 	{ path: 'hilfe', label: 'Hilfe', icon: CircleHelp, color: 'bg-[#007aff]' },
 	{ path: 'einstellungen', label: 'Einstellungen', icon: Settings, color: 'bg-[#8e8e93]' }
+];
+
+/**
+ * Sections reached through "Einstellungen" (phone and desktop); the sidebar marks
+ * "Einstellungen" while one of them is open.
+ */
+export const SETTINGS_SECTIONS: (NavItem & { color: string })[] = [
+	{ path: 'kategorien', label: 'Kategorien', icon: Tags, color: 'bg-[#ff9500]' },
+	{ path: 'tags', label: 'Tags', icon: Hash, color: 'bg-[#30b0c7]' },
+	{ path: 'widgets', label: 'Widgets', icon: LayoutGrid, color: 'bg-[#007aff]' },
+	{ path: 'kurzbefehle', label: 'iOS Kurzbefehle', icon: Smartphone, color: 'bg-[#5856d6]' }
 ];
 
 /** All sections in the sidebar (desktop). */
@@ -79,10 +86,16 @@ const MORE_PATHS: Path[] = ['mehr', ...MORE.map((m) => m.path)];
 /** Version of the app (package.json), e.g. "0.28.0". */
 export const APP_VERSION = __APP_VERSION__;
 
-export function isActive(path: Path, pathname: string): boolean {
+function within(path: Path, pathname: string): boolean {
 	const href = resolvePath(path);
 	if (path === '') return pathname === href;
 	return pathname === href || pathname.startsWith(href + '/');
+}
+
+export function isActive(path: Path, pathname: string): boolean {
+	if (path === 'einstellungen' && SETTINGS_SECTIONS.some((s) => within(s.path, pathname)))
+		return true;
+	return within(path, pathname);
 }
 
 export function isTabActive(path: Path, pathname: string): boolean {

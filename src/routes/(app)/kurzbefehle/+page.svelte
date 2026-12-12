@@ -42,7 +42,11 @@
 	</div>
 {/snippet}
 
-<Page title="iOS Kurzbefehle" layout="narrow">
+<Page
+	title="iOS Kurzbefehle"
+	back={{ path: 'einstellungen', label: 'Einstellungen' }}
+	layout="narrow"
+>
 	{#if message}
 		<p
 			role="alert"

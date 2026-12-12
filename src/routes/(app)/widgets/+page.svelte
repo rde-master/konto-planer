@@ -68,7 +68,7 @@
 	}
 </script>
 
-<Page title="Widgets">
+<Page title="Widgets" back={{ path: 'einstellungen', label: 'Einstellungen' }}>
 	{#if message}
 		<p
 			role="alert"

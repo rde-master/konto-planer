@@ -21,7 +21,7 @@ test('a shortcut gets its access, books with the amount alone and is revoked', a
 	playwright
 }) => {
 	await login(page);
-	await page.goto('/mehr');
+	await page.goto('/einstellungen');
 	await page.getByRole('link', { name: 'iOS Kurzbefehle' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'iOS Kurzbefehle' })).toBeVisible();
 	// The steps are there before anything is created.

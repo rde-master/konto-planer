@@ -107,11 +107,18 @@ test('desktop sidebar has every section and shows the version', async ({ page })
 
 	const sidebar = page.getByRole('navigation', { name: 'Hauptnavigation' }).first();
 	await expect(sidebar).toBeVisible();
-	for (const label of ['Geplante Zahlungen', 'Sparziele', 'Rücklagen', 'Kategorien'])
+	for (const label of ['Geplante Zahlungen', 'Sparziele', 'Rücklagen', 'Einstellungen'])
 		await expect(sidebar.getByRole('link', { name: label })).toBeVisible();
+	await expect(sidebar.getByRole('link', { name: 'Kategorien' })).toHaveCount(0);
 	await expect(sidebar.getByLabel('Version')).toHaveText(/^Version \d+\.\d+\.\d+$/);
-	await sidebar.getByRole('link', { name: 'Kategorien' }).click();
+	// Categories, tags, widgets and shortcuts are reached through the settings.
+	await sidebar.getByRole('link', { name: 'Einstellungen' }).click();
+	await page.getByRole('main').getByRole('link', { name: 'Kategorien' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Kategorien' })).toBeVisible();
+	await expect(sidebar.getByRole('link', { name: 'Einstellungen' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
 
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto('/mehr');

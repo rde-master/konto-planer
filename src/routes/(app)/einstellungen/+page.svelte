@@ -17,6 +17,7 @@
 	import Sheet from '#lib/components/Sheet.svelte';
 	import FormField from '#lib/components/FormField.svelte';
 	import { THEMES, parseTheme, type Theme } from '#lib/theme.js';
+	import { SETTINGS_SECTIONS } from '#lib/navigation.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -33,6 +34,8 @@
 		form?.action === 'contracts' && 'errors' in form ? form.errors : undefined
 	);
 	const contractsSaved = $derived(form?.action === 'contracts' && 'success' in form);
+	const sorting = SETTINGS_SECTIONS.filter((s) => s.path === 'kategorien' || s.path === 'tags');
+	const iphone = SETTINGS_SECTIONS.filter((s) => !sorting.includes(s));
 	const pwErrors = $derived(
 		form?.action === 'password' && 'errors' in form ? form.errors : undefined
 	);
@@ -94,6 +97,18 @@
 				passwordOpen = true;
 			}}
 		/>
+	</ListGroup>
+
+	<ListGroup header="Ordnen" footer="Kategorien und Tags gelten für alle Benutzer.">
+		{#each sorting as item (item.path)}
+			<ListRow label={item.label} href={item.path} icon={item.icon} iconColor={item.color} />
+		{/each}
+	</ListGroup>
+
+	<ListGroup header="iPhone" footer="Widgets mit Scriptable und Buchen per Kurzbefehl.">
+		{#each iphone as item (item.path)}
+			<ListRow label={item.label} href={item.path} icon={item.icon} iconColor={item.color} />
+		{/each}
 	</ListGroup>
 
 	<ListGroup

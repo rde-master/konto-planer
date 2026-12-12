@@ -22,9 +22,16 @@ function group(page: Page, name: string) {
 test('suggested categories can be taken over once', async ({ page }) => {
 	await login(page, ADMIN.username, ADMIN.password);
 	await page.getByRole('navigation').last().getByRole('link', { name: 'Mehr' }).click();
+	// Categories live in the settings (phone: Mehr › Einstellungen › Kategorien).
+	await expect(page.getByRole('link', { name: 'Kategorien' })).toHaveCount(0);
+	await page.getByRole('link', { name: 'Einstellungen' }).click();
 	await page.getByRole('link', { name: 'Kategorien' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Kategorien' })).toBeVisible();
 	await expect(page.getByText('Noch keine Kategorien')).toBeVisible();
+	// The tab bar still marks "Mehr"; back leads to the settings.
+	await expect(
+		page.getByRole('navigation').last().getByRole('link', { name: 'Mehr' })
+	).toHaveAttribute('aria-current', 'page');
 
 	await page.getByRole('button', { name: 'Vorschläge übernehmen' }).click();
 	await expect(page.getByRole('status')).toContainText(/\d+ Kategorien wurden angelegt\./);

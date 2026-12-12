@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.103.0] – Kategorien, Tags, Widgets und Kurzbefehle in den Einstellungen
+
+### Geändert
+
+- **Kategorien, Tags, Widgets und iOS Kurzbefehle** stehen jetzt in den **Einstellungen** (Gruppen „Ordnen“ und „iPhone“) statt im Menü „Mehr“ bzw. in der Seitenleiste – das Menü bleibt so kürzer
+- Zurück führt von diesen Seiten in die Einstellungen; die Adressen bleiben gleich, Lesezeichen funktionieren weiter
+
 ## [0.102.0] – Buchungen einer Kategorie umziehen
 
 ### Neu
