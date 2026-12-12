@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { takeFab } from '#lib/fab.svelte.js';
@@ -26,12 +27,14 @@
 	let pending = $state(false);
 	let key = $state(0);
 
+	// Without a giro account to book on, only a transfer onto an editable account is possible.
 	const empty = () => ({
-		kind: 'expense',
+		kind: data.accounts.length ? 'expense' : 'transfer',
 		name: '',
 		amount: '',
 		startDate: addDays(data.today, 1),
-		accountId: data.accounts[0]?.value ?? '',
+		accountId: (data.accounts[0] ?? data.sources[0])?.value ?? '',
+		targetAccountId: '',
 		categoryId: '',
 		note: ''
 	});
@@ -39,15 +42,29 @@
 	const errors = $derived(form && 'errors' in form ? form.errors : undefined);
 	const created = $derived(form && 'created' in form ? form.created : undefined);
 
+	/** Ausgabe, Einnahme or Umbuchung: a transfer names both accounts. */
+	let kind = $state(untrack(() => values.kind));
+	let sourceId = $state(untrack(() => values.accountId));
+	const transfer = $derived(kind === 'transfer');
+	const sourceOptions = $derived(transfer ? data.sources : data.accounts);
+	const targetOptions = $derived(data.targets.filter((t) => t.value !== sourceId));
+	/** Anyone who may plan something (also only a transfer onto an account they may edit). */
+	const canPlan = $derived(data.sources.length > 0);
+
+	function reset() {
+		kind = values.kind;
+		sourceId = values.accountId;
+	}
 	function start() {
 		key++;
+		reset();
 		open = true;
 	}
 	// Phones: the round plus at the bottom opens this page's form – one plus, not two.
-	$effect(() => (data.accounts.length ? takeFab('Zahlung planen', start) : undefined));
+	$effect(() => (canPlan ? takeFab('Zahlung planen', start) : undefined));
 
 	function signed(r: Row) {
-		return `${r.kind === 'income' ? '+' : '−'}${formatEuro(r.amount)}`;
+		return `${r.amount > 0 ? '+' : '−'}${formatEuro(Math.abs(r.amount))}`;
 	}
 </script>
 
@@ -69,6 +86,7 @@
 					{[
 						formatDay(r.bookingDate),
 						r.accountName,
+						r.direction,
 						past
 							? r.status
 								? DUE_STATUS_LABELS[r.status]
@@ -81,7 +99,7 @@
 						.join(' · ')}
 				</span>
 			</span>
-			<span class={['shrink-0 text-[17px] tabular', r.kind === 'income' && 'text-income']}>
+			<span class={['shrink-0 text-[17px] tabular', r.amount > 0 && 'text-income']}>
 				{signed(r)}
 			</span>
 			<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
@@ -91,7 +109,7 @@
 
 <Page title="Geplante Zahlungen" back={{ path: 'mehr', label: 'Mehr' }}>
 	{#snippet actions()}
-		{#if data.accounts.length}
+		{#if canPlan}
 			<button
 				type="button"
 				aria-label="Zahlung planen"
@@ -114,8 +132,9 @@
 			<CalendarPlus class="mx-auto mb-3 size-10 text-label-3" />
 			<p class="text-[17px] font-semibold">Nichts geplant</p>
 			<p class="mt-1 text-[15px] text-label-2">
-				Plane mit „+“ einmalige Ausgaben wie Urlaub oder eine Anschaffung oder erwartete Eingänge
-				wie eine Steuererstattung. Liegen sie vor dem Stichtag, zählen sie im Mindestbestand mit.
+				Plane mit „+“ einmalige Ausgaben wie Urlaub oder eine Anschaffung, erwartete Eingänge wie
+				eine Steuererstattung oder eine einmalige Umbuchung zwischen zwei Konten. Liegen sie vor dem
+				Stichtag, zählen sie im Mindestbestand mit.
 			</p>
 		</div>
 	{/if}
@@ -126,7 +145,7 @@
 			<ul
 				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 			>
-				{#each data.upcoming as r (r.id)}{@render row(r, false)}{/each}
+				{#each data.upcoming as r (r.key)}{@render row(r, false)}{/each}
 			</ul>
 			<p class="mt-1.5 px-4 text-[13px] text-label-2">
 				Am Tag der Zahlung (nächster Bankarbeitstag) wird sie vorläufig gebucht.
@@ -140,13 +159,13 @@
 			<ul
 				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 			>
-				{#each data.past as r (r.id)}{@render row(r, true)}{/each}
+				{#each data.past as r (r.key)}{@render row(r, true)}{/each}
 			</ul>
 		</section>
 	{/if}
 </Page>
 
-{#if data.accounts.length}
+{#if canPlan}
 	<Sheet
 		bind:open
 		title="Zahlung planen"
@@ -164,6 +183,7 @@
 					pending = false;
 					if (result.type === 'success') open = false;
 					await update({ reset: false });
+					reset();
 					key++;
 				};
 			}}
@@ -171,6 +191,14 @@
 			{#key key}
 				<ul
 					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+					onchange={(e) => {
+						const t = e.target as HTMLInputElement;
+						if (t.name !== 'kind') return;
+						kind = t.value;
+						// The previous account may not be offered for the new kind.
+						if (!sourceOptions.some((a) => a.value === sourceId))
+							sourceId = sourceOptions[0]?.value ?? '';
+					}}
 				>
 					<SegmentedField
 						name="kind"
@@ -178,7 +206,8 @@
 						initial={values.kind}
 						options={[
 							{ value: 'expense', label: 'Ausgabe' },
-							{ value: 'income', label: 'Einnahme' }
+							{ value: 'income', label: 'Einnahme' },
+							{ value: 'transfer', label: 'Umbuchung' }
 						]}
 					/>
 					<FormField
@@ -210,12 +239,22 @@
 						error={errors?.startDate}
 					/>
 					<SelectField
-						label="Konto"
+						label={transfer ? 'Von Konto' : 'Konto'}
 						name="accountId"
-						options={data.accounts}
-						value={values.accountId}
+						options={sourceOptions}
+						value={sourceId}
 						error={errors?.accountId}
+						onchange={(v: string) => (sourceId = v)}
 					/>
+					{#if transfer}
+						<SelectField
+							label="Auf Konto"
+							name="targetAccountId"
+							options={[{ value: '', label: 'Bitte wählen' }, ...targetOptions]}
+							value={values.targetAccountId ?? ''}
+							error={errors?.targetAccountId}
+						/>
+					{/if}
 					<SelectField
 						label="Kategorie"
 						name="categoryId"

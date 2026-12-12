@@ -49,7 +49,7 @@ export async function reportDataFor(
 		.slice(0, 6)
 		.map((c) => ({ name: c.name, amount: c.amount, previous: previous.get(c.id) ?? 0 }));
 	const largest = now
-		.filter((b) => !b.internal && b.amount < 0)
+		.filter((b) => !b.settlement && b.amount < 0)
 		.sort((a, b) => a.amount - b.amount)
 		.slice(0, 5)
 		.map((b) => ({ label: b.label, date: b.bookingDate, amount: -b.amount }));

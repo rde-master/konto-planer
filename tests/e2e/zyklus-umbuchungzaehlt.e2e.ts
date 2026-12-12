@@ -1,0 +1,224 @@
+import { expect, test, type Page } from '@playwright/test';
+import { openTab } from './reiter';
+import { todayBerlin } from '../../src/lib/dates';
+import { addDays } from '../../src/lib/recurring';
+import { nextBankDay } from '../../src/lib/bank-calendar';
+
+// A transfer between own accounts counts as an expense where the money leaves and as income
+// where it arrives – in the reports of one account and of all accounts, with its category. Whoever
+// may edit either account may change it; "Geplante Zahlungen" plans a one-time transfer.
+test.describe.configure({ mode: 'serial' });
+
+const ADMIN = { username: 'erika', password: 'sehr-geheim-123' };
+const TARA = { name: 'Tara Ziel', username: 'tara', password: 'tara-passwort-1' };
+const GIRO = 'Zählgiro';
+const SAVINGS = 'Zählsparbuch';
+const CATEGORY = 'Zählsparen';
+const ITEM = 'Zählrate';
+const ONCE = 'Zählbonus';
+const today = todayBerlin();
+const start = addDays(today, -5);
+// The provisional booking lies on the next bank day (at the latest yesterday).
+const month = nextBankDay(start).slice(0, 7);
+
+async function login(page: Page, user: { username: string; password: string }) {
+	await page.context().clearCookies();
+	await page.goto('/login');
+	await page.getByLabel('Benutzername').fill(user.username);
+	await page.getByLabel('Passwort', { exact: true }).fill(user.password);
+	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await expect(page).toHaveURL('/');
+}
+
+async function createAccount(page: Page, name: string, savings: boolean) {
+	await page.goto('/konten');
+	await page.getByRole('button', { name: 'Konto anlegen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Neues Konto' });
+	if (savings) await sheet.getByText('Sparbuch', { exact: true }).click();
+	await sheet.getByLabel('Name').fill(name);
+	await sheet.getByLabel('Betrag in €').fill('1.000');
+	await sheet.getByLabel('Stand am').fill(addDays(today, -40));
+	await sheet.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(sheet).toBeHidden();
+}
+
+/** Id of an account from the address of its page. */
+async function accountId(page: Page, name: string) {
+	await page.goto('/konten');
+	await page.getByRole('link', { name: new RegExp(name) }).click();
+	await expect(page).toHaveURL(/\/konten\/[0-9a-f-]{36}/);
+	return /konten\/([0-9a-f-]{36})/.exec(page.url())![1];
+}
+
+function group(page: Page, account: string) {
+	return page.getByRole('region', { name: account, exact: true });
+}
+
+/** The month of the booking in "Ein/Aus" of the chosen accounts. */
+async function inOut(page: Page, konto: string) {
+	await page.goto(`/auswertungen?ansicht=einaus&konto=${konto}`);
+	return page.locator(`[data-drill-month="${month}"]`);
+}
+
+test('setup: two accounts, a category and a user who may edit only the savings account', async ({
+	page
+}) => {
+	await login(page, ADMIN);
+	await createAccount(page, GIRO, false);
+	await createAccount(page, SAVINGS, true);
+
+	await page.goto('/kategorien');
+	await page.getByRole('button', { name: 'Kategorie anlegen' }).click();
+	const cat = page.getByRole('dialog', { name: 'Neue Kategorie' });
+	await cat.getByLabel('Name').fill(CATEGORY);
+	await cat.getByTitle('Gelb').click();
+	await cat.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(cat).toBeHidden();
+
+	await page.goto('/einstellungen/benutzer');
+	await page.getByRole('button', { name: 'Benutzer anlegen' }).click();
+	const user = page.getByRole('dialog', { name: 'Neuer Benutzer' });
+	await user.getByLabel('Name', { exact: true }).fill(TARA.name);
+	await user.getByLabel('Benutzername').fill(TARA.username);
+	await user.getByLabel('Passwort', { exact: true }).fill(TARA.password);
+	await user.getByLabel('Passwort wiederholen').fill(TARA.password);
+	await user.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(user).toBeHidden();
+
+	await page.goto('/konten');
+	await page.getByRole('link', { name: new RegExp(SAVINGS) }).click();
+	await openTab(page, 'Bearbeiten');
+	await page.getByLabel(TARA.name).selectOption('edit');
+	await page.getByRole('button', { name: 'Zugriffe sichern' }).click();
+	await expect(page.getByRole('status')).toHaveText('Zugriffe gesichert.');
+});
+
+test('a monthly transfer with a category counts as expense and as income', async ({ page }) => {
+	await login(page, ADMIN);
+	await page.goto('/dauerposten?konto=alle');
+	await page.getByRole('button', { name: 'Dauerposten anlegen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
+	await sheet.getByText('Umbuchung', { exact: true }).click();
+	await sheet.getByLabel('Bezeichnung', { exact: true }).fill(ITEM);
+	await sheet.getByLabel('Betrag in €').fill('250');
+	await sheet.getByLabel('Von Konto').selectOption({ label: GIRO });
+	await sheet.getByLabel('Auf Konto').selectOption({ label: SAVINGS });
+	await sheet.getByLabel('Kategorie').selectOption({ label: `${CATEGORY} (allgemein)` });
+	await sheet.getByLabel('Erste Fälligkeit').fill(start);
+	await sheet.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(sheet).toBeHidden();
+
+	// The account cards and the tiles: an expense of the giro account, income of the savings one.
+	await page.goto('/dauerposten');
+	await expect(page.getByRole('link', { name: `${GIRO}: 1 Dauerposten` })).toContainText(
+		/Ausgaben\s*−250,00\s€/
+	);
+	await expect(page.getByRole('link', { name: `${SAVINGS}: 1 Dauerposten` })).toContainText(
+		/Einnahmen\s*\+250,00\s€/
+	);
+	await page.goto('/dauerposten?konto=alle&ansicht=kategorien');
+	await expect(
+		page
+			.getByRole('region', { name: 'Ausgaben nach Kategorie' })
+			.locator(`[data-category-tile="expense:${CATEGORY}"]`)
+	).toContainText(/250,00\s€/);
+	await expect(
+		page
+			.getByRole('region', { name: 'Einnahmen nach Kategorie' })
+			.locator(`[data-category-tile="income:${CATEGORY}"]`)
+	).toContainText(/250,00\s€/);
+
+	// The provisional bookings of both sides carry the category.
+	await page.goto(`/buchungen?q=${ITEM}`);
+	// (Not the chip of the search filter.)
+	const rows = page.getByRole('main').getByRole('link', { name: new RegExp(`^${ITEM} `) });
+	await expect(rows).toHaveCount(2);
+	await expect(rows.filter({ hasText: GIRO })).toContainText(CATEGORY);
+	await expect(rows.filter({ hasText: SAVINGS })).toContainText(CATEGORY);
+
+	// Reports of one account: the giro account spent it, the savings account received it.
+	const giro = await accountId(page, GIRO);
+	const savings = await accountId(page, SAVINGS);
+	await expect(await inOut(page, giro)).toContainText(/\+0,00\s€/);
+	await expect(await inOut(page, giro)).toContainText(/−250,00\s€/);
+	await expect(await inOut(page, savings)).toContainText(/\+250,00\s€/);
+	await expect(await inOut(page, savings)).toContainText(/−0,00\s€/);
+
+	// All accounts: both sides count, they do not cancel out.
+	const all = await inOut(page, 'alle');
+	await all.click();
+	const drill = page.getByRole('dialog');
+	await expect(drill.getByRole('region', { name: 'Einnahmen' })).toContainText(ITEM);
+	await expect(drill.getByRole('region', { name: 'Ausgaben' })).toContainText(ITEM);
+
+	// Expenses by category: the transfer counts where it leaves; arriving it is no refund.
+	await page.goto(`/auswertungen?ansicht=kategorien&konto=alle&zeitraum=${month}`);
+	await expect(page.getByRole('listitem', { name: CATEGORY })).toContainText(/250,00\s€/);
+	await page.goto(`/auswertungen?ansicht=kategorien&konto=${savings}&zeitraum=${month}`);
+	await expect(page.getByRole('listitem', { name: CATEGORY })).toHaveCount(0);
+});
+
+test('a user who may edit only the target account edits the transfer', async ({ page }) => {
+	await login(page, TARA);
+	await page.goto('/dauerposten?konto=alle');
+	// Tara cannot see the giro account, only her side of the transfer.
+	await expect(group(page, GIRO)).toHaveCount(0);
+	const row = group(page, SAVINGS).getByRole('link', { name: new RegExp(ITEM) });
+	await expect(row).toContainText(`von ${GIRO}`);
+	await expect(row).toContainText(/\+250,00\s€/);
+	await row.click();
+
+	await openTab(page, 'Bearbeiten');
+	await page.getByLabel('Bezeichnung', { exact: true }).fill(`${ITEM} Tara`);
+	await page.getByRole('button', { name: 'Sichern', exact: true }).click();
+	await expect(page.getByRole('status')).toHaveText('Änderungen gesichert.');
+	await expect(page.getByRole('heading', { level: 1, name: `${ITEM} Tara` })).toBeVisible();
+	// Pausing and archiving are hers as well.
+	await expect(page.getByRole('button', { name: 'Archivieren' })).toBeVisible();
+});
+
+test('Geplante Zahlungen plans a one-time transfer, shown on both accounts', async ({ page }) => {
+	await login(page, ADMIN);
+	await page.goto('/geplant');
+	await page.getByRole('button', { name: 'Zahlung planen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Zahlung planen' });
+	await sheet.getByText('Umbuchung', { exact: true }).click();
+	await sheet.getByLabel('Bezeichnung', { exact: true }).fill(ONCE);
+	await sheet.getByLabel('Betrag in €').fill('80');
+	await sheet.getByLabel('Datum').fill(addDays(today, 20));
+	await sheet.getByLabel('Von Konto').selectOption({ label: GIRO });
+	await sheet.getByLabel('Auf Konto').selectOption({ label: SAVINGS });
+	await sheet.getByRole('button', { name: 'Planen' }).click();
+	await expect(sheet).toBeHidden();
+	await expect(page.getByRole('status')).toContainText(`„${ONCE}“ ist geplant.`);
+
+	const upcoming = page.getByRole('region', { name: 'Anstehend' });
+	const rows = upcoming.getByRole('link', { name: new RegExp(ONCE) });
+	await expect(rows).toHaveCount(2);
+	await expect(rows.filter({ hasText: `auf ${SAVINGS}` })).toContainText(/−80,00\s€/);
+	await expect(rows.filter({ hasText: `von ${GIRO}` })).toContainText(/\+80,00\s€/);
+
+	// The item is a one-time transfer that can be edited like any other.
+	await rows.first().click();
+	await expect(page.getByText(`${GIRO} → ${SAVINGS}`)).toBeVisible();
+	await openTab(page, 'Bearbeiten');
+	await expect(page.getByLabel('Intervall')).toHaveValue('once');
+
+	// Tara sees it on her account, as income.
+	await login(page, TARA);
+	await page.goto('/geplant');
+	await expect(
+		page.getByRole('region', { name: 'Anstehend' }).getByRole('link', { name: new RegExp(ONCE) })
+	).toContainText(/\+80,00\s€/);
+});
+
+test('cleanup: the accounts are archived', async ({ page }) => {
+	await login(page, ADMIN);
+	for (const name of [GIRO, SAVINGS]) {
+		await page.goto('/konten');
+		await page.getByRole('link', { name: new RegExp(name) }).click();
+		await openTab(page, 'Bearbeiten');
+		await page.getByRole('button', { name: 'Archivieren' }).click();
+		await expect(page.getByRole('status')).toContainText('Konto archiviert');
+	}
+});

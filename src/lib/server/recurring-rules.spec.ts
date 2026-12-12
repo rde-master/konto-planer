@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	canManageItem,
 	isValidCreditorId,
 	validateAmount,
 	validateContract,
@@ -93,7 +94,7 @@ describe('validateRecurring', () => {
 			paymentMethod: 'standing_order'
 		};
 
-		it('keep the target, drop payee data, category and salary flag', () => {
+		it('keep the target and the category, drop payee data and salary flag', () => {
 			expect(validateRecurring(transfer, ctx).values).toMatchObject({
 				kind: 'transfer',
 				targetAccountId: 'foreign',
@@ -101,10 +102,43 @@ describe('validateRecurring', () => {
 				iban: null,
 				mandateReference: null,
 				creditorId: null,
-				categoryId: null,
+				categoryId: 'cat',
 				isSalary: false,
 				paymentMethod: 'standing_order'
 			});
+			expect(validateRecurring({ ...transfer, categoryId: '' }, ctx).values?.categoryId).toBeNull();
+			expect(
+				validateRecurring({ ...transfer, categoryId: 'gone' }, ctx).errors?.categoryId
+			).toBeDefined();
+		});
+
+		it('need edit right on the source or the target account', () => {
+			const rights = {
+				...ctx,
+				transferSourceIds: new Set(['acc', 'savings', 'foreign']),
+				editableIds: new Set(['savings'])
+			};
+			// From a foreign account onto one the user may edit.
+			expect(
+				validateRecurring({ ...transfer, accountId: 'foreign', targetAccountId: 'savings' }, rights)
+					.values
+			).not.toBeNull();
+			expect(
+				validateRecurring({ ...transfer, accountId: 'savings', targetAccountId: 'foreign' }, rights)
+					.values
+			).not.toBeNull();
+			// Neither account editable.
+			expect(
+				validateRecurring({ ...transfer, accountId: 'foreign', targetAccountId: 'acc' }, rights)
+					.errors?.accountId
+			).toContain('bearbeiten');
+			// The edited transfer keeps its accounts (its creator may change it).
+			expect(
+				validateRecurring(
+					{ ...transfer, accountId: 'foreign', targetAccountId: 'acc' },
+					{ ...rights, keep: { accountId: 'foreign', targetAccountId: 'acc' } }
+				).values
+			).not.toBeNull();
 		});
 
 		it('may start on a savings account, which income and expenses may not', () => {
@@ -297,5 +331,33 @@ describe('validatePause', () => {
 		expect(
 			validatePause({ pauseFrom: '2027-02-01', pauseUntil: '2027-01-31' }).errors?.pauseUntil
 		).toBe('Die Pause kann nicht vor ihrem Beginn enden.');
+	});
+});
+
+describe('canManageItem', () => {
+	const edit = { level: 'edit' as const, archivedAt: null };
+	const view = { level: 'view' as const, archivedAt: null };
+	const none = { level: null, archivedAt: null };
+	const archived = { level: 'edit' as const, archivedAt: '2026-11-01' };
+	const transfer = { kind: 'transfer' as const, createdBy: 'other' };
+	const expense = { kind: 'expense' as const, createdBy: 'me' };
+
+	it('needs edit right on the account of income and expenses', () => {
+		expect(canManageItem('me', expense, edit, null)).toBe(true);
+		expect(canManageItem('me', expense, view, null)).toBe(false);
+		expect(canManageItem('me', expense, archived, null)).toBe(false);
+	});
+
+	it('lets editors of either account of a transfer and its creator manage it', () => {
+		expect(canManageItem('me', transfer, edit, none)).toBe(true);
+		expect(canManageItem('me', transfer, none, edit)).toBe(true);
+		expect(canManageItem('me', transfer, view, edit)).toBe(true);
+		expect(canManageItem('me', transfer, view, view)).toBe(false);
+		expect(canManageItem('me', { ...transfer, createdBy: 'me' }, none, view)).toBe(true);
+	});
+
+	it('locks a transfer while one of its accounts is archived', () => {
+		expect(canManageItem('me', transfer, archived, edit)).toBe(false);
+		expect(canManageItem('me', transfer, edit, archived)).toBe(false);
 	});
 });

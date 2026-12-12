@@ -1,5 +1,6 @@
 // A booking becomes a transfer between two accounts of the app: money leaves one account and
-// arrives on the other. Both bookings are linked and count as internal in the reports.
+// arrives on the other. Both bookings are linked; the reports count them as an expense where the
+// money leaves and as income where it arrives.
 
 /** A booking on the other account may be the other side if it lies within this many days. */
 export const TRANSFER_WINDOW = 3;

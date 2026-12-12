@@ -13,6 +13,27 @@ import {
 } from '../recurring.js';
 import { RENEWALS, type Contract } from '../contracts.js';
 import type { FieldErrors } from './validation.js';
+import { canEditAccount, type AccessLevel } from './account-rules.js';
+
+/** An account of an item as the viewer sees it: `level` null = not visible (name only). */
+export type ItemAccount = { level: AccessLevel | null; archivedAt: Date | string | null };
+
+/**
+ * May change, pause, archive, restore and delete the item (and its due items). Income and
+ * expenses: edit right on their non-archived account. Transfers: edit right on the source **or**
+ * the target account, or the creator – as long as neither account is archived.
+ */
+export function canManageItem(
+	viewerId: string,
+	item: { kind: RecurringKind; createdBy: string | null },
+	source: ItemAccount,
+	target: ItemAccount | null
+): boolean {
+	const editable = (a: ItemAccount) => canEditAccount(a.level, a.archivedAt !== null);
+	if (item.kind !== 'transfer') return editable(source);
+	if (source.archivedAt !== null || target?.archivedAt) return false;
+	return editable(source) || (target !== null && editable(target)) || item.createdBy === viewerId;
+}
 
 export type RecurringInput = {
 	accountId: string;
@@ -103,14 +124,21 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export type RecurringContext = {
 	/** Accounts the user may add income and expenses to (giro accounts). */
 	accountIds: Set<string>;
-	/** Accounts the user may transfer from (giro and savings). */
+	/**
+	 * Accounts a transfer may leave: those the user may edit, and – when the user may edit the
+	 * target – every other active account.
+	 */
 	transferSourceIds?: Set<string>;
 	/** Accounts that may receive a transfer (all active accounts of the app). */
 	targetAccountIds?: Set<string>;
+	/** Accounts the user may edit: a transfer needs one of its two accounts among them. */
+	editableIds?: Set<string>;
+	/** The edited transfer's accounts: unchanged they stay allowed (the creator keeps them). */
+	keep?: { accountId: string; targetAccountId: string | null };
 	categoryIds: Set<string>;
 };
 
-/** Validates the recurring-item form. Transfers have no category and no payee data. */
+/** Validates the recurring-item form. Transfers have no payee data. */
 export function validateRecurring(
 	input: RecurringInput,
 	ctx: RecurringContext
@@ -131,13 +159,26 @@ export function validateRecurring(
 		else if (input.targetAccountId === input.accountId)
 			errors.targetAccountId = 'Quell- und Zielkonto müssen verschieden sein.';
 		else targetAccountId = input.targetAccountId;
+		const editable = ctx.editableIds;
+		const kept =
+			ctx.keep?.accountId === input.accountId && ctx.keep.targetAccountId === targetAccountId;
+		if (
+			editable &&
+			targetAccountId &&
+			!errors.accountId &&
+			!kept &&
+			!editable.has(input.accountId) &&
+			!editable.has(targetAccountId)
+		)
+			errors.accountId =
+				'Du brauchst das Recht „bearbeiten“ auf dem Konto, von dem oder auf das umgebucht wird.';
 	}
 
 	const name = input.name.trim().replace(/\s+/g, ' ');
 	if (!name) errors.name = 'Bitte eine Bezeichnung angeben.';
 	else if (name.length > 60) errors.name = 'Höchstens 60 Zeichen.';
 
-	// Transfers know their target account; payee data and category do not apply.
+	// Transfers know their target account; payee data does not apply.
 	const counterparty = transfer ? null : optional(input.counterparty, 70, 'counterparty', errors);
 	const mandateReference =
 		kind === 'expense' ? optional(input.mandateReference, 35, 'mandateReference', errors) : null;
@@ -149,7 +190,7 @@ export function validateRecurring(
 	if (creditorId && !isValidCreditorId(creditorId))
 		errors.creditorId = 'Diese Gläubiger-ID ist ungültig (z. B. DE98ZZZ09999999999).';
 
-	const categoryId = transfer ? null : input.categoryId || null;
+	const categoryId = input.categoryId || null;
 	if (categoryId && !ctx.categoryIds.has(categoryId))
 		errors.categoryId = 'Diese Kategorie gibt es nicht mehr.';
 

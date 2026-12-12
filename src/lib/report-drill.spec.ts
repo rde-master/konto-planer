@@ -18,7 +18,8 @@ function b(p: Partial<DrillBooking>): DrillBooking {
 		amount: -1000,
 		categoryId: null,
 		parts: [],
-		internal: false,
+		transfer: false,
+		settlement: false,
 		label: 'x',
 		counterparty: 'Laden',
 		purpose: null,
@@ -41,20 +42,24 @@ const rows = [
 	b({ id: 'refund', amount: 800, categoryId: FOOD, bookingDate: '2026-12-02' }),
 	b({ id: 'none', amount: -700 }),
 	b({ id: 'salary', amount: 300000, counterparty: 'Arbeitgeber' }),
-	b({ id: 'internal', amount: -20000, categoryId: FOOD, internal: true }),
+	b({ id: 'saving', amount: -20000, categoryId: FOOD, transfer: true }),
+	b({ id: 'arrived', amount: 20000, categoryId: FOOD, transfer: true }),
+	b({ id: 'card', amount: -30000, settlement: true }),
 	b({ id: 'alt', amount: -1500, categoryId: HOME, altName: 'Miete', counterparty: 'Vermieter' })
 ];
 
 describe('drillEntries', () => {
-	it('lists a main category with its subcategories, parts and refunds, newest first', () => {
+	it('lists a main category with its subcategories, parts, refunds and transfers out, newest first', () => {
 		const r = drillEntries(rows, categories, { kind: 'category', categoryId: FOOD }, false);
+		// An arriving transfer is income, no refund; a card settlement never counts.
 		expect(r.entries.map((e) => [e.id, e.amount, e.whole])).toEqual([
 			['split', -3000, -10000],
 			['market', -5000, null],
 			['refund', 800, null],
+			['saving', -20000, null],
 			['bread', -450, null]
 		]);
-		expect(r.total).toBe(-3000 - 5000 + 800 - 450);
+		expect(r.total).toBe(-3000 - 5000 + 800 - 20000 - 450);
 		expect(r.more).toBe(0);
 	});
 
@@ -75,19 +80,20 @@ describe('drillEntries', () => {
 		]);
 	});
 
-	it('lists income or expenses of a period without internal transfers', () => {
+	it('lists income or expenses of a period with transfers, without card settlements', () => {
 		const out = drillEntries(rows, categories, { kind: 'flow', direction: 'out' }, false);
-		expect(out.entries.map((e) => e.id)).not.toContain('internal');
-		expect(out.total).toBe(-5000 - 450 - 10000 - 700 - 1500);
+		expect(out.entries.map((e) => e.id)).toContain('saving');
+		expect(out.entries.map((e) => e.id)).not.toContain('card');
+		expect(out.total).toBe(-5000 - 450 - 10000 - 700 - 1500 - 20000);
 		const income = drillEntries(rows, categories, { kind: 'flow', direction: 'in' }, false);
-		expect(income.entries.map((e) => e.id)).toEqual(['refund', 'salary']);
+		expect(income.entries.map((e) => e.id)).toEqual(['refund', 'arrived', 'salary']);
 	});
 
 	it('cuts the list but sums everything', () => {
 		const r = drillEntries(rows, categories, { kind: 'flow', direction: 'out' }, false, 2);
 		expect(r.entries).toHaveLength(2);
-		expect(r.more).toBe(3);
-		expect(r.total).toBe(-17650);
+		expect(r.more).toBe(4);
+		expect(r.total).toBe(-37650);
 	});
 });
 

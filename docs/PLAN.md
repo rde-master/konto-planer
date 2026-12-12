@@ -347,6 +347,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.112.0 | Auswertungen › Empfänger: sortieren nach Betrag, Anzahl der Zahlungen oder letzter Zahlung |
 | 0.113.0 | Protokoll: Folgen gleicher Einträge (Benutzer, Aktion, Bereich, Objekt; höchstens 2 Minuten Abstand) zu einer aufklappbaren Zeile „… (N×)“ zusammengefasst (aus den manuellen Tests) |
 | 0.114.0 | Abgeschnittene Texte: ein Tipp zeigt den ganzen Text in einem kleinen Fenster, zentral für alle Seiten (aus den manuellen Tests) |
+| 0.115.0 | Umbuchungen zählen überall als Ausgabe beim Quell- und Einnahme beim Zielkonto (Auswertungen inkl. Drill-down, Übersicht, Budgets, Monatsbericht, Dauerposten-Übersicht, Fixkosten; Ausnahmen: Kreditkartenabrechnung, Sparquote, Finanzfluss, Empfänger), Kategorie für Umbuchungen (beide Seiten), Rechte von Quell- oder Zielkonto, einmalige Umbuchung unter „Geplante Zahlungen“ (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.

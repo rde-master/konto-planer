@@ -66,10 +66,12 @@ export function categoryGroups(
 /**
  * Select options and validation context for the recurring form. The current source and target
  * of an edited item stay selectable even if the user could not choose them for a new item.
+ * A transfer may leave any active account when the user may edit the target (`sourceOptions`;
+ * accounts the user cannot edit by name only).
  */
 export async function recurringFormContext(
 	viewer: Viewer,
-	current?: Pick<RecurringDetail, 'account' | 'targetAccount'>
+	current?: Pick<RecurringDetail, 'account' | 'targetAccount' | 'accountId' | 'targetAccountId'>
 ) {
 	const [accounts, targets, categories] = await Promise.all([
 		accountsForNewItems(viewer),
@@ -91,16 +93,30 @@ export async function recurringFormContext(
 	const currentTarget = current?.targetAccount;
 	if (currentTarget && !targetOptions.some((t) => t.value === currentTarget.id))
 		targetOptions.unshift({ value: currentTarget.id, label: currentTarget.name });
+	// Own accounts first, then every other active one (only with something to edit at all).
+	const sourceOptions = [
+		...accountOptions.map(({ value, label }) => ({ value, label })),
+		...(accounts.length
+			? targets
+					.filter((t) => !accountOptions.some((a) => a.value === t.id))
+					.map((t) => ({ value: t.id, label: t.name }))
+			: [])
+	];
 	return {
 		options: {
 			accountOptions,
+			sourceOptions,
 			targetOptions,
 			categoryGroups: categoryGroups(buildTree(categories))
 		},
 		ctx: {
 			accountIds: new Set(accountOptions.filter((a) => a.giro).map((a) => a.value)),
-			transferSourceIds: new Set(accountOptions.map((a) => a.value)),
+			transferSourceIds: new Set(sourceOptions.map((a) => a.value)),
 			targetAccountIds: new Set(targetOptions.map((t) => t.value)),
+			editableIds: new Set(accounts.map((a) => a.id)),
+			keep: current
+				? { accountId: current.accountId, targetAccountId: current.targetAccountId }
+				: undefined,
 			categoryIds: new Set(categories.map((c) => c.id))
 		} satisfies RecurringContext
 	};

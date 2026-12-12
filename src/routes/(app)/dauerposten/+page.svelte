@@ -179,7 +179,7 @@
 		data.accountOptions.length ? takeFab('Dauerposten anlegen', openCreate) : undefined
 	);
 
-	const shown = $derived(pool.filter((i) => matchesList(i, filter)));
+	const shown = $derived(pool.filter((i) => matchesList(i, filter, listAccount?.id ?? null)));
 	const active = $derived(shown.filter((i) => !i.archivedAt));
 	const archived = $derived(
 		shown.filter((i) => i.archivedAt).sort((a, b) => compareList(a, b, filter.sort, alt))
@@ -187,7 +187,7 @@
 
 	/** Tiles of the categories instead of the rows. */
 	const tilesView = $derived(listView && view === 'categories');
-	/** Account the chart and the tiles look from (null: every account, without transfers). */
+	/** Account the chart and the tiles look from (null: every account, transfers on both sides). */
 	const viewAccount = $derived(listAccount?.id ?? null);
 	const outlook = $derived(dueOutlook(active, viewAccount, today));
 	const outlookSum = $derived({
@@ -206,8 +206,7 @@
 	const tileGroups = $derived(categoryTiles(active, viewAccount, today, cards));
 	const SIDE_LABELS: Record<TileSide, string> = {
 		expense: 'Ausgaben',
-		income: 'Einnahmen',
-		transfer: 'Umbuchungen'
+		income: 'Einnahmen'
 	};
 
 	/** The list behind a tile: its category (and side) in the current selection. */
@@ -243,8 +242,12 @@
 		for (const item of active) {
 			for (const account of visibleAccounts(item)) {
 				if (listAccount && account.id !== listAccount.id) continue;
+				const e = entry(item, account.id);
+				// Filtered by expenses (income): a transfer only where it leaves (arrives).
+				if (filter.kind === 'expense' && e.effect > 0) continue;
+				if (filter.kind === 'income' && e.effect < 0) continue;
 				byAccount[account.id] ??= { account, entries: [] };
-				byAccount[account.id].entries.push(entry(item, account.id));
+				byAccount[account.id].entries.push(e);
 			}
 		}
 		return Object.values(byAccount)
@@ -641,9 +644,8 @@
 						: ''}
 				</p>
 				<p class="px-4 text-[13px] text-label-2">
-					Jeder Betrag steht im Monat seiner Fälligkeit – Jahresbeiträge also nur einmal. {viewAccount
-						? 'Umbuchungen zählen als Einnahme bzw. Ausgabe.'
-						: 'Umbuchungen zwischen deinen Konten zählen hier nicht.'}
+					Jeder Betrag steht im Monat seiner Fälligkeit – Jahresbeiträge also nur einmal.
+					Umbuchungen zählen als Ausgabe, wo sie abgehen, und als Einnahme, wo sie ankommen.
 				</p>
 			</section>
 		{/if}
@@ -978,6 +980,7 @@
 					values={formValues}
 					errors={formErrors}
 					accounts={data.accountOptions}
+					sources={data.sourceOptions}
 					targets={data.targetOptions}
 					categories={data.categoryGroups}
 					contract={formContract}

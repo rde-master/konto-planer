@@ -2,7 +2,7 @@
 
 ## Benutzer und Zugriffe
 
-Der Admin legt Benutzer an und vergibt je Konto **sehen** (nur lesen) oder **bearbeiten** (Buchungen, Dauerposten, Import und Kontodaten). Konten ohne Zugriff sind für den Benutzer unsichtbar. Konten anlegen, archivieren und löschen darf nur der Admin. Kategorien, Regeln und Tags sind für alle gleich; löschen darf sie nur der Admin.
+Der Admin legt Benutzer an und vergibt je Konto **sehen** (nur lesen) oder **bearbeiten** (Buchungen, Dauerposten, Import und Kontodaten). Konten ohne Zugriff sind für den Benutzer unsichtbar. Eine Umbuchung zwischen zwei Konten (Dauerposten oder geplant) darf ändern, wer eines der beiden Konten bearbeiten darf. Konten anlegen, archivieren und löschen darf nur der Admin. Kategorien, Regeln und Tags sind für alle gleich; löschen darf sie nur der Admin.
 
 ## Ausgleich zwischen Personen
 

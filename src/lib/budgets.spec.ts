@@ -14,13 +14,14 @@ const b = (over: Partial<ReportBooking>): ReportBooking => ({
 	amount: -10_00,
 	categoryId: null,
 	parts: [],
-	internal: false,
+	transfer: false,
+	settlement: false,
 	label: 'x',
 	...over
 });
 
 describe('budgets', () => {
-	it('spent in a main category includes subcategories, split parts and refunds', () => {
+	it('spent in a main category includes subcategories, split parts, refunds and transfers out', () => {
 		const family = categoryFamily('food', cats);
 		expect([...family]).toEqual(['food', 'super']);
 		expect(
@@ -28,9 +29,13 @@ describe('budgets', () => {
 				b({ amount: -40_00, categoryId: 'super' }),
 				b({ amount: -100_00, categoryId: 'home', parts: [{ amount: -25_00, categoryId: 'food' }] }),
 				b({ amount: 5_00, categoryId: 'super' }),
-				b({ amount: -99_00, categoryId: 'food', internal: true })
+				// A transfer counts where it leaves; arriving it is income, not a refund.
+				b({ amount: -20_00, categoryId: 'food', transfer: true }),
+				b({ amount: 20_00, categoryId: 'food', transfer: true }),
+				// The card's purchases are the expenses, not its settlement.
+				b({ amount: -99_00, categoryId: 'food', settlement: true })
 			])
-		).toBe(60_00);
+		).toBe(80_00);
 		expect(spentIn(family, [b({ amount: 5_00, categoryId: 'food' })])).toBe(0);
 	});
 

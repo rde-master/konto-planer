@@ -1,9 +1,15 @@
 // The bookings behind a number of the reports ("Auswertungen"): tapping a category or a month
-// opens them in a sheet. Same rules as the reports themselves: internal transfers are left out,
-// split bookings count with the part in the category.
+// opens them in a sheet. Same rules as the reports themselves: transfers count (in a category
+// only where they leave), credit-card settlements not; split bookings count with the part in the
+// category.
 import { bookingTitle } from './booking-list.js';
 import { categoryShares } from './splits.js';
-import type { CategoryNode, ReportBooking } from './reports.js';
+import {
+	countsAsSpending,
+	countsInReports,
+	type CategoryNode,
+	type ReportBooking
+} from './reports.js';
 
 export type DrillBooking = ReportBooking & {
 	counterparty: string | null;
@@ -100,13 +106,15 @@ export function drillEntries(
 	const byId = new Map(categories.map((c) => [c.id, c]));
 	const all: DrillEntry[] = [];
 	for (const b of bookings) {
-		if (b.internal) continue;
+		if (!countsInReports(b)) continue;
 		let amount: number;
 		let split = false;
 		if (filter.kind === 'flow') {
 			if (filter.direction === 'in' ? b.amount <= 0 : b.amount >= 0) continue;
 			amount = b.amount;
 		} else {
+			// As in `expensesByCategory()`: an arriving transfer is no refund.
+			if (!countsAsSpending(b)) continue;
 			const shares = categoryShares(b, b.parts).filter((s) =>
 				inCategory(s.categoryId, filter.categoryId, byId)
 			);

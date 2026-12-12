@@ -142,6 +142,8 @@ export async function linkTransfer(
 					amount: -booking.amount,
 					counterparty: booking.account.name,
 					purpose: booking.purpose ?? 'Umbuchung',
+					// Both sides of the transfer in the same category.
+					categoryId: booking.categoryId,
 					source: 'manual',
 					createdBy: actor.id
 				})

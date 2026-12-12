@@ -1,4 +1,4 @@
-import { and, eq, gte, inArray, lte } from 'drizzle-orm';
+import { and, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { accounts, bookingParts, bookings, recurringItems } from './db/schema.js';
 import type { DrillBooking } from '../report-drill.js';
@@ -13,6 +13,7 @@ import {
 	monthRange,
 	monthsBack,
 	priceChanges,
+	itemSides,
 	ratio,
 	regularIncomeByMonth,
 	savedByMonth,
@@ -43,7 +44,12 @@ export async function reportAccounts(viewer: Viewer, choice: string | null) {
 	return { value, options, ids };
 }
 
-/** Bookings of the accounts in a period, with split parts and the "internal transfer" flag. */
+/**
+ * Bookings of the accounts in a period, with split parts and two flags: `transfer` between own
+ * accounts (goal transfers, linked counter bookings, transfer items – they count as expense and
+ * income like any booking) and `settlement` of a credit card (never counts: the card's
+ * purchases are the expenses; also when an import took the place of a computed side).
+ */
 export async function reportBookings(
 	ids: string[],
 	from: string,
@@ -55,7 +61,8 @@ export async function reportBookings(
 			b: bookings,
 			kind: recurringItems.kind,
 			altName: recurringItems.altName,
-			accountName: accounts.name
+			accountName: accounts.name,
+			settlement: sql<boolean>`(${bookings.source} = 'settlement' or exists (select 1 from card_settlements cs where cs.giro_booking_id = ${bookings.id} or cs.card_booking_id = ${bookings.id}))`
 		})
 		.from(bookings)
 		.innerJoin(accounts, eq(accounts.id, bookings.accountId))
@@ -78,7 +85,7 @@ export async function reportBookings(
 					)
 				)
 		: [];
-	return rows.map(({ b, kind, altName, accountName }) => ({
+	return rows.map(({ b, kind, altName, accountName, settlement }) => ({
 		id: b.id,
 		bookingDate: b.bookingDate,
 		amount: b.amount,
@@ -86,7 +93,8 @@ export async function reportBookings(
 		parts: parts
 			.filter((p) => p.bookingId === b.id)
 			.map((p) => ({ amount: p.amount, categoryId: p.categoryId })),
-		internal: b.source === 'goal' || b.counterBookingId !== null || kind === 'transfer',
+		transfer: b.source === 'goal' || b.counterBookingId !== null || kind === 'transfer',
+		settlement: Boolean(settlement),
 		label: b.counterparty ?? b.purpose ?? 'Buchung',
 		counterparty: b.counterparty,
 		purpose: b.purpose,
@@ -95,13 +103,17 @@ export async function reportBookings(
 	}));
 }
 
-/** Active recurring income and expenses of the accounts. */
+/**
+ * Active recurring items of the accounts as income and expenses: a transfer is an expense on
+ * its source and income on its target (`itemSides()`).
+ */
 export async function reportItems(viewer: Viewer, ids: string[]): Promise<FixedItem[]> {
-	const set = new Set(ids);
-	return (await listRecurringFor(viewer))
-		.filter((i) => !i.archivedAt && i.kind !== 'transfer' && set.has(i.accountId))
+	const items = (await listRecurringFor(viewer))
+		.filter((i) => !i.archivedAt)
 		.map((i) => ({
 			id: i.id,
+			accountId: i.accountId,
+			targetAccountId: i.targetAccountId,
 			name: i.name,
 			kind: i.kind,
 			categoryId: i.categoryId,
@@ -114,6 +126,7 @@ export async function reportItems(viewer: Viewer, ids: string[]): Promise<FixedI
 			pauseUntil: i.pauseUntil,
 			amounts: i.amounts
 		}));
+	return itemSides(items, new Set(ids));
 }
 
 export async function reportCategories() {
@@ -156,12 +169,17 @@ export async function metricsFor(viewer: Viewer, today: string): Promise<Metrics
 	]);
 	const fixedCosts = fixedCostsByMonth(items, [thisMonth])[0].amount;
 	const regularIncome = regularIncomeByMonth(items, [thisMonth])[0];
-	const incomes = inOutByMonth(giroRows, months).map((m) => m.income);
+	// The savings rate keeps its meaning: what went to the savings accounts ÷ what was earned,
+	// so transfers into the giro accounts are no income here.
+	const incomes = inOutByMonth(
+		giroRows.filter((b) => !b.transfer),
+		months
+	).map((m) => m.income);
 	const saved = savedByMonth(savingsRows, months);
 	const income = incomes.reduce((s, v) => s + v, 0);
 	const savedTotal = saved.reduce((s, v) => s + v, 0);
 	const increases = priceChanges(
-		items.filter((i) => i.kind === 'expense'),
+		items.filter((i) => i.kind === 'expense' && !i.transfer),
 		today
 	);
 	return {

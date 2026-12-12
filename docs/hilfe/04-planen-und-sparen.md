@@ -2,7 +2,7 @@
 
 ## Offene und geplante Zahlungen
 
-**Offene Zahlungen** listet alles, was in den nächsten Wochen fällig wird. Dazu gehört auch die nächste Kreditkartenabrechnung: als Ausgang beim Girokonto und als Eingang bei der Karte. Einmalige Ausgaben (z. B. Autoversicherung im März) trägst du unter **Geplante Zahlungen** ein; sie zählen in Mindestbestand und Vorschau.
+**Offene Zahlungen** listet alles, was in den nächsten Wochen fällig wird. Dazu gehört auch die nächste Kreditkartenabrechnung: als Ausgang beim Girokonto und als Eingang bei der Karte. Einmalige Ausgaben (z. B. Autoversicherung im März), Einnahmen und Umbuchungen zwischen zwei Konten trägst du unter **Geplante Zahlungen** ein; sie zählen in Mindestbestand und Vorschau. Eine geplante Umbuchung steht bei beiden Konten – mit Minus, wo das Geld abgeht, mit Plus, wo es ankommt.
 
 Die **12-Monats-Vorschau** auf der Kontoseite zeigt den erwarteten Verlauf mit dem tiefsten Punkt.
 
@@ -12,7 +12,7 @@ Bei Ausgaben kannst du **Vertragsdaten** hinterlegen: Laufzeit, Kündigungsfrist
 
 ## Budgets
 
-Unter **Budgets** legst du eine Monatsgrenze je Kategorie fest, für ein Konto oder alle. Nach dem Buchen zeigt die App, wie viel noch übrig ist; ab 80 % erscheint ein Hinweis auf der Übersicht.
+Unter **Budgets** legst du eine Monatsgrenze je Kategorie fest, für ein Konto oder alle. Nach dem Buchen zeigt die App, wie viel noch übrig ist; ab 80 % erscheint ein Hinweis auf der Übersicht. Umbuchungen mit dieser Kategorie zählen beim Konto mit, von dem sie abgehen.
 
 ## Sparziele und Rücklagen
 
@@ -51,7 +51,7 @@ Unter **Was wäre wenn** probierst du Änderungen aus, ohne echte Daten zu verä
 
 ## Auswertungen
 
-**Auswertungen** zeigen Ausgaben je Kategorie und je Empfänger, Ein- und Ausgaben je Monat, Fixkosten, Preisänderungen, einen Jahreskalender, den Jahresvergleich und Kennzahlen wie Fixkosten- und Sparquote. Umbuchungen zwischen eigenen Konten zählen dabei nicht als Einnahme oder Ausgabe.
+**Auswertungen** zeigen Ausgaben je Kategorie und je Empfänger, Ein- und Ausgaben je Monat, Fixkosten, Preisänderungen, einen Jahreskalender, den Jahresvergleich und Kennzahlen wie Fixkosten- und Sparquote. Umbuchungen zwischen eigenen Konten zählen wie jede andere Buchung: als Ausgabe beim Konto, von dem sie abgehen, und als Einnahme beim Konto, auf dem sie ankommen – mit ihrer Kategorie. Wählst du mehrere Konten, zählen beide Seiten. Nicht mit gezählt wird die Abbuchung einer Kreditkartenabrechnung, denn die Ausgaben sind schon die Umsätze der Karte. Die Sparquote rechnet weiter mit dem, was auf Sparbücher umgebucht wurde, geteilt durch die Einnahmen ohne Umbuchungen.
 
 ### Buchungen hinter einer Zahl
 
@@ -62,7 +62,7 @@ Tippe auf eine Zahl, um zu sehen, woraus sie besteht. Ein Fenster zeigt dann die
 - **Vergleich**: die Buchungen einer Kategorie in beiden Zeiträumen untereinander.
 - **Fixkosten**: die Dauerposten einer Kategorie mit ihrem Monatsbetrag. Die Fixkosten werden aus den Dauerposten berechnet, nicht aus Buchungen.
 
-Ein Tipp auf eine Buchung öffnet sie. **In der Buchungsliste öffnen** zeigt dieselben Buchungen mit den Filtern der Buchungsliste. Umbuchungen zwischen deinen Konten zählen in den Auswertungen nicht, die Buchungsliste zeigt sie aber.
+Ein Tipp auf eine Buchung öffnet sie. **In der Buchungsliste öffnen** zeigt dieselben Buchungen mit den Filtern der Buchungsliste. Umbuchungen zwischen deinen Konten stehen hier wie jede Ausgabe oder Einnahme; in einer Kategorie nur dort, wo sie abgehen.
 
 Für **Empfänger** gibt es das Fenster nicht: Dort führt der Verweis an jedem Empfänger schon zu seinen Buchungen. Der **Kalender** zeigt die Zahlungen eines Tages, sobald du ihn antippst.
 
@@ -72,7 +72,7 @@ Der Reiter **Empfänger** zeigt, wie viel du in einem Zeitraum an wen gezahlt ha
 
 Über der Liste wählst du die Reihenfolge: **Betrag** (wer am meisten bekommen hat, zuerst), **Anzahl** (die meisten Zahlungen zuerst) oder **Zuletzt** (die jüngste Zahlung zuerst – dann steht ihr Tag vorn in der Zeile). Gleichstände ordnet die App nach dem Betrag. Die Wahl bleibt beim Wechsel des Zeitraums und beim Zusammenfassen erhalten; die Namen in einer Zusammenfassung folgen derselben Reihenfolge.
 
-Empfänger unterscheidet die App am Namen, ohne Datum und Belegnummern („FILMDIENST 24.11.“ und „FILMDIENST 24.12.“ sind derselbe). Buchungen ohne Empfänger stehen gemeinsam unter „Ohne Empfänger“. Umbuchungen zwischen eigenen Konten und Korrekturen des Kontostands zählen nicht.
+Empfänger unterscheidet die App am Namen, ohne Datum und Belegnummern („FILMDIENST 24.11.“ und „FILMDIENST 24.12.“ sind derselbe). Buchungen ohne Empfänger stehen gemeinsam unter „Ohne Empfänger“. Umbuchungen zwischen eigenen Konten (sie haben keinen Empfänger) und Korrekturen des Kontostands zählen hier nicht.
 
 ### Empfänger zusammenfassen
 

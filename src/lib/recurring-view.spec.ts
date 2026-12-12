@@ -5,7 +5,6 @@ import {
 	monthTitle,
 	outlookLabel,
 	peakMonth,
-	sideOn,
 	type ViewItem
 } from './recurring-view';
 
@@ -50,16 +49,6 @@ const transfer = item({
 	targetAccount: savings
 });
 
-describe('sideOn', () => {
-	it('takes the effect on the account, across all accounts transfers count nowhere', () => {
-		expect(sideOn(transfer, 'g')).toBe(-1);
-		expect(sideOn(transfer, 's')).toBe(1);
-		expect(sideOn(transfer, null)).toBe(0);
-		expect(sideOn(item({ kind: 'income' }), null)).toBe(1);
-		expect(sideOn(item({}), 'x')).toBe(0);
-	});
-});
-
 describe('dueOutlook', () => {
 	it('puts every due date into its month with the amount valid then', () => {
 		const items = [
@@ -93,15 +82,17 @@ describe('dueOutlook', () => {
 		expect(dueOutlook([late], 'g', '2026-11-03')[0].expense).toBe(2000);
 	});
 
-	it('leaves out archived items, ended rhythms, pauses and, across all accounts, transfers', () => {
+	it('leaves out archived items, ended rhythms and pauses; counts transfers on both sides', () => {
 		const items = [
 			item({ archivedAt: '2026-11-01' }),
 			item({ endDate: '2027-01-31' }),
 			item({ pauseFrom: '2027-02-01', pauseUntil: '2027-03-31' }),
 			transfer
 		];
-		const all = dueOutlook(items, null, TODAY).map((m) => m.expense);
-		expect(all.slice(0, 5)).toEqual([2000, 2000, 0, 0, 1000]);
+		const all = dueOutlook(items, null, TODAY);
+		expect(all.slice(0, 5).map((m) => m.expense)).toEqual([22000, 22000, 20000, 20000, 21000]);
+		// Across all accounts the transfer is also income where it arrives.
+		expect(all[0].income).toBe(20000);
 		// On the account the transfer is an expense, on the savings account income.
 		expect(dueOutlook([transfer], 'g', TODAY)[0].expense).toBe(20000);
 		expect(dueOutlook([transfer], 's', TODAY)[0].income).toBe(20000);
@@ -172,11 +163,29 @@ describe('categoryTiles', () => {
 		]);
 	});
 
-	it('gives transfers a group of their own across all accounts', () => {
+	it('counts transfers as expense and income across all accounts', () => {
 		const groups = categoryTiles(items, null, TODAY);
-		expect(groups.map((g) => g.side)).toEqual(['expense', 'income', 'transfer']);
-		expect(groups[0].tiles.some((t) => t.type === 'transfer')).toBe(false);
-		expect(groups[2].tiles).toMatchObject([{ key: 'transfer:transfer', amount: 20000 }]);
+		expect(groups.map((g) => g.side)).toEqual(['expense', 'income']);
+		expect(groups[0].tiles.at(-1)).toMatchObject({ key: 'expense:transfer', amount: 20000 });
+		expect(groups[1].tiles.at(-1)).toMatchObject({ key: 'income:transfer', amount: 20000 });
+		expect(groups[1].total).toBe(320000);
+	});
+
+	it('puts a transfer with a category into the tile of its category on both sides', () => {
+		const saving = { name: 'Sparen', color: 'yellow', parentName: null };
+		const withCategory = item({
+			kind: 'transfer',
+			amount: 30000,
+			targetAccountId: savings.id,
+			targetAccount: savings,
+			category: saving
+		});
+		const [expense, income] = categoryTiles([withCategory], null, TODAY);
+		expect(expense.tiles).toMatchObject([{ key: 'expense:Sparen', amount: 30000, count: 1 }]);
+		expect(income.tiles).toMatchObject([{ key: 'income:Sparen', amount: 30000, count: 1 }]);
+		// Without a view of the target only the side that leaves counts.
+		const hidden = { ...withCategory, targetAccount: { ...savings, level: null } };
+		expect(categoryTiles([hidden], null, TODAY).map((g) => g.side)).toEqual(['expense']);
 	});
 
 	it('adds the credit cards debited from the account', () => {

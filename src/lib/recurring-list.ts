@@ -128,6 +128,9 @@ export type ListItem = {
 	name: string;
 	altName?: string | null;
 	kind: string;
+	/** Source and target of a transfer (for the kind filter on one account). */
+	accountId?: string;
+	targetAccountId?: string | null;
 	counterparty: string | null;
 	iban: string | null;
 	note: string | null;
@@ -163,15 +166,35 @@ export function replacedName(
 	return listTitle(item, alt) === item.name ? null : item.name;
 }
 
-/** Every word of the search occurs in name, alternative name, payee, category, IBAN or note. */
-export function matchesList(item: ListItem, f: ListFilter): boolean {
-	if (f.kind && item.kind !== f.kind) return false;
+/**
+ * Whether the item is of the filtered kind. A transfer is also an expense where it leaves and
+ * income where it arrives: on one account (`accountId`) by its direction there, across all
+ * accounts it is both.
+ */
+function ofKind(item: ListItem, kind: ListKind, accountId: string | null): boolean {
+	if (item.kind === kind) return true;
+	if (item.kind !== 'transfer' || kind === 'transfer') return false;
+	if (!accountId) return true;
+	return kind === 'expense' ? item.accountId === accountId : item.targetAccountId === accountId;
+}
+
+/**
+ * Every word of the search occurs in name, alternative name, payee, category, IBAN or note.
+ * `accountId`: the list shows one account (decides a transfer's direction).
+ */
+export function matchesList(
+	item: ListItem,
+	f: ListFilter,
+	accountId: string | null = null
+): boolean {
+	if (f.kind && !ofKind(item, f.kind, accountId)) return false;
 	if (f.interval && item.interval !== f.interval) return false;
 	if (f.category) {
 		const main = mainCategory(item);
 		if (
 			f.category === NO_CATEGORY
-				? main !== null
+				? // Transfers without a category are "Umbuchungen", not "without".
+					main !== null || item.kind === 'transfer'
 				: main === null || lower(main) !== lower(f.category)
 		)
 			return false;
@@ -221,7 +244,7 @@ export function listOptions(items: ListItem[]): {
 	return {
 		kinds: LIST_KINDS.filter((k) => items.some((i) => i.kind === k)),
 		categories: [...mains].sort((a, b) => a.localeCompare(b, 'de')),
-		// Transfers never have a category: they do not count as "without".
+		// Transfers without a category have their own tile ("Umbuchungen"), not "without".
 		uncategorized: items.some((i) => i.kind !== 'transfer' && !i.category),
 		intervals: FILTER_INTERVALS.filter((v) => items.some((i) => i.interval === v))
 	};
