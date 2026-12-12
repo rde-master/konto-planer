@@ -7,6 +7,7 @@
 	import FormField from '#lib/components/FormField.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
+	import CopyButton from '#lib/components/CopyButton.svelte';
 	import { formatDateTime } from '#lib/dates.js';
 	import type { PageProps } from './$types';
 
@@ -17,29 +18,13 @@
 	const message = $derived(form && 'message' in form ? form.message : null);
 	/** What goes into the "Authorization" header of the shortcut. */
 	const header = $derived(token ? `Bearer ${token}` : 'Bearer …');
-	let copied = $state<string | null>(null);
-
-	async function copy(text: string, what: string) {
-		try {
-			await navigator.clipboard.writeText(text);
-			copied = what;
-		} catch {
-			copied = null;
-		}
-	}
 </script>
 
-{#snippet value(label: string, text: string, what: string, testid: string)}
+{#snippet value(label: string, text: string, testid: string)}
 	<div class="px-4 py-2.5">
 		<p class="text-[13px] text-label-2">{label}</p>
 		<p class="font-mono text-[13px] break-all" data-testid={testid}>{text}</p>
-		<button
-			type="button"
-			class="kp-text-button mt-1 text-[15px] text-accent"
-			onclick={() => copy(text, what)}
-		>
-			{copied === what ? 'Kopiert' : `${label} kopieren`}
-		</button>
+		<CopyButton {text} label="{label} kopieren" caption="{label} kopieren" class="mt-1" />
 	</div>
 {/snippet}
 
@@ -74,8 +59,8 @@
 			<div
 				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 			>
-				{@render value('Adresse', data.url, 'url', 'shortcut-url')}
-				{@render value('Kopfzeile', header, 'header', 'shortcut-header')}
+				{@render value('Adresse', data.url, 'shortcut-url')}
+				{@render value('Kopfzeile', header, 'shortcut-header')}
 			</div>
 			<p class="mt-1.5 px-4 text-[13px] text-label-2">
 				Die Kopfzeile enthält den Zugang und wird <strong>nur jetzt</strong> angezeigt. Kopiere sie gleich
@@ -284,11 +269,10 @@
 		<div
 			class="mt-4 divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 		>
-			{@render value('Adresse „sofort übernehmen“', data.importUrl, 'import', 'import-url')}
+			{@render value('Adresse „sofort übernehmen“', data.importUrl, 'import-url')}
 			{@render value(
 				'Adresse „erst Vorschau“',
 				`${data.importUrl}?vorschau=1`,
-				'preview',
 				'import-preview-url'
 			)}
 		</div>

@@ -18,6 +18,8 @@
 	import { formatDateTime, formatDay, todayBerlin } from '#lib/dates.js';
 	import { INTERVAL_LABELS } from '#lib/recurring.js';
 	import BankMark from '#lib/components/BankMark.svelte';
+	import CopyButton from '#lib/components/CopyButton.svelte';
+	import { amountForCopy, ibanForCopy } from '#lib/copy.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -406,11 +408,25 @@
 										{formatDay(t.bookingDate)} · {t.accountName}{t.to ? ` → ${t.to}` : ''}
 									</span>
 									{#if t.iban}
-										<!-- Needed to type the transfer: shown in full, never cut off. -->
-										<span class="block text-[13px] text-label-2 tabular select-all">{t.iban}</span>
+										<!-- Needed to type the transfer: shown in full, never cut off, and copyable. -->
+										<span class="flex items-center gap-1.5">
+											<span class="text-[13px] text-label-2 tabular select-all">{t.iban}</span>
+											<CopyButton
+												text={ibanForCopy(t.iban)}
+												label="IBAN kopieren"
+												class="-my-1.5"
+											/>
+										</span>
 									{/if}
 								</span>
-								<span class="shrink-0 tabular">{formatEuro(t.amount)}</span>
+								<span class="flex shrink-0 items-center gap-1.5">
+									<span class="tabular">{formatEuro(t.amount)}</span>
+									<CopyButton
+										text={amountForCopy(t.amount)}
+										label="Betrag kopieren"
+										class="-my-1.5"
+									/>
+								</span>
 							</div>
 							{#if t.canEdit}
 								<form method="POST" action="?/transferred" use:enhance class="mt-2">

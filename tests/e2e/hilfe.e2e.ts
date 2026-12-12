@@ -37,3 +37,17 @@ test('pages link to the matching help section', async ({ page }) => {
 	await expect(page).toHaveURL(/\/hilfe\/widgets-und-mehr#widgets-auf-dem-iphone$/);
 	await expect(page.getByRole('heading', { name: 'Widgets auf dem iPhone' })).toBeVisible();
 });
+
+test('commands in the help can be copied', async ({ page }) => {
+	await login(page);
+	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+	await page.goto('/hilfe/einrichtung');
+	const copy = page.getByRole('button', { name: 'Befehl kopieren' }).first();
+	await expect(copy).toHaveText('Kopieren');
+	await copy.click();
+	await expect(copy).toHaveText('Kopiert');
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(
+		'git clone https://github.com/rde-master/konto-planer.git\ncd konto-planer'
+	);
+	await expect(copy).toHaveText('Kopieren', { timeout: 3000 });
+});
