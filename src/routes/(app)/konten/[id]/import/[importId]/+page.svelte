@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Page from '#lib/components/Page.svelte';
@@ -6,6 +8,7 @@
 	import { formatEuro } from '#lib/money.js';
 	import { formatDay } from '#lib/dates.js';
 	import { INTERVAL_LABELS } from '#lib/recurring.js';
+	import { rowFilters, selectable, shownBy, type RowFilter } from '#lib/import-preview.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -24,6 +27,32 @@
 			: null
 	);
 	let pending = $state(false);
+
+	/** JavaScript runs: filter and "select all" work (without it every row stays shown). */
+	let ready = $state(false);
+	onMount(() => {
+		ready = true;
+	});
+	const filters = $derived(rowFilters(view.rows));
+	let chosen = $state<RowFilter>('all');
+	const filter = $derived(filters.some((f) => f.id === chosen) ? chosen : 'all');
+	/**
+	 * Lines the user unticked; every other selectable row is taken over. Filtering only hides
+	 * rows: their checkboxes stay in the form and are sent as they are.
+	 */
+	const off = new SvelteSet<number>();
+	const selectableRows = $derived(view.rows.filter(selectable));
+	const shownRows = $derived(selectableRows.filter((r) => shownBy(filter, r)));
+	const selectedCount = $derived(selectableRows.filter((r) => !off.has(r.line)).length);
+	const allShown = $derived(shownRows.length > 0 && shownRows.every((r) => !off.has(r.line)));
+	/** "Alle/Keine auswählen" acts on the rows the filter shows. */
+	function toggleShown() {
+		const all = allShown;
+		for (const r of shownRows) {
+			if (all) off.add(r.line);
+			else off.delete(r.line);
+		}
+	}
 
 	const VIA: Record<string, string> = {
 		mandate: 'Mandat',
@@ -152,13 +181,49 @@
 				};
 			}}
 		>
+			{#if ready && filters.length}
+				<div
+					role="group"
+					aria-label="Zeilen filtern"
+					class="mb-3 flex gap-2 overflow-x-auto pb-1"
+					data-import-filter
+				>
+					{#each filters as f (f.id)}
+						<button
+							type="button"
+							aria-pressed={filter === f.id}
+							onclick={() => (chosen = f.id)}
+							class={[
+								'shrink-0 rounded-full px-3 py-1 text-[15px] whitespace-nowrap',
+								filter === f.id ? 'bg-accent text-accent-contrast' : 'bg-card text-accent'
+							]}
+						>
+							{f.label} <span class="tabular">{f.count}</span>
+						</button>
+					{/each}
+				</div>
+			{/if}
+			{#if ready && selectableRows.length}
+				<h2 class="mb-1.5 flex gap-3 px-4 text-[13px] text-label-2 uppercase">
+					<span class="flex-1 tabular" aria-live="polite" data-selected-count>
+						{selectedCount} von {selectableRows.length} ausgewählt
+					</span>
+					{#if shownRows.length}
+						<button type="button" class="text-accent normal-case" onclick={toggleShown}>
+							{allShown ? 'Keine auswählen' : 'Alle auswählen'}
+						</button>
+					{/if}
+				</h2>
+			{/if}
 			<ul
 				class="mb-6 divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 				aria-label="Buchungen der Datei"
 			>
 				{#each view.rows as r (r.line)}
+					<!-- Hidden by the filter, not removed: the row's fields are still sent. -->
 					<li
 						aria-label="Zeile {r.line}"
+						hidden={!shownBy(filter, r)}
 						class={['flex items-start gap-3 px-4 py-2.5', r.status === 'duplicate' && 'opacity-50']}
 					>
 						{#if r.status !== 'duplicate'}
@@ -166,7 +231,11 @@
 								type="checkbox"
 								name="line"
 								value={r.line}
-								checked
+								checked={!off.has(r.line)}
+								onchange={(e) => {
+									if (e.currentTarget.checked) off.delete(r.line);
+									else off.add(r.line);
+								}}
 								class="mt-1 size-5 shrink-0 accent-[var(--kp-accent)]"
 								aria-label="Zeile {r.line} übernehmen"
 							/>

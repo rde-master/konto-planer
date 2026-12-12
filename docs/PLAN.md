@@ -340,6 +340,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.105.0 | „Was ist neu“: nur die zehn neuesten Versionen aufgeklappt, ältere über „Ältere Versionen anzeigen“ (Seite und Blatt nach dem Update) (aus den manuellen Tests) |
 | 0.106.0 | Menü: Geplante Zahlungen, Sparziele, Rücklagen, Budgets, Ausgleich und Was wäre wenn in der aufklappbaren Gruppe „Planen“ (aus den manuellen Tests) |
 | 0.107.0 | Rückfrage vor dem Widerrufen: API-Zugänge, Kurzbefehl-Zugänge, Widgets (auch „Neues Skript“) und Kalender-Abo („Neuen Link erzeugen“, „Abo beenden“) erst nach Bestätigung im Blatt (aus den manuellen Tests) |
+| 0.108.0 | Import-Vorschau: „Alle/Keine auswählen“ und Filter nach Status (Neu, Dauerposten, Ersetzt, Umbuchung, Dublette) mit Anzahl; der Filter blendet nur aus (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.
