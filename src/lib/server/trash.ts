@@ -446,13 +446,18 @@ export async function restoreFromTrash(actor: NonNullable<Actor> & Viewer, id: s
 	return entry;
 }
 
-/** Removes entries for good (the admin: one, or all); files in the trash folder too. */
-export async function purgeTrash(actor: NonNullable<Actor> & Viewer, id?: string) {
+/**
+ * Removes entries for good (the admin: one, several, or all without `id`); files in the trash
+ * folder too. An empty list removes nothing.
+ */
+export async function purgeTrash(actor: NonNullable<Actor> & Viewer, id?: string | string[]) {
 	if (actor.role !== 'admin') throw new TrashError('Endgültig löschen darf nur der Admin.');
+	const ids = Array.isArray(id) ? id.filter((i) => UUID.test(i)) : null;
+	if (ids && ids.length === 0) return 0;
 	const removed = await db.transaction(async (tx) => {
 		const gone = await tx
 			.delete(trash)
-			.where(id ? eq(trash.id, id) : undefined)
+			.where(ids ? inArray(trash.id, ids) : id ? eq(trash.id, id as string) : undefined)
 			.returning();
 		for (const e of gone)
 			await audit(tx, {

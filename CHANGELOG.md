@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.110.0] – Papierkorb: filtern und mehrere auf einmal wiederherstellen
+
+### Neu
+
+- **Papierkorb nach Art filtern**: Über der Liste stehen die Arten, die gerade im Papierkorb liegen – Buchungen, Dauerposten, Kategorien, Tags … – jeweils mit Anzahl; ein Tipp zeigt nur diese
+- **Mehrere auf einmal wiederherstellen**: Mit „Auswählen“ kreuzt du Einträge an und holst sie mit einem Tipp zurück. Klappt einer nicht, nennt die App ihn mit dem Grund, die übrigen kommen trotzdem zurück
+- Der Admin kann ausgewählte Einträge auch gemeinsam endgültig löschen
 ## [0.109.0] – Kopieren mit einem Tipp
 
 ### Neu
