@@ -4,7 +4,9 @@ import {
 	compareVersions,
 	formatBytes,
 	formatDuration,
-	parseChangelog
+	parseChangelog,
+	RECENT_VERSIONS,
+	recentAndOlder
 } from './system';
 
 const md = `# Changelog
@@ -49,6 +51,28 @@ describe('parseChangelog', () => {
 		const e = parseChangelog(md);
 		expect(changesSince(e, '0.2.0', '0.3.0').map((x) => x.version)).toEqual(['0.3.0', '0.2.1']);
 		expect(changesSince(e, '0.3.0', '0.3.0')).toEqual([]);
+	});
+});
+
+describe('recentAndOlder', () => {
+	const versions = Array.from({ length: 13 }, (_, i) => `0.${13 - i}.0`);
+	it('keeps the newest ten and folds the rest', () => {
+		const { recent, older } = recentAndOlder(versions);
+		expect(RECENT_VERSIONS).toBe(10);
+		expect(recent).toEqual(versions.slice(0, 10));
+		expect(older).toEqual(['0.3.0', '0.2.0', '0.1.0']);
+	});
+	it('folds nothing up to the limit', () => {
+		expect(recentAndOlder(versions.slice(0, 10))).toEqual({
+			recent: versions.slice(0, 10),
+			older: []
+		});
+		expect(recentAndOlder([])).toEqual({ recent: [], older: [] });
+	});
+	it('takes another limit', () => {
+		expect(recentAndOlder(versions, 2).recent).toEqual(['0.13.0', '0.12.0']);
+		expect(recentAndOlder(versions, 2).older).toHaveLength(11);
+		expect(recentAndOlder(versions, -1).recent).toEqual([]);
 	});
 });
 

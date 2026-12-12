@@ -42,13 +42,26 @@ test('after an update everyone sees "Was ist neu" once', async ({ page }) => {
 	await login(page);
 	const sheet = page.getByRole('dialog', { name: 'Was ist neu' });
 	await expect(sheet).toBeVisible();
-	await expect(sheet).toContainText('Schnellerfassung per iOS-Kurzbefehl');
+	// Only the newest ten versions are open; older unseen ones (down to 0.57) fold away.
+	await expect(sheet.getByRole('region', { name: /^Version 0\./ })).toHaveCount(10);
+	const old = sheet.getByRole('region', { name: 'Version 0.57.0' });
+	await expect(old).toBeHidden();
+	await sheet.getByText(/^Ältere Versionen anzeigen \(\d+\)$/).click();
+	await expect(old).toBeVisible();
+	await expect(old).toContainText('Schnellerfassung per iOS-Kurzbefehl');
 	await expect(sheet).not.toContainText('Sperrbildschirm-Widgets');
+	await expect(
+		sheet.getByRole('link', { name: 'Alle Versionen in den Einstellungen' })
+	).toBeVisible();
 	await sheet.getByRole('button', { name: 'Fertig' }).click();
 	await expect(sheet).toBeHidden();
 
 	await page.reload();
 	await expect(page.getByRole('dialog', { name: 'Was ist neu' })).toBeHidden();
 	await page.goto('/einstellungen/neuigkeiten');
-	await expect(page.getByRole('region', { name: /^Version 0\./ }).first()).toBeVisible();
+	const main = page.getByRole('main');
+	await expect(main.getByRole('region', { name: /^Version 0\./ })).toHaveCount(10);
+	await expect(main.getByRole('region', { name: 'Version 0.1.0' })).toBeHidden();
+	await main.getByText(/^Ältere Versionen anzeigen \(\d+\)$/).click();
+	await expect(main.getByRole('region', { name: 'Version 0.1.0' })).toBeVisible();
 });

@@ -44,7 +44,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Vor jeder Änderung der Datenbank legt die App automatisch eine Sicherung an. Was sich geändert hat, zeigt die App nach dem Update einmal unter **Was ist neu**; der Admin sieht unter **Einstellungen › Systemstatus**, ob eine neuere Version verfügbar ist.
+Vor jeder Änderung der Datenbank legt die App automatisch eine Sicherung an. Was sich geändert hat, zeigt die App nach dem Update einmal unter **Was ist neu**; alle Versionen stehen unter **Einstellungen › Was ist neu**. Dort sind die zehn neuesten Versionen aufgeklappt, ältere öffnest du mit **Ältere Versionen anzeigen**. Der Admin sieht unter **Einstellungen › Systemstatus**, ob eine neuere Version verfügbar ist.
 
 ## Sicherung und Wiederherstellung
 

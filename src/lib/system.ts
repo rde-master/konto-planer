@@ -55,6 +55,15 @@ export function changesSince(entries: ChangelogEntry[], seen: string, current: s
 		.sort((a, b) => compareVersions(b.version, a.version));
 }
 
+/** How many versions "Was ist neu" shows before "Ältere Versionen anzeigen". */
+export const RECENT_VERSIONS = 10;
+
+/** The newest `limit` entries and the rest (shown folded), order kept. */
+export function recentAndOlder<T>(entries: T[], limit = RECENT_VERSIONS) {
+	const n = Math.max(0, Math.floor(limit));
+	return { recent: entries.slice(0, n), older: entries.slice(n) };
+}
+
 export function formatBytes(bytes: number): string {
 	if (bytes < 1024) return `${bytes} B`;
 	const units = ['KB', 'MB', 'GB', 'TB'];

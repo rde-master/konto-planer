@@ -57,7 +57,7 @@
 {#if data.whatsNew.length}
 	<Sheet bind:open={newsOpen} title="Was ist neu" closeLabel="Fertig">
 		<div class="max-h-[60vh] overflow-y-auto px-1">
-			<ChangeList entries={data.whatsNew} />
+			<ChangeList entries={data.whatsNew} allLink onall={() => (newsOpen = false)} />
 		</div>
 	</Sheet>
 {/if}

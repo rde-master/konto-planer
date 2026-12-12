@@ -2,6 +2,13 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.105.0] – „Was ist neu“ übersichtlicher
+
+### Neu
+
+- **Was ist neu** zeigt die zehn neuesten Versionen; ältere klappst du mit „Ältere Versionen anzeigen“ auf. Unter Einstellungen › Was ist neu stehen jetzt alle Versionen seit dem Start
+- Nach einem großen Update mit vielen Neuerungen bleibt das Blatt kurz und verweist auf die ganze Liste in den Einstellungen
+
 ## [0.104.0] – Übersichtlicher auf allen Seiten, Sichern immer griffbereit
 
 ### Neu

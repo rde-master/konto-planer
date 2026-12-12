@@ -6,9 +6,9 @@ import { changesSince, parseChangelog } from '../system.js';
 
 const entries = parseChangelog(changelog);
 
-/** All versions (newest first) for "Was ist neu" in the settings. */
-export function allChanges(limit = 20) {
-	return entries.slice(0, limit);
+/** All versions (newest first) for "Was ist neu" in the settings (older ones fold away there). */
+export function allChanges() {
+	return entries;
 }
 
 /**
