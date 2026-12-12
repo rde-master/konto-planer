@@ -271,6 +271,7 @@
 		<PayeeReport
 			rows={data.payees.rows}
 			period={data.payees.period}
+			sort={data.payees.sort}
 			presets={data.payees.presets}
 			account={data.accounts.options.some(
 				(o) => o.value === data.accounts.value && !['giro', 'alle'].includes(o.value)

@@ -8,7 +8,16 @@
 	import { formatDay } from '#lib/dates.js';
 	import { formatEuro } from '#lib/money.js';
 	import type { LogoRef } from '#lib/logos.js';
-	import { matchesPayee, type PayeeMember, type PayeeTotal, type Period } from '#lib/payees.js';
+	import {
+		matchesPayee,
+		PAYEE_SORT_LABELS,
+		PAYEE_SORTS,
+		payeeSortParam,
+		type PayeeMember,
+		type PayeeSort,
+		type PayeeTotal,
+		type Period
+	} from '#lib/payees.js';
 	import FormField from './FormField.svelte';
 	import Logo from './Logo.svelte';
 	import Sheet from './Sheet.svelte';
@@ -30,6 +39,7 @@
 	let {
 		rows,
 		period,
+		sort,
 		presets,
 		account,
 		query,
@@ -37,6 +47,8 @@
 	}: {
 		rows: Row[];
 		period: Period;
+		/** Order of the rows (already sorted by the server). */
+		sort: PayeeSort;
 		presets: (Period & { label: string })[];
 		/** Id of the one account the report is about (null for several). */
 		account: string | null;
@@ -55,7 +67,7 @@
 
 	const visible = $derived(rows.filter((r) => matchesPayee(r, text)));
 	const total = $derived(visible.reduce((s, r) => s + r.paid, 0));
-	const largest = $derived(rows[0]?.paid ?? 0);
+	const largest = $derived(Math.max(0, ...rows.map((r) => r.paid)));
 	const chosen = $derived(rows.filter((r) => selected.includes(r.id)));
 
 	const message = $derived.by(() => {
@@ -70,13 +82,22 @@
 		return null;
 	});
 
-	function periodHref(p: Period) {
-		return resolve(`auswertungen?${query({ ansicht: 'empfaenger', von: p.from, bis: p.to })}`);
+	/** Query of this report: view, account, period and order. */
+	function reportQuery(p: Period = period, s: PayeeSort = sort) {
+		return query({ ansicht: 'empfaenger', von: p.from, bis: p.to, sortierung: payeeSortParam(s) });
 	}
 
-	/** Form action that keeps view, account and period in the address. */
+	function periodHref(p: Period) {
+		return resolve(`auswertungen?${reportQuery(p)}`);
+	}
+
+	function sortHref(s: PayeeSort) {
+		return resolve(`auswertungen?${reportQuery(period, s)}`);
+	}
+
+	/** Form action that keeps view, account, period and order in the address. */
 	function action(name: string) {
-		return `?/${name}&${query({ ansicht: 'empfaenger', von: period.from, bis: period.to })}`;
+		return `?/${name}&${reportQuery()}`;
 	}
 
 	function setDay(change: Partial<Period>) {
@@ -112,7 +133,11 @@
 
 	function openMerge() {
 		// The name of a group that is part of it, else that of the largest payee.
-		mergeName = (chosen.find((r) => r.groupId) ?? chosen[0])?.label ?? '';
+		const largestChosen = chosen.reduce<Row | undefined>(
+			(best, r) => (!best || r.paid > best.paid ? r : best),
+			undefined
+		);
+		mergeName = (chosen.find((r) => r.groupId) ?? largestChosen)?.label ?? '';
 		mergeOpen = true;
 	}
 
@@ -135,10 +160,12 @@
 
 	const names = (n: number) => `${n} ${n === 1 ? 'Name' : 'Namen'}`;
 
+	/** Payments, latest day and refunds; sorted by the latest payment, its day comes first. */
 	function subtitle(r: { count: number; last: string; received: number }) {
+		const payments = `${r.count} ${r.count === 1 ? 'Zahlung' : 'Zahlungen'}`;
+		const last = `zuletzt ${formatDay(r.last)}`;
 		return [
-			`${r.count} ${r.count === 1 ? 'Zahlung' : 'Zahlungen'}`,
-			`zuletzt ${formatDay(r.last)}`,
+			...(sort === 'zuletzt' ? [last, payments] : [payments, last]),
 			r.received ? `${formatEuro(r.received)} zurück` : null
 		]
 			.filter(Boolean)
@@ -249,6 +276,27 @@
 			</button>
 		{/if}
 	</div>
+{/if}
+
+{#if rows.length > 1}
+	<nav aria-label="Sortieren nach" class="kp-span mb-4 flex items-center gap-3">
+		<span class="shrink-0 pl-4 text-[13px] text-label-2" aria-hidden="true">Sortiert nach</span>
+		<span class="flex min-w-0 flex-1 gap-1 rounded-full bg-fill p-1">
+			{#each PAYEE_SORTS as s (s)}
+				<a
+					href={sortHref(s)}
+					data-sveltekit-reset="false"
+					aria-current={sort === s ? 'true' : undefined}
+					class={[
+						'flex-1 rounded-full px-3 py-1.5 text-center text-[13px] font-medium whitespace-nowrap',
+						sort === s ? 'bg-card shadow-sm' : 'text-label-2'
+					]}
+				>
+					{PAYEE_SORT_LABELS[s]}
+				</a>
+			{/each}
+		</span>
+	</nav>
 {/if}
 
 {#if selecting}

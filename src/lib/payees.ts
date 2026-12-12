@@ -36,7 +36,10 @@ export type PayeeTotal = Omit<PayeeMember, 'key'> & {
 	/** `g:<group id>` or `p:<key>`. */
 	id: string;
 	groupId: string | null;
-	/** Names behind the row, largest first (one for a payee that is not put together). */
+	/**
+	 * Names behind the row, largest first (one for a payee that is not put together);
+	 * `sortPayees()` puts them in the order of the report.
+	 */
 	members: PayeeMember[];
 };
 
@@ -132,6 +135,47 @@ export function payeeTotals(bookings: PayeeBooking[], groups: PayeeGroupInfo[]):
 	return out.sort(
 		(a, b) => b.paid - a.paid || a.label.localeCompare(b.label, 'de') || a.id.localeCompare(b.id)
 	);
+}
+
+/** Order of the report: by amount paid, by number of payments, or by the latest payment. */
+export const PAYEE_SORTS = ['betrag', 'anzahl', 'zuletzt'] as const;
+export type PayeeSort = (typeof PAYEE_SORTS)[number];
+
+export const PAYEE_SORT_LABELS: Record<PayeeSort, string> = {
+	betrag: 'Betrag',
+	anzahl: 'Anzahl',
+	zuletzt: 'Zuletzt'
+};
+
+/** Order from the address (`sortierung`); by amount without (or with an unknown) one. */
+export function parsePayeeSort(params: Pick<URLSearchParams, 'get'>): PayeeSort {
+	const asked = params.get('sortierung');
+	return PAYEE_SORTS.find((s) => s === asked) ?? 'betrag';
+}
+
+/** Value of `sortierung` in the address; null for the default (by amount). */
+export const payeeSortParam = (sort: PayeeSort) => (sort === 'betrag' ? null : sort);
+
+type Sortable = Pick<PayeeMember, 'label' | 'paid' | 'count' | 'last'> & { id?: string };
+
+function comparePayees(sort: PayeeSort) {
+	return (a: Sortable, b: Sortable) =>
+		(sort === 'anzahl' ? b.count - a.count : 0) ||
+		(sort === 'zuletzt' ? b.last.localeCompare(a.last) : 0) ||
+		b.paid - a.paid ||
+		a.label.localeCompare(b.label, 'de') ||
+		(a.id ?? '').localeCompare(b.id ?? '');
+}
+
+/**
+ * The rows in the chosen order: largest amount, most payments or newest payment first; equal
+ * ones by amount, then by name. The names inside a group follow the same order.
+ */
+export function sortPayees<T extends PayeeTotal>(rows: T[], sort: PayeeSort): T[] {
+	const compare = comparePayees(sort);
+	return rows
+		.map((r) => (r.members.length > 1 ? { ...r, members: [...r.members].sort(compare) } : r))
+		.sort(compare);
 }
 
 /** The row or one of its names contains the text (case ignored). */

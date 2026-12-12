@@ -24,7 +24,7 @@ import {
 	renamePayeeGroup,
 	splitPayees
 } from '#lib/server/payees.js';
-import { parsePeriod, periodPresets } from '#lib/payees.js';
+import { parsePayeeSort, parsePeriod, periodPresets, sortPayees } from '#lib/payees.js';
 import { formString } from '#lib/server/validation.js';
 import { addMonths } from '#lib/recurring.js';
 import { todayBerlin } from '#lib/dates.js';
@@ -76,12 +76,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	}
 	if (view === 'empfaenger') {
 		const period = parsePeriod(url.searchParams, today);
+		const sort = parsePayeeSort(url.searchParams);
 		return {
 			...base,
 			payees: {
 				period,
+				sort,
 				presets: periodPresets(today),
-				rows: await payeeReport(accounts.ids, period.from, period.to)
+				rows: sortPayees(await payeeReport(accounts.ids, period.from, period.to), sort)
 			}
 		};
 	}

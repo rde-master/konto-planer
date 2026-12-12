@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
 	matchesPayee,
+	parsePayeeSort,
 	parsePeriod,
+	payeeSortParam,
 	payeeTotals,
 	periodPresets,
+	sortPayees,
 	splitSelection,
 	type PayeeBooking
 } from './payees';
@@ -89,6 +92,72 @@ describe('payeeTotals', () => {
 
 	it('does not list a payee that only paid in', () => {
 		expect(payeeTotals(BOOKINGS, []).some((t) => t.label === 'Arbeitgeber AG')).toBe(false);
+	});
+});
+
+describe('sortPayees', () => {
+	const rows = payeeTotals(
+		[...BOOKINGS, b('2026-03-25', -1_00, 'Kiosk Ecke'), b('2026-01-03', -29_97, 'Zeitung Abo')],
+		[]
+	);
+	const labels = (sort: Parameters<typeof sortPayees>[1]) =>
+		sortPayees(rows, sort).map((r) => r.label);
+
+	it('keeps the largest amount first by default', () => {
+		expect(labels('betrag')).toEqual([
+			'Stadtwerke Musterstadt GmbH',
+			'SWM Energie',
+			// Same amount: by name.
+			'Filmdienst Berlin',
+			'Zeitung Abo',
+			'Ohne Empfänger',
+			'Kiosk Ecke'
+		]);
+	});
+
+	it('puts the most payments first, equal counts by amount', () => {
+		expect(labels('anzahl')).toEqual([
+			'Filmdienst Berlin',
+			'Stadtwerke Musterstadt GmbH',
+			'SWM Energie',
+			'Zeitung Abo',
+			'Ohne Empfänger',
+			'Kiosk Ecke'
+		]);
+	});
+
+	it('puts the newest payment first, the same day by amount', () => {
+		expect(labels('zuletzt')).toEqual([
+			'Kiosk Ecke',
+			'SWM Energie',
+			'Ohne Empfänger',
+			'Filmdienst Berlin',
+			'Stadtwerke Musterstadt GmbH',
+			'Zeitung Abo'
+		]);
+	});
+
+	it('orders the names inside a group the same way and leaves the input alone', () => {
+		const grouped = payeeTotals(BOOKINGS, [
+			{ id: 'g1', name: 'Stadtwerke', keys: ['swm energie', 'stadtwerke musterstadt gmbh'] }
+		]);
+		const before = grouped[0].members.map((m) => m.label);
+		const [group] = sortPayees(grouped, 'zuletzt');
+		expect(group.members.map((m) => m.label)).toEqual([
+			'SWM Energie',
+			'Stadtwerke Musterstadt GmbH'
+		]);
+		expect(grouped[0].members.map((m) => m.label)).toEqual(before);
+	});
+
+	it('reads the order from the address, by amount without a valid one', () => {
+		const params = (q: string) => new URLSearchParams(q);
+		expect(parsePayeeSort(params('sortierung=anzahl'))).toBe('anzahl');
+		expect(parsePayeeSort(params('sortierung=zuletzt'))).toBe('zuletzt');
+		expect(parsePayeeSort(params('sortierung=name'))).toBe('betrag');
+		expect(parsePayeeSort(params(''))).toBe('betrag');
+		expect(payeeSortParam('betrag')).toBeNull();
+		expect(payeeSortParam('zuletzt')).toBe('zuletzt');
 	});
 });
 

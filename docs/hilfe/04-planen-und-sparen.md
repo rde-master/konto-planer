@@ -70,6 +70,8 @@ Für **Empfänger** gibt es das Fenster nicht: Dort führt der Verweis an jedem 
 
 Der Reiter **Empfänger** zeigt, wie viel du in einem Zeitraum an wen gezahlt hast: je Empfänger die Summe, die Zahl der Zahlungen und die letzte Zahlung. Kam von einem Empfänger etwas zurück (Erstattung), steht das daneben. Den Zeitraum wählst du mit **Von** und **Bis** oder mit einem der Vorschläge (dieser Monat, letzter Monat, 12 Monate, dieses Jahr, letztes Jahr). Das Suchfeld findet bestimmte Empfänger; die Summe oben gilt dann für die Treffer. Ein Tipp auf einen Empfänger öffnet seine Buchungen.
 
+Über der Liste wählst du die Reihenfolge: **Betrag** (wer am meisten bekommen hat, zuerst), **Anzahl** (die meisten Zahlungen zuerst) oder **Zuletzt** (die jüngste Zahlung zuerst – dann steht ihr Tag vorn in der Zeile). Gleichstände ordnet die App nach dem Betrag. Die Wahl bleibt beim Wechsel des Zeitraums und beim Zusammenfassen erhalten; die Namen in einer Zusammenfassung folgen derselben Reihenfolge.
+
 Empfänger unterscheidet die App am Namen, ohne Datum und Belegnummern („FILMDIENST 24.11.“ und „FILMDIENST 24.12.“ sind derselbe). Buchungen ohne Empfänger stehen gemeinsam unter „Ohne Empfänger“. Umbuchungen zwischen eigenen Konten und Korrekturen des Kontostands zählen nicht.
 
 ### Empfänger zusammenfassen

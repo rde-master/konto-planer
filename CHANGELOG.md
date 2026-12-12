@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.112.0] – Empfänger nach Anzahl oder letzter Zahlung sortieren
+
+### Neu
+
+- **Auswertungen › Empfänger** lassen sich jetzt sortieren: nach **Betrag** wie bisher, nach **Anzahl** der Zahlungen oder nach der letzten Zahlung (**Zuletzt**, jüngste zuerst – dann steht ihr Tag vorn in der Zeile). Die Wahl bleibt beim Wechsel des Zeitraums und beim Zusammenfassen erhalten
 ## [0.111.0] – Kategorien mit Anzahl der Buchungen
 
 ### Neu
