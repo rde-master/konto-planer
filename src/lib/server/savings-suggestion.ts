@@ -147,7 +147,7 @@ async function requireOpen(viewer: Viewer, accountId: string, salaryDueDate: str
 
 /**
  * "Umbuchen": books the amount from the giro account to the savings account today (two linked
- * bookings, internal for reports) and optionally allocates it to a goal.
+ * bookings, a transfer between own accounts) and optionally allocates it to a goal.
  */
 export async function transferSaving(
 	actor: NonNullable<Actor> & Viewer,

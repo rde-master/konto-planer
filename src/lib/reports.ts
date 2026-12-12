@@ -17,10 +17,28 @@ export type ReportBooking = {
 	amount: number;
 	categoryId: string | null;
 	parts: Part[];
-	/** Transfer between own accounts (not income or expense). */
-	internal: boolean;
+	/**
+	 * Transfer between own accounts (goal transfer, linked counter booking, transfer item): an
+	 * expense where it leaves, income where it arrives – it counts like any other booking.
+	 */
+	transfer: boolean;
+	/** Credit-card settlement: never income or expense (the card's purchases are). */
+	settlement: boolean;
 	label: string;
 };
+
+/** Counts as income or expense: everything but credit-card settlements. */
+export function countsInReports(b: Pick<ReportBooking, 'settlement'>): boolean {
+	return !b.settlement;
+}
+
+/**
+ * Counts in the expenses per category: like `countsInReports()`, but a transfer arriving is
+ * income on its account, not a refund that lowers the category's spending.
+ */
+export function countsAsSpending(b: Pick<ReportBooking, 'settlement' | 'transfer' | 'amount'>) {
+	return countsInReports(b) && !(b.transfer && b.amount > 0);
+}
 
 export type CategoryNode = {
 	id: string;
@@ -53,7 +71,8 @@ export function monthsBack(last: string, count: number): string[] {
 
 /**
  * Expenses per main category (subcategories inside), largest first; split bookings by their
- * parts, refunds (positive amounts in a category) reduce it. Internal transfers are left out.
+ * parts, refunds (positive amounts in a category) reduce it. Transfers count where they leave;
+ * credit-card settlements never (`countsAsSpending()`).
  */
 export function expensesByCategory(
 	bookings: ReportBooking[],
@@ -62,7 +81,7 @@ export function expensesByCategory(
 	const byId = new Map(categories.map((c) => [c.id, c]));
 	const totals = new Map<string | null, CategoryTotal>();
 	for (const b of bookings) {
-		if (b.internal) continue;
+		if (!countsAsSpending(b)) continue;
 		for (const share of categoryShares(b, b.parts)) {
 			const cat = share.categoryId ? byId.get(share.categoryId) : undefined;
 			const main = cat?.parentId ? byId.get(cat.parentId) : cat;
@@ -97,11 +116,14 @@ export function expensesByCategory(
 
 export type MonthInOut = { month: string; income: number; expenses: number };
 
-/** Income and expenses (positive cents) per month; internal transfers left out. */
+/**
+ * Income and expenses (positive cents) per month; transfers count on both sides (expense where
+ * they leave, income where they arrive), credit-card settlements not at all.
+ */
 export function inOutByMonth(bookings: ReportBooking[], months: string[]): MonthInOut[] {
 	const out = new Map(months.map((m) => [m, { month: m, income: 0, expenses: 0 }]));
 	for (const b of bookings) {
-		if (b.internal) continue;
+		if (!countsInReports(b)) continue;
 		const row = out.get(b.bookingDate.slice(0, 7));
 		if (!row) continue;
 		if (b.amount > 0) row.income += b.amount;
@@ -121,7 +143,30 @@ export type FixedItem = Schedule & {
 	kind: 'expense' | 'income' | 'transfer';
 	categoryId: string | null;
 	amounts: AmountEntry[];
+	/** One side of a transfer between own accounts (see `itemSides()`). */
+	transfer?: boolean;
 };
+
+/**
+ * Recurring items as seen from the accounts `ids`: expenses and income of these accounts as
+ * they are, a transfer as an expense where it leaves and as income where it arrives – both, if
+ * both accounts are among `ids` (they do not cancel out). The sides are marked `transfer`.
+ */
+export function itemSides<
+	T extends FixedItem & { accountId: string; targetAccountId: string | null }
+>(items: T[], ids: ReadonlySet<string>): FixedItem[] {
+	const out: FixedItem[] = [];
+	for (const item of items) {
+		if (item.kind !== 'transfer') {
+			if (ids.has(item.accountId)) out.push(item);
+			continue;
+		}
+		if (ids.has(item.accountId)) out.push({ ...item, kind: 'expense', transfer: true });
+		if (item.targetAccountId && ids.has(item.targetAccountId))
+			out.push({ ...item, kind: 'income', transfer: true });
+	}
+	return out;
+}
 
 /** Whether the item runs in the month (started, not ended, not paused the whole month). */
 function runsIn(item: FixedItem, month: string): boolean {
@@ -252,7 +297,7 @@ export type HeatDay = {
 
 /**
  * Expenses per day of a month: bookings up to today, planned due payments of recurring
- * expenses after today. Internal transfers left out.
+ * expenses after today (transfers where they leave). Credit-card settlements left out.
  */
 export function dayHeat(
 	month: string,
@@ -266,7 +311,7 @@ export function dayHeat(
 		days.set(d, { date: d, amount: 0, planned: d > today, entries: [] });
 	for (const b of bookings) {
 		const day = days.get(b.bookingDate);
-		if (!day || b.internal || b.amount >= 0 || b.bookingDate > today) continue;
+		if (!day || !countsInReports(b) || b.amount >= 0 || b.bookingDate > today) continue;
 		day.amount -= b.amount;
 		day.entries.push({ label: b.label, amount: -b.amount });
 	}
@@ -367,13 +412,13 @@ export function ratio(part: number, whole: number): number | null {
 }
 
 /**
- * Net amount moved to savings accounts per month: internal bookings on savings accounts
+ * Net amount moved to savings accounts per month: transfer bookings on savings accounts
  * (transfers in minus transfers and goal transfers out).
  */
 export function savedByMonth(savingsBookings: ReportBooking[], months: string[]): number[] {
 	const sums = new Map(months.map((m) => [m, 0]));
 	for (const b of savingsBookings) {
-		if (!b.internal) continue;
+		if (!b.transfer) continue;
 		const m = b.bookingDate.slice(0, 7);
 		if (sums.has(m)) sums.set(m, sums.get(m)! + b.amount);
 	}

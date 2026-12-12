@@ -14,7 +14,7 @@ Die Seite einer Buchung hat drei Reiter: **Buchung** zeigt die Angaben (bei von 
 
 ## Umbuchung zwischen zwei Konten
 
-Geht Geld von einem eigenen Konto auf ein anderes (Girokonto → Sparbuch, Girokonto → Kreditkarte), ist das eine **Umbuchung**: beim einen Konto ein Ausgang, beim anderen ein Eingang. In den Auswertungen und Budgets zählt sie weder als Ausgabe noch als Einnahme.
+Geht Geld von einem eigenen Konto auf ein anderes (Girokonto → Sparbuch, Girokonto → Kreditkarte), ist das eine **Umbuchung**: beim einen Konto ein Ausgang, beim anderen ein Eingang. In den Auswertungen und Budgets zählt sie beim einen Konto als Ausgabe und beim anderen als Einnahme. Legt die App die Gegenbuchung an, bekommt sie die Kategorie der Buchung.
 
 - **Neu erfassen:** Unter Buchungen › **+** im Feld **Umbuchung auf/von** das andere Konto wählen. Eine Ausgabe geht dorthin, eine Einnahme kommt von dort. Vom Sparbuch aufs Girokonto buchst du als Einnahme auf dem Girokonto.
 - **Bestehende Buchung:** an der Buchung unter „Verwaltung“ **Als Umbuchung kennzeichnen** und das andere Konto wählen. Steht dort schon eine Buchung über denselben Betrag (bis drei Tage davor oder danach), werden beide verknüpft; sonst legt die App die Gegenbuchung an.
@@ -127,7 +127,7 @@ Mit **danach löschen** verschwindet die alte, nun leere Kategorie im selben Sch
 
 ### Buchungen ohne Kategorie
 
-Oben in der Buchungsliste steht **Ohne Kategorie** mit der Anzahl der Buchungen, denen noch eine Kategorie fehlt. Die Seite dahinter zeigt zuerst die Kennzahlen: Anzahl und ältestes Datum, die Summe der Ausgaben ohne Kategorie, wie viele einen Vorschlag haben und welcher Anteil deiner Ausgaben der letzten 90 Tage schon eingeordnet ist. Darunter stehen die Empfänger mit den meisten Buchungen ohne Kategorie. Umbuchungen zwischen deinen Konten und aufgeteilte Buchungen fehlen hier, weil sie keine Kategorie brauchen.
+Oben in der Buchungsliste steht **Ohne Kategorie** mit der Anzahl der Buchungen, denen noch eine Kategorie fehlt. Die Seite dahinter zeigt zuerst die Kennzahlen: Anzahl und ältestes Datum, die Summe der Ausgaben ohne Kategorie, wie viele einen Vorschlag haben und welcher Anteil deiner Ausgaben der letzten 90 Tage schon eingeordnet ist. Darunter stehen die Empfänger mit den meisten Buchungen ohne Kategorie. Umbuchungen zwischen deinen Konten und aufgeteilte Buchungen fehlen hier: Eine Umbuchung kannst du einordnen, musst es aber nicht; aufgeteilte Buchungen sind über ihre Teile eingeordnet.
 
 Tippst du auf eine Buchung, öffnet sich ein Blatt mit ihren Angaben und allen Kategorien zum Antippen; das Suchfeld grenzt sie ein. Ein Tipp auf eine Kategorie ordnet die Buchung sofort zu. Ist **Auch die gleichartigen Buchungen** eingeschaltet, bekommen alle anderen Buchungen desselben Empfängers ohne Kategorie sie mit.
 

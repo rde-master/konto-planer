@@ -336,6 +336,7 @@ export async function seedDemo(today = todayBerlin()) {
 			targetAccountId: tagesgeld.id,
 			name: 'Sparplan',
 			counterparty: null,
+			categoryId: cat('Sparplan'),
 			startDate: dayOf(today, -6, 1),
 			paymentMethod: 'standing_order'
 		}),

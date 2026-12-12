@@ -2,6 +2,15 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.115.0] – Umbuchungen zählen als Ausgabe und Einnahme
+
+### Neu
+
+- **Umbuchungen zählen überall mit**: Geht Geld von einem deiner Konten auf ein anderes, ist das jetzt beim einen Konto eine **Ausgabe** und beim anderen eine **Einnahme** – in den Auswertungen (auch beim Antippen einer Zahl), auf der Übersicht, in Budgets, im Monatsbericht, bei den Fixkosten und in der Dauerposten-Übersicht. Schaust du auf mehrere Konten zugleich, zählen beide Seiten. Das gilt für Dauerposten der Art Umbuchung, von Hand gekennzeichnete und importierte Umbuchungen und die Umbuchungen für Sparziele. Die Abbuchung der Kreditkartenabrechnung zählt weiterhin nicht, denn die Ausgaben sind die Umsätze der Karte
+- **Kategorie für Umbuchungen**: Wie Ausgaben und Einnahmen bekommt eine Umbuchung eine Kategorie (z. B. „Sparen › Sparplan“); sie gilt für beide Konten. Ohne Kategorie stehen Umbuchungen in den Kacheln unter „Umbuchungen“
+- **Umbuchung von beiden Seiten aus bearbeiten**: Wer eines der beiden Konten bearbeiten darf, kann die Umbuchung anlegen, ändern, pausieren, archivieren und löschen und ihre vorläufigen Buchungen verschieben – auch vom Zielkonto aus
+- **Einmalige Umbuchung planen**: Unter **Geplante Zahlungen** gibt es neben Ausgabe und Einnahme jetzt **Umbuchung** mit „Von Konto“ und „Auf Konto“. Sie steht bei beiden Konten; auch ein bestehender Dauerposten lässt sich beim Bearbeiten zur einmaligen Umbuchung machen
+
 ## [0.114.0] – Ganzer Text auf Antippen
 
 ### Neu

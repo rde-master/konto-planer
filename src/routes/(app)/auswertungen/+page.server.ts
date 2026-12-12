@@ -8,6 +8,7 @@ import {
 import {
 	compareCategories,
 	comparisonPeriods,
+	countsInReports,
 	dayHeat,
 	expensesByCategory,
 	fixedCostsByMonth,
@@ -132,7 +133,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			let income = 0;
 			let expenses = 0;
 			for (const b of rows)
-				if (!b.internal) {
+				if (countsInReports(b)) {
 					if (b.amount > 0) income += b.amount;
 					else expenses -= b.amount;
 				}
@@ -152,7 +153,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	}
 	if (view === 'preise') {
 		const items = await reportItems(user, accounts.ids);
-		return { ...base, prices: priceChanges(items, today) };
+		// A transfer's amount is no price; both of its sides would show twice.
+		return {
+			...base,
+			prices: priceChanges(
+				items.filter((i) => !i.transfer),
+				today
+			)
+		};
 	}
 	// Kalender
 	const askedYear = Number(url.searchParams.get('jahr'));

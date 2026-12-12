@@ -61,12 +61,14 @@
 	 * Shared fields of a recurring item. Kind and interval drive which fields are shown.
 	 * `withAmount` adds the first amount (creation only; later changes go to the amount history).
 	 * `kinds` are the selectable kinds; with a single kind the segmented control is hidden.
-	 * Income and expenses use giro accounts only, transfers any account the user may edit.
+	 * Income and expenses use giro accounts only. A transfer leaves one of `sources` (the user's
+	 * accounts, and others when the user may edit the target) – without `sources` the accounts.
 	 */
 	let {
 		values,
 		errors,
 		accounts,
+		sources,
 		targets,
 		categories,
 		kinds = ['expense', 'income', 'transfer'],
@@ -79,6 +81,7 @@
 		values: RecurringFormValues;
 		errors?: Partial<Record<string, string>>;
 		accounts: { value: string; label: string; giro: boolean }[];
+		sources?: { value: string; label: string }[];
 		targets: { value: string; label: string }[];
 		categories: { label: string; options: { value: string; label: string }[] }[];
 		kinds?: RecurringKind[];
@@ -113,7 +116,7 @@
 	}
 
 	const transfer = $derived(kind === 'transfer');
-	const sourceOptions = $derived(transfer ? accounts : accounts.filter((a) => a.giro));
+	const sourceOptions = $derived(transfer ? (sources ?? accounts) : accounts.filter((a) => a.giro));
 	const targetOptions = $derived(targets.filter((t) => t.value !== sourceId));
 
 	const intervalOptions = INTERVALS.filter((i) => withOnce || i !== 'once').map((i) => ({
@@ -216,16 +219,15 @@
 				value={values.targetAccountId ?? ''}
 				error={errors?.targetAccountId}
 			/>
-		{:else}
-			<SelectField
-				label="Kategorie"
-				name="categoryId"
-				options={[{ value: '', label: 'Keine' }]}
-				groups={categories}
-				value={values.categoryId ?? ''}
-				error={errors?.categoryId}
-			/>
 		{/if}
+		<SelectField
+			label="Kategorie"
+			name="categoryId"
+			options={[{ value: '', label: 'Keine' }]}
+			groups={categories}
+			value={values.categoryId ?? ''}
+			error={errors?.categoryId}
+		/>
 		<ToggleField
 			label="Schwankender Betrag"
 			name="variable"
@@ -432,8 +434,9 @@
 			/>
 		</ul>
 		<p class="mt-1.5 px-4 text-[13px] text-label-2">
-			Die Umbuchung zählt auf dem Zielkonto automatisch als Eingang. Das Zielkonto muss dir nicht
-			gehören.
+			Die Umbuchung zählt beim Konto, von dem sie abgeht, als Ausgabe und auf dem Zielkonto als
+			Einnahme – beide mit der gewählten Kategorie. Du brauchst das Recht „bearbeiten“ auf einem der
+			beiden Konten; das andere muss dir nicht gehören.
 		</p>
 	</section>
 {:else}

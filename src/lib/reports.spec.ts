@@ -11,6 +11,7 @@ import {
 	fixedCostsByMonth,
 	heatLevel,
 	inOutByMonth,
+	itemSides,
 	monthRange,
 	monthsBack,
 	priceChanges,
@@ -33,7 +34,8 @@ function b(over: Partial<ReportBooking>): ReportBooking {
 		amount: -10_00,
 		categoryId: null,
 		parts: [],
-		internal: false,
+		transfer: false,
+		settlement: false,
 		label: 'x',
 		...over
 	};
@@ -58,34 +60,41 @@ describe('expensesByCategory', () => {
 					parts: [{ amount: -30_00, categoryId: 'super' }]
 				}),
 				b({ amount: 5_00, categoryId: 'super' }),
-				b({ amount: -999_00, categoryId: 'home', internal: true }),
+				// Transfers count where they leave; arriving they are no refund.
+				b({ amount: -40_00, categoryId: 'home', transfer: true }),
+				b({ amount: 40_00, categoryId: 'home', transfer: true }),
+				// A card settlement is no expense (the card's purchases are).
+				b({ amount: -999_00, categoryId: 'home', settlement: true }),
 				b({ amount: -7_00 })
 			],
 			cats
 		);
 		expect(result.map((r) => [r.name, r.amount])).toEqual([
+			['Wohnen', 110_00],
 			['Lebensmittel', 95_00],
-			['Wohnen', 70_00],
 			['Ohne Kategorie', 7_00]
 		]);
-		expect(result[0].children).toEqual([{ id: 'super', name: 'Supermarkt', amount: 75_00 }]);
+		expect(result[1].children).toEqual([{ id: 'super', name: 'Supermarkt', amount: 75_00 }]);
 	});
 });
 
 describe('income and expenses', () => {
-	it('per month, without internal transfers', () => {
+	it('per month, transfers on both sides, without card settlements', () => {
 		expect(
 			inOutByMonth(
 				[
 					b({ bookingDate: '2026-01-05', amount: 2_000_00 }),
 					b({ bookingDate: '2026-01-06', amount: -500_00 }),
-					b({ bookingDate: '2026-01-07', amount: -200_00, internal: true }),
+					// Giro → savings: an expense on one account and income on the other.
+					b({ bookingDate: '2026-01-07', amount: -200_00, transfer: true }),
+					b({ bookingDate: '2026-01-07', amount: 200_00, transfer: true }),
+					b({ bookingDate: '2026-01-08', amount: -300_00, settlement: true }),
 					b({ bookingDate: '2026-02-01', amount: -100_00 })
 				],
 				['2026-01', '2026-02']
 			)
 		).toEqual([
-			{ month: '2026-01', income: 2_000_00, expenses: 500_00 },
+			{ month: '2026-01', income: 2_200_00, expenses: 700_00 },
 			{ month: '2026-02', income: 0, expenses: 100_00 }
 		]);
 		expect(savingsRate(2_000_00, 500_00)).toBe(0.75);
@@ -123,6 +132,45 @@ describe('fixedCostsByMonth', () => {
 		const r = fixedCostsByMonth(items, ['2025-12', '2026-02', '2026-03']);
 		expect(r.map((m) => m.amount)).toEqual([0, 810_00, 860_00]);
 		expect(r[2].byCategory.get('home')).toBe(850_00);
+	});
+});
+
+describe('itemSides', () => {
+	type Sided = FixedItem & { accountId: string; targetAccountId: string | null };
+	const item = (over: Partial<Sided>): Sided => ({
+		...base,
+		accountId: 'giro',
+		targetAccountId: null,
+		...over
+	});
+	const items = [
+		item({ id: 'rent' }),
+		item({ id: 'other', accountId: 'elsewhere' }),
+		item({ id: 'save', kind: 'transfer', targetAccountId: 'savings', categoryId: 'save' })
+	];
+
+	it('makes a transfer an expense where it leaves and income where it arrives', () => {
+		const sides = (ids: string[]) =>
+			itemSides(items, new Set(ids)).map((i) => [i.id, i.kind, i.transfer ?? false]);
+		expect(sides(['giro'])).toEqual([
+			['rent', 'expense', false],
+			['save', 'expense', true]
+		]);
+		expect(sides(['savings'])).toEqual([['save', 'income', true]]);
+		// Both accounts: both sides count, they do not cancel out.
+		expect(sides(['giro', 'savings'])).toEqual([
+			['rent', 'expense', false],
+			['save', 'expense', true],
+			['save', 'income', true]
+		]);
+	});
+
+	it('counts a transfer in the fixed costs and the regular income of its accounts', () => {
+		const giro = itemSides(items, new Set(['giro']));
+		expect(fixedCostsByMonth(giro, ['2026-02'])[0].byCategory.get('save')).toBe(800_00);
+		expect(regularIncomeByMonth(itemSides(items, new Set(['savings'])), ['2026-02'])).toEqual([
+			800_00
+		]);
 	});
 });
 
@@ -240,8 +288,8 @@ describe('metrics', () => {
 		expect(
 			savedByMonth(
 				[
-					b({ bookingDate: '2026-02-01', amount: 200_00, internal: true }),
-					b({ bookingDate: '2026-02-20', amount: -50_00, internal: true }),
+					b({ bookingDate: '2026-02-01', amount: 200_00, transfer: true }),
+					b({ bookingDate: '2026-02-20', amount: -50_00, transfer: true }),
 					b({ bookingDate: '2026-02-28', amount: 3_00 })
 				],
 				['2026-01', '2026-02']

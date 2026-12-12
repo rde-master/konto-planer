@@ -851,7 +851,7 @@ export async function commitImport(
 					}
 				}
 				// A transfer booked for a savings goal: the goal keeps it, now with the bank's row,
-				// and both sides stay linked (so it still counts as internal).
+				// and both sides stay linked (so it stays a transfer between own accounts).
 				if (old?.source === 'goal') {
 					const [transfer] = await tx
 						.select()
@@ -938,6 +938,8 @@ export async function commitImport(
 							iban: account.iban,
 							purpose: r.purpose,
 							bookingText: r.bookingText,
+							// Both sides of the transfer in the same category.
+							categoryId,
 							source: 'import',
 							importId,
 							counterBookingId: booking.id,

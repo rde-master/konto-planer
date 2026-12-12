@@ -13,6 +13,7 @@
 		categoryTotals,
 		overallTotals,
 		share,
+		type CategoryTotal,
 		type DashboardAccount,
 		type DashboardItem
 	} from '#lib/recurring-dashboard.js';
@@ -46,11 +47,12 @@
 		return resolve(`dauerposten?${listQuery({ ...EMPTY_LIST_FILTER, ...patch })}`);
 	}
 
-	function categoryLink(name: string | null) {
+	function categoryLink(c: CategoryTotal) {
+		if (c.transfer) return listOf({ account: ALL_ACCOUNTS, kind: 'transfer' });
 		return listOf({
 			account: ALL_ACCOUNTS,
 			kind: side,
-			category: name ?? NO_CATEGORY
+			category: c.name ?? NO_CATEGORY
 		});
 	}
 
@@ -137,8 +139,8 @@
 	<p class="mt-1.5 px-4 text-[13px] text-label-2" data-monthly-hint>
 		Alles monatlich gerechnet: Jahresbeiträge zählen mit <strong class="font-semibold">1/12</strong>
 		ihres Betrags, halbjährliche mit 1/6, vierteljährliche mit 1/3. Umbuchungen zwischen deinen Konten
-		zählen hier nicht – auf den Kontokarten unten aber als Einnahme bzw. Ausgabe. Die Dauerposten einer
-		Kreditkarte stehen beim Konto, von dem die Abrechnung abgebucht wird.
+		zählen als Ausgabe beim Konto, von dem sie abgehen, und als Einnahme beim Konto, auf dem sie ankommen.
+		Die Dauerposten einer Kreditkarte stehen beim Konto, von dem die Abrechnung abgebucht wird.
 	</p>
 </section>
 
@@ -283,12 +285,12 @@
 			class="mt-3 divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 			aria-label="{sideLabel} je Kategorie"
 		>
-			{#each categories as c (c.name ?? '')}
+			{#each categories as c (c.transfer ? '\u0000transfer' : (c.name ?? ''))}
 				<li>
 					<a
-						href={categoryLink(c.name)}
+						href={categoryLink(c)}
 						class="flex min-h-11 items-center gap-3 px-4 py-2.5 active:bg-fill"
-						data-category-total={c.name ?? NO_CATEGORY}
+						data-category-total={c.transfer ? 'transfer' : (c.name ?? NO_CATEGORY)}
 					>
 						<span
 							class="size-3 shrink-0 rounded-full"

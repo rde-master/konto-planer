@@ -1,5 +1,5 @@
 // Monthly budgets per category: what was spent against the limit.
-import type { CategoryNode, ReportBooking } from './reports.js';
+import { countsAsSpending, type CategoryNode, type ReportBooking } from './reports.js';
 import { categoryShares } from './splits.js';
 
 /** The category and its subcategories. */
@@ -12,12 +12,13 @@ export function categoryFamily(categoryId: string, categories: CategoryNode[]): 
 
 /**
  * Spent in a category (with subcategories) by the bookings: expenses count, refunds reduce;
- * split bookings by their parts, internal transfers not at all. Never below 0.
+ * split bookings by their parts. Transfers count where they leave (arriving they are income,
+ * no refund), credit-card settlements not at all. Never below 0.
  */
 export function spentIn(family: Set<string>, bookings: ReportBooking[]): number {
 	let spent = 0;
 	for (const b of bookings) {
-		if (b.internal) continue;
+		if (!countsAsSpending(b)) continue;
 		for (const s of categoryShares(b, b.parts))
 			if (s.categoryId && family.has(s.categoryId)) spent -= s.amount;
 	}

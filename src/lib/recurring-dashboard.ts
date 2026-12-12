@@ -29,6 +29,30 @@ export type DashboardItem = {
 	category: { name: string; color: string | null; parentName: string | null } | null;
 };
 
+/**
+ * Directions of an item: −1 = expense, +1 = income. On one account its effect there (none if it
+ * does not touch it); across all accounts a transfer is both – an expense on the visible account
+ * it leaves and income on the visible account it arrives at (they do not cancel out).
+ */
+export function sidesOn(
+	item: Pick<DashboardItem, 'kind' | 'accountId' | 'targetAccountId'> & {
+		account: Pick<Account, 'level'>;
+		targetAccount: Pick<Account, 'level'> | null;
+	},
+	accountId: string | null
+): (-1 | 1)[] {
+	if (accountId) {
+		const effect = Math.sign(effectOn(item, accountId, 1));
+		return effect ? [effect as -1 | 1] : [];
+	}
+	if (item.kind === 'expense') return [-1];
+	if (item.kind === 'income') return [1];
+	const sides: (-1 | 1)[] = [];
+	if (item.account.level !== null) sides.push(-1);
+	if (item.targetAccount && item.targetAccount.level !== null) sides.push(1);
+	return sides;
+}
+
 /** Has due dates ahead, is not archived and not paused today: counts for the monthly sums. */
 export function isRunning(item: DashboardItem, today: string): boolean {
 	return !item.archivedAt && item.nextDue !== null && !isPausedOn(item, today);
@@ -146,8 +170,8 @@ export type Totals = {
 };
 
 /**
- * Income and expenses of all visible accounts together. Transfers stay out: between the user's
- * own accounts they are neither earned nor spent.
+ * Income and expenses of all visible accounts together. A transfer counts as an expense where it
+ * leaves and as income where it arrives (`sidesOn()`).
  */
 export function overallTotals(items: DashboardItem[], today: string): Totals {
 	let income = 0;
@@ -157,8 +181,10 @@ export function overallTotals(items: DashboardItem[], today: string): Totals {
 		if (!isRunning(item, today)) continue;
 		running++;
 		const monthly = monthlyEquivalent(item.amount ?? 0, item);
-		if (item.kind === 'income') income += monthly;
-		else if (item.kind === 'expense') expense += monthly;
+		for (const side of sidesOn(item, null)) {
+			if (side > 0) income += monthly;
+			else expense += monthly;
+		}
 	}
 	return {
 		income,
@@ -170,8 +196,10 @@ export function overallTotals(items: DashboardItem[], today: string): Totals {
 }
 
 export type CategoryTotal = {
-	/** Name of the main category; null = without category. */
+	/** Name of the main category; null = without category ("Umbuchungen" for `transfer`). */
 	name: string | null;
+	/** Transfers without a category: one entry of their own instead of "Ohne Kategorie". */
+	transfer?: boolean;
 	color: string;
 	amount: number;
 	count: number;
@@ -179,20 +207,30 @@ export type CategoryTotal = {
 	subs: { name: string; amount: number; count: number }[];
 };
 
-/** Monthly sums of the running expenses (or income) per main category, largest first. */
+/** Key of the entry of transfers without a category (no category name is empty). */
+const TRANSFER_KEY = '';
+
+/**
+ * Monthly sums of the running expenses (or income) per main category, largest first. Transfers
+ * count with their category where they leave (expenses) and where they arrive (income); those
+ * without a category form the entry "Umbuchungen" after the categories.
+ */
 export function categoryTotals(
 	items: DashboardItem[],
 	kind: 'expense' | 'income',
 	today: string
 ): CategoryTotal[] {
-	const byName = new Map<string, CategoryTotal>();
+	const byName = new Map<string | null, CategoryTotal>();
+	const wanted = kind === 'expense' ? -1 : 1;
 	for (const item of items) {
-		if (item.kind !== kind || !isRunning(item, today)) continue;
+		if (!isRunning(item, today) || !sidesOn(item, null).includes(wanted)) continue;
 		const main = item.category ? (item.category.parentName ?? item.category.name) : null;
-		const key = main ?? '';
+		const transfer = item.kind === 'transfer' && main === null;
+		const key = transfer ? TRANSFER_KEY : main;
 		const t = byName.get(key) ?? {
-			name: main,
-			color: main ? (item.category?.color ?? 'gray') : 'gray',
+			name: transfer ? 'Umbuchungen' : main,
+			...(transfer ? { transfer: true } : {}),
+			color: main ? (item.category?.color ?? 'gray') : transfer ? 'indigo' : 'gray',
 			amount: 0,
 			count: 0,
 			subs: []
@@ -211,10 +249,9 @@ export function categoryTotals(
 		byName.set(key, t);
 	}
 	for (const t of byName.values()) t.subs.sort((a, b) => b.amount - a.amount);
-	// Without category last, whatever its size.
-	return [...byName.values()].sort(
-		(a, b) => Number(a.name === null) - Number(b.name === null) || b.amount - a.amount
-	);
+	// Transfers without a category, then without category last, whatever their size.
+	const rank = (t: CategoryTotal) => (t.name === null ? 2 : t.transfer ? 1 : 0);
+	return [...byName.values()].sort((a, b) => rank(a) - rank(b) || b.amount - a.amount);
 }
 
 /** Share of a part in whole per cent (0 without a total). */

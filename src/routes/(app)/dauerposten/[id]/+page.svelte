@@ -246,16 +246,18 @@
 				</p>
 			{/if}
 			<p class="truncate text-[13px] text-label-2">
-				{transfer
-					? `${item.account.name} → ${item.targetAccount?.name ?? '–'}`
-					: [
-							item.category
-								? item.category.parentName
-									? `${item.category.parentName} › ${item.category.name}`
-									: item.category.name
-								: 'Ohne Kategorie',
-							item.account.name
-						].join(' · ')}
+				{[
+					item.category
+						? item.category.parentName
+							? `${item.category.parentName} › ${item.category.name}`
+							: item.category.name
+						: transfer
+							? null
+							: 'Ohne Kategorie',
+					transfer ? `${item.account.name} → ${item.targetAccount?.name ?? '–'}` : item.account.name
+				]
+					.filter(Boolean)
+					.join(' · ')}
 			</p>
 		</div>
 	</section>
@@ -423,16 +425,13 @@
 					values={fieldValues}
 					errors={updateErrors}
 					accounts={data.accountOptions}
+					sources={data.sourceOptions}
 					targets={data.targetOptions}
 					categories={data.categoryGroups}
 					contract={contractValues}
 					defaultLeadDays={data.defaultLeadDays}
-					kinds={item.interval === 'once'
-						? ['expense', 'income']
-						: ['expense', 'income', 'transfer']}
-					kindHint={item.interval === 'once'
-						? undefined
-						: 'Über die Art wird aus einer Ausgabe oder Einnahme eine Umbuchung zwischen zwei Konten – und umgekehrt. Vorläufige Buchungen ziehen mit um, Buchungen der Bank bleiben, wie sie sind.'}
+					kinds={['expense', 'income', 'transfer']}
+					kindHint="Über die Art wird aus einer Ausgabe oder Einnahme eine Umbuchung zwischen zwei Konten – und umgekehrt. Vorläufige Buchungen ziehen mit um, Buchungen der Bank bleiben, wie sie sind."
 				/>
 				<Button type="submit" save disabled={savePending} class="mb-8">Sichern</Button>
 			</form>

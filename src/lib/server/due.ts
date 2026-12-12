@@ -40,12 +40,12 @@ function signed(item: Pick<RecurringItem, 'kind'>, amount: number) {
 	return item.kind === 'income' ? amount : -amount;
 }
 
-/** Booking fields that follow the recurring item. */
+/** Booking fields that follow the recurring item (a transfer's category on both sides). */
 function bookingFields(item: RecurringItem) {
 	return {
 		counterparty: item.counterparty,
 		purpose: item.name,
-		categoryId: item.kind === 'transfer' ? null : item.categoryId
+		categoryId: item.categoryId
 	};
 }
 
@@ -201,7 +201,7 @@ async function adoptPaid(tx: Tx, item: RecurringItem, rows: DueItem[]): Promise<
 			.update(bookings)
 			.set({
 				recurringId: item.id,
-				categoryId: paid.categoryId ?? (item.kind === 'transfer' ? null : item.categoryId),
+				categoryId: paid.categoryId ?? item.categoryId,
 				updatedAt: new Date()
 			})
 			.where(eq(bookings.id, paid.id));

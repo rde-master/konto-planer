@@ -73,14 +73,30 @@ describe('isRunning', () => {
 });
 
 describe('overallTotals', () => {
-	it('sums income and expenses per month without transfers', () => {
+	it('sums income and expenses per month, transfers on each visible side', () => {
 		const t = overallTotals(items, TODAY);
-		// 900 + 72/3 + 120/12 + 50 = 984 €
-		expect(t.expense).toBe(98400);
-		expect(t.income).toBe(300000);
-		expect(t.net).toBe(201600);
-		expect(t.quota).toBe(33);
+		// 900 + 72/3 + 120/12 + 50 = 984 €, plus both transfers leaving the giro account.
+		expect(t.expense).toBe(98400 + 20000 + 10000);
+		// The transfer arriving on the savings account; the hidden account's side is not seen.
+		expect(t.income).toBe(300000 + 20000);
+		expect(t.net).toBe(191600);
+		expect(t.quota).toBe(40);
 		expect(t.running).toBe(7);
+	});
+
+	it('counts a transfer between two visible accounts on both sides', () => {
+		const t = overallTotals(
+			[
+				item({
+					kind: 'transfer',
+					amount: 5000,
+					targetAccountId: savings.id,
+					targetAccount: savings
+				})
+			],
+			TODAY
+		);
+		expect([t.expense, t.income, t.net]).toEqual([5000, 5000, 0]);
 	});
 
 	it('has no quota without income', () => {
@@ -148,23 +164,40 @@ describe('accountTotals', () => {
 });
 
 describe('categoryTotals', () => {
-	it('groups by main category with subcategories, without category last', () => {
+	it('groups by main category with subcategories, transfers and without category last', () => {
 		const c = categoryTotals(items, 'expense', TODAY);
-		expect(c.map((x) => [x.name, x.amount, x.count])).toEqual([
-			['Wohnen', 92400, 2],
-			['Lebensmittel', 1000, 1],
-			[null, 5000, 1]
+		expect(c.map((x) => [x.name, x.amount, x.count, x.transfer ?? false])).toEqual([
+			['Wohnen', 92400, 2, false],
+			['Lebensmittel', 1000, 1, false],
+			['Umbuchungen', 30000, 2, true],
+			[null, 5000, 1, false]
 		]);
 		expect(c[0].subs).toEqual([
 			{ name: 'allgemein', amount: 90000, count: 1 },
 			{ name: 'Strom', amount: 2400, count: 1 }
 		]);
 		expect(c[0].color).toBe('orange');
-		expect(c[2].color).toBe('gray');
+		expect(c[3].color).toBe('gray');
 	});
 
-	it('shows income on its own', () => {
-		expect(categoryTotals(items, 'income', TODAY).map((x) => x.name)).toEqual(['Gehalt']);
+	it('shows income on its own, with transfers arriving', () => {
+		expect(categoryTotals(items, 'income', TODAY).map((x) => [x.name, x.amount])).toEqual([
+			['Gehalt', 300000],
+			['Umbuchungen', 20000]
+		]);
+	});
+
+	it('counts a transfer with a category in it on both sides', () => {
+		const saving = { name: 'Sparen', color: 'yellow', parentName: null };
+		const t = item({
+			kind: 'transfer',
+			amount: 5000,
+			targetAccountId: savings.id,
+			targetAccount: savings,
+			category: saving
+		});
+		expect(categoryTotals([t], 'expense', TODAY)).toMatchObject([{ name: 'Sparen', amount: 5000 }]);
+		expect(categoryTotals([t], 'income', TODAY)).toMatchObject([{ name: 'Sparen', amount: 5000 }]);
 	});
 });
 

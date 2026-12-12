@@ -61,8 +61,8 @@ test('lena transfers to an account she cannot see', async ({ page }) => {
 	await login(page, LENA.username, LENA.password);
 	const sheet = await openCreateSheet(page);
 	await sheet.getByText('Umbuchung', { exact: true }).click();
-	// Transfers have no category or payee, only standing order or manual payment.
-	await expect(sheet.getByLabel('Kategorie')).toHaveCount(0);
+	// Transfers have a category but no payee, only standing order or manual payment.
+	await expect(sheet.getByLabel('Kategorie')).toBeVisible();
 	await expect(sheet.getByLabel('Empfänger (optional)')).toHaveCount(0);
 	await expect(sheet.getByLabel('Zahlart').locator('option')).toHaveText([
 		'Keine Angabe',

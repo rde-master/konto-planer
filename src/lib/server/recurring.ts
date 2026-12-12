@@ -22,7 +22,7 @@ import { getAccountFor, listAccountsFor, type AccountWithLevel } from './account
 import { categoryInfo } from './categories.js';
 import { deleteDuesOf, syncDues } from './due.js';
 import { snapshotRecurring, toTrash, trashFiles } from './trash.js';
-import type { RecurringValues } from './recurring-rules.js';
+import { canManageItem, type RecurringValues } from './recurring-rules.js';
 import { addDays, amountOn, intervalLabel, nextDue, type AmountEntry } from '../recurring.js';
 import { todayBerlin } from '../dates.js';
 import { canBecomeRecurring, isFirstPayment } from '../recurring-from-booking.js';
@@ -64,26 +64,26 @@ function isUniqueViolation(e: unknown): boolean {
 }
 
 /**
- * May archive, restore and delete: edit right on the non-archived source account. A transfer's
- * creator keeps this right even without edit access (plan: creator and admin).
+ * May archive, restore and delete: edit right on the non-archived account; for a transfer on
+ * its source or its target account, and its creator keeps the right (`canManageItem()`).
  */
 function itemManageable(
 	viewer: Viewer,
 	account: AccountInfo,
+	target: AccountInfo | null,
 	item: Pick<RecurringItem, 'kind' | 'createdBy'>
 ) {
-	if (account.archivedAt !== null) return false;
-	if (account.level && canEditAccount(account.level, false)) return true;
-	return item.kind === 'transfer' && item.createdBy === viewer.id;
+	return canManageItem(viewer.id, item, account, target);
 }
 
 /** Editable: manageable and the item itself not archived. */
 function itemEditable(
 	viewer: Viewer,
 	account: AccountInfo,
+	target: AccountInfo | null,
 	item: Pick<RecurringItem, 'kind' | 'createdBy' | 'archivedAt'>
 ) {
-	return item.archivedAt === null && itemManageable(viewer, account, item);
+	return item.archivedAt === null && itemManageable(viewer, account, target, item);
 }
 
 /** Accounts by id with the viewer's level; accounts the viewer cannot see get level null. */
@@ -170,6 +170,7 @@ export async function listRecurringFor(viewer: Viewer): Promise<RecurringSummary
 	const today = todayBerlin();
 	return items.map((item) => {
 		const account = accountById.get(item.accountId)!;
+		const target = item.targetAccountId ? accountById.get(item.targetAccountId)! : null;
 		const history = amounts
 			.filter((a) => a.recurringId === item.id)
 			.map(({ amount, validFrom }) => ({ amount, validFrom }))
@@ -177,14 +178,14 @@ export async function listRecurringFor(viewer: Viewer): Promise<RecurringSummary
 		return {
 			...item,
 			account,
-			targetAccount: item.targetAccountId ? accountById.get(item.targetAccountId)! : null,
+			targetAccount: target,
 			category: category(item.categoryId),
 			contract: contractById.get(item.id) ?? null,
 			amount: amountOn(history, today),
 			amounts: history,
 			nextDue: item.archivedAt ? null : nextDue(item, today),
-			canEdit: itemEditable(viewer, account, item),
-			canManage: itemManageable(viewer, account, item)
+			canEdit: itemEditable(viewer, account, target, item),
+			canManage: itemManageable(viewer, account, target, item)
 		};
 	});
 }
@@ -207,6 +208,7 @@ export async function getRecurringFor(viewer: Viewer, id: string): Promise<Recur
 		[item.accountId, item.targetAccountId ?? item.accountId]
 	);
 	const account = byId.get(item.accountId)!;
+	const targetAccount = item.targetAccountId ? byId.get(item.targetAccountId)! : null;
 	const amounts = await db
 		.select()
 		.from(recurringAmounts)
@@ -226,13 +228,13 @@ export async function getRecurringFor(viewer: Viewer, id: string): Promise<Recur
 	return {
 		...item,
 		account,
-		targetAccount: item.targetAccountId ? byId.get(item.targetAccountId)! : null,
+		targetAccount,
 		category: category(item.categoryId),
 		contract,
 		amount: amountOn(amounts, today),
 		nextDue: item.archivedAt ? null : nextDue(item, today),
-		canEdit: itemEditable(viewer, account, item),
-		canManage: itemManageable(viewer, account, item),
+		canEdit: itemEditable(viewer, account, targetAccount, item),
+		canManage: itemManageable(viewer, account, targetAccount, item),
 		amounts,
 		createdByName
 	};
@@ -247,7 +249,10 @@ export async function accountsForNewItems(viewer: Viewer) {
 	return all.filter((a) => canEditAccount(a.level, a.archivedAt !== null));
 }
 
-/** Possible transfer targets: every active account of the app, shown by name only. */
+/**
+ * Possible transfer targets – and sources, when the user may edit the other account: every
+ * active account of the app, shown by name only.
+ */
 export async function transferTargets(): Promise<{ id: string; name: string }[]> {
 	return db
 		.select({ id: accounts.id, name: accounts.name })
@@ -376,15 +381,31 @@ function valuesOf(item: RecurringItem): RecurringValues {
 	};
 }
 
+/**
+ * Income and expenses need edit right on their (giro) account; a transfer needs it on its source
+ * or its target, and the source must be active (the viewer may not see it).
+ */
 async function requireEditableAccount(viewer: Viewer, values: RecurringValues) {
+	const editable = (a: AccountWithLevel | null) =>
+		a !== null && canEditAccount(a.level, a.archivedAt !== null);
 	const account = await getAccountFor(viewer, values.accountId);
-	if (
-		!account ||
-		(values.kind !== 'transfer' && account.type === 'sparbuch') ||
-		!canEditAccount(account.level, account.archivedAt !== null)
-	)
+	if (values.kind === 'transfer') {
+		const [source] = await db
+			.select({ archivedAt: accounts.archivedAt })
+			.from(accounts)
+			.where(eq(accounts.id, values.accountId));
+		if (!source || source.archivedAt) throw new RecurringError('Bitte ein anderes Konto wählen.');
+		const target = values.targetAccountId
+			? await getAccountFor(viewer, values.targetAccountId)
+			: null;
+		if (!editable(account) && !editable(target))
+			throw new RecurringError(
+				'Du brauchst das Recht „bearbeiten“ auf dem Konto, von dem oder auf das umgebucht wird.'
+			);
+		return;
+	}
+	if (!account || account.type === 'sparbuch' || !editable(account))
 		throw new RecurringError('Auf diesem Konto darfst du keine Dauerposten anlegen.');
-	return account;
 }
 
 /** The target must exist and be active; the viewer needs no access to it. */
@@ -502,7 +523,13 @@ export async function updateRecurring(
 	const converting =
 		values.kind !== current.kind && (values.kind === 'transfer' || current.kind === 'transfer');
 	if (converting) await requireConvertible(id);
-	if (values.accountId !== current.accountId) await requireEditableAccount(actor, values);
+	// Unchanged accounts stay allowed (the creator of a transfer keeps it); any other choice
+	// needs the right a new item would need – also a transfer becoming an expense on its source.
+	const sameAccounts =
+		!converting &&
+		values.accountId === current.accountId &&
+		(values.kind !== 'transfer' || values.targetAccountId === current.targetAccountId);
+	if (!sameAccounts) await requireEditableAccount(actor, values);
 	else if (values.kind !== 'transfer' && current.account.type === 'sparbuch')
 		throw new RecurringError('Auf diesem Konto darfst du keine Dauerposten anlegen.');
 	await requireTarget(db, values, current.targetAccountId ?? undefined);
@@ -585,7 +612,7 @@ async function convertDues(tx: Tx, id: string, values: RecurringValues) {
 					bookingDate: row.bookingDate,
 					purpose: values.name,
 					counterparty: values.kind === 'transfer' ? null : values.counterparty,
-					categoryId: values.kind === 'transfer' ? null : values.categoryId,
+					categoryId: values.categoryId,
 					source: 'provisional',
 					recurringId: id
 				})

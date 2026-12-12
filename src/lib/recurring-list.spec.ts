@@ -63,7 +63,13 @@ const salary = item({
 	nextDue: '2026-11-27',
 	category: { name: 'Gehalt', parentName: 'Einkommen' }
 });
-const saving = item({ name: 'Sparplan', kind: 'transfer', amount: 30000 });
+const saving = item({
+	name: 'Sparplan',
+	kind: 'transfer',
+	amount: 30000,
+	accountId: 'giro',
+	targetAccountId: 'savings'
+});
 const gym = item({ name: 'Fitnessstudio', note: 'Vertrag 4711', nextDue: null, amount: 3490 });
 const all = [rent, power, fee, salary, saving, gym];
 
@@ -169,16 +175,26 @@ describe('matchesList', () => {
 	});
 
 	it('filters by kind and rhythm', () => {
-		expect(names({ kind: 'income' })).toEqual(['Gehalt']);
+		// Across all accounts a transfer is an expense and income at once.
+		expect(names({ kind: 'income' })).toEqual(['Gehalt', 'Sparplan']);
 		expect(names({ kind: 'transfer' })).toEqual(['Sparplan']);
 		expect(names({ interval: 'quarterly' })).toEqual(['Rundfunkbeitrag']);
+	});
+
+	it('takes a transfer as expense where it leaves and as income where it arrives', () => {
+		const on = (kind: ListFilter['kind'], accountId: string) =>
+			matchesList(saving, filter({ kind }), accountId);
+		expect([on('expense', 'giro'), on('income', 'giro')]).toEqual([true, false]);
+		expect([on('expense', 'savings'), on('income', 'savings')]).toEqual([false, true]);
+		expect(matchesList(saving, filter({ kind: 'expense' }))).toBe(true);
 	});
 
 	it('filters by main category, subcategories included', () => {
 		expect(names({ category: 'Wohnen' })).toEqual(['Miete', 'Strom', 'Rundfunkbeitrag']);
 		expect(names({ category: 'wohnen' })).toEqual(['Miete', 'Strom', 'Rundfunkbeitrag']);
 		expect(names({ category: 'Strom' })).toEqual([]);
-		expect(names({ category: NO_CATEGORY })).toEqual(['Sparplan', 'Fitnessstudio']);
+		// Transfers without a category are "Umbuchungen", not "without".
+		expect(names({ category: NO_CATEGORY })).toEqual(['Fitnessstudio']);
 	});
 
 	it('combines the parts', () => {
