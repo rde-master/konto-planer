@@ -134,3 +134,7 @@ Tippst du auf eine Buchung, öffnet sich ein Blatt mit ihren Angaben und allen K
 ## Papierkorb
 
 Gelöschte Buchungen, Dauerposten, Kategorien und mehr liegen 30 Tage im **Papierkorb** und lassen sich mit einem Tipp wiederherstellen.
+
+- **Nach Art filtern:** Über der Liste stehen nur die Arten, die gerade im Papierkorb liegen (Buchungen, Dauerposten, Kategorien, Sparziele, Vorlagen, Tags, Regeln), jeweils mit ihrer Anzahl. Ein Tipp zeigt nur diese Einträge.
+- **Mehrere auf einmal:** Oben rechts **Auswählen** tippen, die Einträge ankreuzen (oder **Alle auswählen**) und **… wiederherstellen** tippen. Die App holt sie nacheinander zurück, zuletzt Gelöschtes zuerst – so ist z. B. eine Kategorie wieder da, bevor ihre Buchungen zurückkommen. Klappt ein Eintrag nicht (etwa weil es inzwischen einen gleichnamigen gibt oder sein Konto fehlt), nennt die App ihn mit dem Grund; die anderen werden trotzdem wiederhergestellt.
+- **Endgültig löschen:** Der Admin kann die ausgewählten Einträge auch endgültig löschen. Sie lassen sich danach nicht mehr zurückholen.
