@@ -65,6 +65,21 @@ test('all bookings of a category move into a new one, then into an existing one'
 	await book(page, '40', 'Umzugskartons');
 	await book(page, '25', 'Umzugskartons');
 
+	// The list counts the bookings of each category; the name alone stays the button's name.
+	await page.goto('/kategorien');
+	const kartons = group(page, 'Haushalt').getByRole('button', {
+		name: 'Umzugskartons',
+		exact: true
+	});
+	await expect(kartons.locator('[data-booking-count]')).toHaveText('2');
+	await expect(kartons).toHaveAccessibleDescription('2 Buchungen');
+	await expect(group(page, 'Haushalt').locator('[data-booking-total]')).toContainText(
+		/Unterkategorien · zusammen \d+ Buchungen/
+	);
+	await expect(page.locator('[data-counts-footer]')).toContainText(
+		'Anzahl der Buchungen auf allen Konten'
+	);
+
 	// Into a new main category; the old one is deleted on the way.
 	await openMove(page, 'Haushalt', 'Umzugskartons');
 	await expect(moveSheet(page).locator('[data-move-usage]')).toContainText(
@@ -80,6 +95,11 @@ test('all bookings of a category move into a new one, then into an existing one'
 		'2 Buchungen von „Umzugskartons“ nach „Umzug“ umgezogen. „Umzugskartons“ wurde gelöscht.'
 	);
 	await expect(group(page, 'Umzug')).toBeVisible();
+	await expect(
+		group(page, 'Umzug')
+			.getByRole('button', { name: 'Umzug', exact: true })
+			.locator('[data-booking-count]')
+	).toHaveText('2');
 	await expect(group(page, 'Haushalt').getByRole('button', { name: 'Umzugskartons' })).toHaveCount(
 		0
 	);
@@ -109,6 +129,12 @@ test('all bookings of a category move into a new one, then into an existing one'
 		2
 	);
 
+	await page.goto('/kategorien');
+	await expect(
+		group(page, 'Umzug')
+			.getByRole('button', { name: 'Umzug', exact: true })
+			.locator('[data-booking-count]')
+	).toHaveText('0');
 	await openMove(page, 'Umzug', 'Umzug');
 	await expect(moveSheet(page).locator('[data-move-usage]')).toHaveText(
 		'„Umzug“ ist noch nirgends zugeordnet.'

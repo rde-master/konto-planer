@@ -86,6 +86,13 @@ test('a normal user can create and edit but not delete', async ({ page }) => {
 
 	await login(page, NINA.username, NINA.password);
 	await page.goto('/kategorien');
+	// Without access to any account, every category counts no bookings.
+	await expect(page.locator('[data-counts-footer]')).toContainText('auf den Konten, die du siehst');
+	await expect(
+		group(page, 'Haustiere')
+			.getByRole('button', { name: 'Tierarzt' })
+			.locator('[data-booking-count]')
+	).toHaveText('0');
 	// Move "Tierarzt" to "Gesundheit" and rename it.
 	await group(page, 'Haustiere').getByRole('button', { name: 'Tierarzt' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Kategorie', exact: true });

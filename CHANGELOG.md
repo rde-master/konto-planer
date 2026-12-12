@@ -2,6 +2,11 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.111.0] – Kategorien mit Anzahl der Buchungen
+
+### Neu
+
+- **Wie viel steckt in einer Kategorie?** Die Kategorienliste zeigt rechts bei jeder Kategorie, wie viele Buchungen sie hat. Bei Hauptkategorien mit Unterkategorien steht darunter zusätzlich, wie viele es zusammen sind. Aufgeteilte Buchungen zählen bei jeder Kategorie ihrer Teile mit; du siehst nur Buchungen auf Konten, auf die du Zugriff hast
 ## [0.110.0] – Papierkorb: filtern und mehrere auf einmal wiederherstellen
 
 ### Neu
