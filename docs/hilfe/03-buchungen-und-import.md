@@ -81,6 +81,8 @@ Fehlen einem Dauerposten Zahlungen, musst du nicht jede Buchung einzeln öffnen:
 
 - Unter **Passt zum Dauerposten** stehen die Buchungen, bei denen der Name passt (bei PayPal der Händler) oder der Betrag einer ist, den der Dauerposten hatte. „Alle auswählen“ hakt sie an.
 - Darunter folgen die übrigen Buchungen; die Suche findet nach Empfänger oder Verwendungszweck, auch ältere.
+- **Filter und Sortierung**: „Alle“, „Passend“ und „Weitere“ zeigen alle Buchungen, nur die passenden oder nur die übrigen. **Sortieren nach** ordnet nach „Passende zuerst“, „Neueste zuerst“, „Älteste zuerst“ oder „Größter Betrag“. Mit **Gebucht ab** und **Gebucht bis** grenzt du den Zeitraum ein; bei einer Umbuchung wählst du außerdem das Konto (Ausgang oder Eingang). Die Leiste oben zeigt, wie viele Buchungen du angehakt hast und ihre Summe. „Filter zurücksetzen“ zeigt wieder alles.
+- Fehlt bei einer Umbuchung im Reiter **Buchungen** eine Seite, führt **Buchung suchen** direkt hierher – mit dem richtigen Konto und den Tagen um die andere Seite.
 - Anhaken und **Zuordnen**: Jede Buchung gilt als Zahlung der nächstgelegenen Fälligkeit, und die App merkt sich den Namen für den nächsten Import.
 
 ## Abweichungen und Abgleich

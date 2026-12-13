@@ -1,6 +1,6 @@
 // A booking the import did not recognise is assigned to its recurring item by hand – and
 // released again. The assignment fulfils the nearest open due date like an imported row.
-import { and, desc, eq, ilike, inArray, isNull, ne, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { bookings, dueItems, recurringAliases, recurringItems } from './db/schema.js';
 import { audit, type Actor } from './audit.js';
@@ -15,7 +15,7 @@ import { syncInterest } from './interest.js';
 import { syncSettlements } from './credit-cards.js';
 import { analyzeRows, sideOf } from '../import-match.js';
 import { canBecomeRecurring } from '../recurring-from-booking.js';
-import { candidateFit, type CandidateFit } from '../assign-candidates.js';
+import { candidateFit, type AssignFilter, type CandidateFit } from '../assign-candidates.js';
 
 export class AssignError extends Error {}
 
@@ -254,8 +254,14 @@ export async function assignCandidates(
 		counterparty: string | null;
 		amounts: { amount: number }[];
 	},
-	text: string
-): Promise<{ suggested: AssignCandidate[]; others: AssignCandidate[]; more: boolean }> {
+	filter: Pick<AssignFilter, 'q' | 'account' | 'from' | 'to' | 'sort'>
+): Promise<{
+	candidates: AssignCandidate[];
+	more: boolean;
+	/** The accounts of the item the viewer may assign on, with the direction there. */
+	sides: { id: string; name: string; sign: number }[];
+}> {
+	const text = filter.q;
 	// The sides of the item the viewer may book on, with the direction of the money there.
 	const sides: { id: string; name: string; sign: number }[] = [];
 	for (const id of [item.accountId, item.targetAccountId]) {
@@ -265,7 +271,9 @@ export async function assignCandidates(
 		if (account && sign !== 0 && canEditAccount(account.level, account.archivedAt !== null))
 			sides.push({ id, name: account.name, sign });
 	}
-	if (!sides.length) return { suggested: [], others: [], more: false };
+	if (!sides.length) return { candidates: [], more: false, sides };
+	const chosen = filter.account ? sides.filter((s) => s.id === filter.account) : sides;
+	if (!chosen.length) return { candidates: [], more: false, sides };
 	const like = `%${text.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 	const rows = await db
 		.select({
@@ -283,8 +291,10 @@ export async function assignCandidates(
 				isNull(bookings.recurringId),
 				isNull(bookings.counterBookingId),
 				ne(bookings.amount, 0),
+				filter.from ? gte(bookings.bookingDate, filter.from) : undefined,
+				filter.to ? lte(bookings.bookingDate, filter.to) : undefined,
 				or(
-					...sides.map((s) =>
+					...chosen.map((s) =>
 						and(
 							eq(bookings.accountId, s.id),
 							s.sign < 0 ? sql`${bookings.amount} < 0` : sql`${bookings.amount} > 0`
@@ -300,7 +310,14 @@ export async function assignCandidates(
 					: undefined
 			)
 		)
-		.orderBy(desc(bookings.bookingDate), desc(bookings.createdAt))
+		// The first CANDIDATE_LIMIT in the chosen order ("Passende zuerst": the newest).
+		.orderBy(
+			...(filter.sort === 'aelteste'
+				? [asc(bookings.bookingDate), asc(bookings.createdAt)]
+				: filter.sort === 'betrag'
+					? [desc(sql`abs(${bookings.amount})`), desc(bookings.bookingDate)]
+					: [desc(bookings.bookingDate), desc(bookings.createdAt)])
+		)
 		.limit(CANDIDATE_LIMIT + 1);
 	const aliases = (await listAliases(item.id)).map((a) => a.name);
 	const named = { name: item.name, counterparty: item.counterparty, aliases };
@@ -316,11 +333,7 @@ export async function assignCandidates(
 			r
 		)
 	}));
-	return {
-		suggested: all.filter((c) => c.fit !== null),
-		others: all.filter((c) => c.fit === null),
-		more: rows.length > CANDIDATE_LIMIT
-	};
+	return { candidates: all, more: rows.length > CANDIDATE_LIMIT, sides };
 }
 
 /**

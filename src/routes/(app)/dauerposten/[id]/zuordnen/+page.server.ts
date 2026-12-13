@@ -1,6 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { getRecurringFor } from '#lib/server/recurring.js';
 import { AssignError, assignCandidates, assignMany } from '#lib/server/recurring-assign.js';
+import { parseAssignFilter } from '#lib/assign-candidates.js';
 import type { Actions, PageServerLoad } from './$types';
 
 /** The item if the viewer may assign bookings to it (edit right, not archived). */
@@ -12,11 +13,11 @@ async function assignable(user: App.Locals['user'], id: string) {
 
 export const load: PageServerLoad = async ({ locals, params, url }) => {
 	const item = await assignable(locals.user, params.id);
-	const text = (url.searchParams.get('q') ?? '').trim().slice(0, 100);
+	const filter = parseAssignFilter(url.searchParams);
 	return {
 		item: { id: item.id, name: item.name, altName: item.altName, kind: item.kind },
-		text,
-		...(await assignCandidates(locals.user!, item, text))
+		filter,
+		...(await assignCandidates(locals.user!, item, filter))
 	};
 };
 

@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.118.0] – Buchungen zuordnen mit Filtern und Sortierung
+
+### Neu
+
+- **Buchungen zuordnen übersichtlicher**: Am Dauerposten unter **Buchungen suchen und zuordnen** filterst du jetzt nach „Alle“, „Passend“ oder „Weitere“ (mit Anzahl), sortierst nach „Passende zuerst“, „Neueste zuerst“, „Älteste zuerst“ oder „Größter Betrag“, grenzt den Zeitraum ein und wählst bei Umbuchungen das Konto. Die Suche greift schon beim Tippen, die Auswahl zeigt ihre Summe, und jede Gruppe lässt sich ganz an- oder abhaken. Die Einstellungen stehen in der Adresse und bleiben beim Zurückgehen erhalten
+- **Fehlende Seite suchen**: Fehlt bei einer Umbuchung der Eingang oder der Ausgang, führt **Buchung suchen** direkt zu den passenden Buchungen des anderen Kontos
 ## [0.117.1] – Eingang von Umbuchungen wird gefunden
 
 ### Behoben

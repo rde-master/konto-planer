@@ -40,6 +40,7 @@
 	import {
 		KIND_LABELS,
 		PAYMENT_METHOD_LABELS,
+		addDays,
 		intervalLabel,
 		monthlyEquivalent,
 		monthlyFraction,
@@ -589,11 +590,24 @@
 											</span>
 										</svelte:element>
 									{:else}
+										{@const other = i === 0 ? pair.in : pair.out}
+										{@const accountId = i === 0 ? item.accountId : item.targetAccountId}
 										<div
-											class="flex min-h-14 items-center px-4 py-2 text-[15px] text-label-3"
+											class="flex min-h-14 flex-col justify-center px-4 py-2"
 											data-item-booking-missing={i === 0 ? 'out' : 'in'}
 										>
-											keine Buchung
+											<span class="text-[15px] text-label-3">keine Buchung</span>
+											<!-- Find the bank's row by hand: that account, around the other side's day. -->
+											{#if item.canEdit && !item.archivedAt && other && accountId}
+												<a
+													href={resolve(
+														`dauerposten/${item.id}/zuordnen?konto=${accountId}&von=${addDays(other.bookingDate, -10)}&bis=${addDays(other.bookingDate, 10)}&sortierung=neueste`
+													)}
+													class="text-[13px] text-accent"
+												>
+													Buchung suchen
+												</a>
+											{/if}
 										</div>
 									{/if}
 								</div>
