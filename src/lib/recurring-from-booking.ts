@@ -4,7 +4,42 @@ import { addDays } from './recurring.js';
 import { payeeLabel } from './payee-name.js';
 import { serviceMerchant } from './payment-service.js';
 
-/** Bookings that can become a recurring item: real payments not belonging to one yet. */
+/** The other side of a transfer booked by hand or by the import (`counter_booking_id`). */
+export type CounterSide = {
+	id: string;
+	accountId: string;
+	source: string;
+	recurringId: string | null;
+	counterparty: string | null;
+	purpose: string | null;
+};
+
+/**
+ * "Dauerposten daraus machen": real payments not belonging to an item yet – also one side of a
+ * transfer whose other side belongs to none either (it becomes a transfer item).
+ */
+export function canStartRecurring(
+	b: {
+		source: string;
+		recurringId?: string | null;
+		counterBookingId?: string | null;
+		amount: number;
+	},
+	counter: CounterSide | null
+): boolean {
+	if (!b.counterBookingId) return canBecomeRecurring(b);
+	return (
+		(b.source === 'manual' || b.source === 'import') &&
+		!b.recurringId &&
+		b.amount !== 0 &&
+		counter !== null &&
+		counter.id === b.counterBookingId &&
+		(counter.source === 'manual' || counter.source === 'import') &&
+		!counter.recurringId
+	);
+}
+
+/** Bookings that can be assigned to an item: real payments not belonging to one, no transfer. */
 export function canBecomeRecurring(b: {
 	source: string;
 	recurringId?: string | null;
@@ -31,8 +66,41 @@ type BookingLike = {
 	categoryId: string | null;
 };
 
-/** Form values of the new item, taken from the booking (monthly as the usual case). */
-export function recurringPrefill(b: BookingLike) {
+/**
+ * Form values of the new item, taken from the booking (monthly as the usual case). With the other
+ * side of a transfer the item is a transfer from the paying to the receiving account.
+ */
+export function recurringPrefill(
+	b: BookingLike,
+	counter: CounterSide | null = null,
+	/** Names of the accounts (a counter booking of the app is often named after one). */
+	accountNames: Record<string, string> = {}
+) {
+	if (counter) {
+		const paying = b.amount < 0;
+		return {
+			accountId: paying ? b.accountId : counter.accountId,
+			kind: 'transfer',
+			targetAccountId: paying ? counter.accountId : b.accountId,
+			name: transferName(b, counter, accountNames),
+			amount: formatEuroInput(Math.abs(b.amount)),
+			counterparty: null,
+			iban: null,
+			mandateReference: null,
+			creditorId: null,
+			categoryId: b.categoryId,
+			interval: 'monthly',
+			customEvery: null,
+			customUnit: null,
+			startDate: b.bookingDate,
+			endDate: null,
+			variable: false,
+			isSalary: false,
+			paymentMethod: 'standing_order',
+			customerNumber: null,
+			note: null
+		};
+	}
 	// Paid through PayPal: the item is the merchant's; IBAN and mandate are PayPal's and would
 	// fit every other purchase, too.
 	const merchant = serviceMerchant(b);
@@ -63,6 +131,20 @@ export function recurringPrefill(b: BookingLike) {
 		customerNumber: null,
 		note: null
 	};
+}
+
+/**
+ * Name of a transfer item: the first text of the paying, then the receiving side that is no
+ * account name (the app names its counter booking after the account); else "Umbuchung auf X".
+ */
+function transferName(b: BookingLike, counter: CounterSide, accountNames: Record<string, string>) {
+	const accounts = new Set(Object.values(accountNames).map((n) => n.trim().toLowerCase()));
+	const [paying, receiving] = b.amount < 0 ? [b, counter] : [counter, b];
+	const text = [paying.counterparty, paying.purpose, receiving.counterparty, receiving.purpose]
+		.map((t) => t?.trim().replace(/\s+/g, ' ') ?? '')
+		.find((t) => t !== '' && !accounts.has(t.toLowerCase()));
+	const target = accountNames[b.amount < 0 ? counter.accountId : b.accountId];
+	return (text ?? (target ? `Umbuchung auf ${target}` : 'Umbuchung')).slice(0, 60);
 }
 
 /** Days the first due date may lie from the booking for the booking to count as its payment. */

@@ -22,7 +22,7 @@ import { validateSplit } from '#lib/splits.js';
 import { TagError, listTags, readTagForm, setBookingTags, tagsOf } from '#lib/server/tags.js';
 import { db } from '#lib/server/db/index.js';
 import { LogoError } from '#lib/server/logos.js';
-import { canBecomeRecurring } from '#lib/recurring-from-booking.js';
+import { canStartRecurring } from '#lib/recurring-from-booking.js';
 import { setPayeeLogoFromForm } from '#lib/server/web-logos.js';
 import {
 	SettleError,
@@ -60,6 +60,7 @@ import {
 } from '#lib/server/credit-cards.js';
 import { validateSettlement } from '#lib/credit-card.js';
 import { todayBerlin } from '#lib/dates.js';
+import { counterSideOf } from '#lib/server/recurring.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, params }) => {
@@ -94,11 +95,12 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		settleUsers()
 	]);
 	const real = booking.source === 'manual' || booking.source === 'import';
-	const [assignable, assigned, transfer, transferTargets] = await Promise.all([
+	const [assignable, assigned, transfer, transferTargets, counterSide] = await Promise.all([
 		assignOptions(booking),
 		real ? assignedItem(booking) : null,
 		transferOf(locals.user!, booking),
-		transferOptions(booking)
+		transferOptions(booking),
+		counterSideOf(booking.counterBookingId)
 	]);
 	return {
 		/** Other side of a transfer between two accounts (null = a plain booking). */
@@ -138,8 +140,9 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		/** "Dauerposten daraus machen": real payments without an item, on an account to book on. */
 		canMakeRecurring:
 			booking.canTag &&
-			canBecomeRecurring(booking) &&
-			options.bookingAccounts.some((a) => a.value === booking.accountId)
+			canStartRecurring(booking, counterSide) &&
+			// A transfer may start on any account (the item runs between both sides).
+			(counterSide !== null || options.bookingAccounts.some((a) => a.value === booking.accountId))
 	};
 };
 

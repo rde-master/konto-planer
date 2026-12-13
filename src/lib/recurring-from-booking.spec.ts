@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { canBecomeRecurring, isFirstPayment, recurringPrefill } from './recurring-from-booking';
+import {
+	canBecomeRecurring,
+	canStartRecurring,
+	isFirstPayment,
+	recurringPrefill
+} from './recurring-from-booking';
 
 const booking = {
 	accountId: 'a1',
@@ -88,5 +93,81 @@ describe('isFirstPayment', () => {
 		expect(isFirstPayment('2026-11-20', '2026-11-30')).toBe(true);
 		expect(isFirstPayment('2026-11-20', '2026-12-20')).toBe(false);
 		expect(isFirstPayment('2026-11-20', '2026-10-20')).toBe(false);
+	});
+});
+
+describe('canStartRecurring', () => {
+	const base = { source: 'manual', recurringId: null, counterBookingId: null, amount: -100 };
+	const counter = {
+		id: 'b2',
+		accountId: 'a2',
+		source: 'import',
+		recurringId: null,
+		counterparty: null,
+		purpose: null
+	};
+	it('takes plain payments like canBecomeRecurring', () => {
+		expect(canStartRecurring(base, null)).toBe(true);
+		expect(canStartRecurring({ ...base, source: 'provisional' }, null)).toBe(false);
+	});
+	it('takes one side of a transfer whose other side belongs to no item', () => {
+		const side = { ...base, counterBookingId: 'b2' };
+		expect(canStartRecurring(side, counter)).toBe(true);
+		expect(canStartRecurring({ ...side, source: 'import' }, counter)).toBe(true);
+		expect(canStartRecurring(side, { ...counter, recurringId: 'r1' })).toBe(false);
+		expect(canStartRecurring(side, { ...counter, source: 'provisional' })).toBe(false);
+		expect(canStartRecurring({ ...side, recurringId: 'r1' }, counter)).toBe(false);
+		// The other side could not be loaded.
+		expect(canStartRecurring(side, null)).toBe(false);
+	});
+});
+
+describe('recurringPrefill of a transfer', () => {
+	const counter = {
+		id: 'b2',
+		accountId: 'a2',
+		source: 'manual',
+		recurringId: null,
+		counterparty: null,
+		purpose: null
+	};
+	it('runs from the paying to the receiving account, without payee data', () => {
+		expect(recurringPrefill({ ...booking, counterparty: 'Sparen' }, counter)).toMatchObject({
+			accountId: 'a1',
+			kind: 'transfer',
+			targetAccountId: 'a2',
+			name: 'Sparen',
+			amount: '12,99',
+			counterparty: null,
+			iban: null,
+			mandateReference: null,
+			creditorId: null,
+			categoryId: 'c1',
+			paymentMethod: 'standing_order',
+			startDate: '2026-11-20'
+		});
+	});
+	it('from the receiving side the other account pays', () => {
+		const v = recurringPrefill(
+			{ ...booking, amount: 5000, counterparty: null, purpose: null },
+			counter
+		);
+		expect(v).toMatchObject({ accountId: 'a2', targetAccountId: 'a1', name: 'Umbuchung' });
+	});
+	it('takes the name from the paying side, not an account name of a counter booking', () => {
+		const names = { a1: 'Sparbuch', a2: 'Girokonto' };
+		// Opened at the receiving side: its counterparty is the app's account name.
+		const v = recurringPrefill(
+			{ ...booking, amount: 5000, counterparty: 'Girokonto', purpose: null },
+			{ ...counter, counterparty: 'Sparplan Kinder' },
+			names
+		);
+		expect(v.name).toBe('Sparplan Kinder');
+		const plain = recurringPrefill(
+			{ ...booking, counterparty: 'Sparbuch', purpose: null },
+			counter,
+			names
+		);
+		expect(plain.name).toBe('Umbuchung auf Girokonto');
 	});
 });

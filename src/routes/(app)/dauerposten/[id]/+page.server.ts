@@ -61,10 +61,14 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		itemBookings(user, item)
 	]);
 	const today = todayBerlin();
-	// Due items after today (today's are booked provisionally), shifted to bank days.
+	// Due items after today (today's are booked provisionally), shifted to bank days – without
+	// those stored already (a first payment on a weekend is paid before its bank day).
+	const stored = new Set(recent.map((d) => d.dueDate));
 	const upcoming = item.archivedAt
 		? []
-		: duesBetween(item, item.amounts, addDays(today, 1), addMonths(today, 60)).slice(0, 6);
+		: duesBetween(item, item.amounts, addDays(today, 1), addMonths(today, 60))
+				.filter((d) => !stored.has(d.dueDate))
+				.slice(0, 6);
 	// Viewers of the receiving account only see its side of a transfer.
 	const ownSide = item.account.level !== null;
 	const goals =
