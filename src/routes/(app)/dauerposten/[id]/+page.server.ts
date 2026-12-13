@@ -58,7 +58,7 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		getSettings(),
 		listAttachments(item.id),
 		recentDues(item.id),
-		itemBookings(user, item.id)
+		itemBookings(user, item)
 	]);
 	const today = todayBerlin();
 	// Due items after today (today's are booked provisionally), shifted to bank days.

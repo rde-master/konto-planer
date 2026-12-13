@@ -22,6 +22,7 @@
 	import LoanSection from '#lib/components/LoanSection.svelte';
 	import TagEditor from '#lib/components/TagEditor.svelte';
 	import Logo from '#lib/components/Logo.svelte';
+	import BankMark from '#lib/components/BankMark.svelte';
 	import LogoPicker from '#lib/components/LogoPicker.svelte';
 	import { accountColorCss } from '#lib/colors.js';
 	import { formatEuro, formatEuroInput, parseEuro } from '#lib/money.js';
@@ -530,10 +531,11 @@
 					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 				>
 					{#each data.booked.rows as b (b.id)}
-						<li>
-							<a
-								href={resolve(`buchungen/${b.id}`)}
-								class="flex min-h-14 items-center gap-3 px-4 py-2 active:bg-fill"
+						<li data-item-booking={b.side ?? 'own'}>
+							<svelte:element
+								this={b.linked ? 'a' : 'div'}
+								href={b.linked ? resolve(`buchungen/${b.id}`) : undefined}
+								class={['flex min-h-14 items-center gap-3 px-4 py-2', b.linked && 'active:bg-fill']}
 							>
 								<span class="min-w-0 flex-1">
 									<span class="block truncate text-[17px]">{formatDay(b.bookingDate)}</span>
@@ -541,14 +543,25 @@
 										{#if b.source === 'provisional'}
 											<span class="font-medium text-provisional-text">vorläufig</span> ·
 										{/if}
-										{b.counterparty ?? b.purpose ?? item.name} · {b.accountName}
+										{#if b.side}
+											{b.side === 'out' ? 'Von' : 'Auf'} {b.accountName}
+										{:else}
+											{b.counterparty ?? b.purpose ?? item.name} · {b.accountName}
+										{/if}
 									</span>
 								</span>
 								<span class={['shrink-0 text-[17px] tabular', b.amount > 0 && 'text-income']}>
 									{b.amount > 0 ? '+' : ''}{formatEuro(b.amount)}
 								</span>
-								<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
-							</a>
+								{#if b.bank}
+									<BankMark state={b.bank} />
+								{/if}
+								{#if b.linked}
+									<ChevronRight class="size-5 shrink-0 text-label-3" strokeWidth={2.5} />
+								{:else}
+									<span class="size-5 shrink-0" aria-hidden="true"></span>
+								{/if}
+							</svelte:element>
 						</li>
 					{/each}
 				</ul>

@@ -16,6 +16,7 @@ const SAVINGS = 'Zählsparbuch';
 const CATEGORY = 'Zählsparen';
 const ITEM = 'Zählrate';
 const ONCE = 'Zählbonus';
+const CONVERTED = 'Zählwandel';
 const today = todayBerlin();
 const start = addDays(today, -5);
 // The provisional booking lies on the next bank day (at the latest yesterday).
@@ -158,6 +159,76 @@ test('a monthly transfer with a category counts as expense and as income', async
 	await expect(page.getByRole('listitem', { name: CATEGORY })).toHaveCount(0);
 });
 
+/** The bookings in the tab "Buchungen" of the item page that is open. */
+async function itemBookings(page: Page) {
+	await openTab(page, 'Buchungen');
+	return page
+		.getByRole('region', { name: 'Buchungen', exact: true })
+		.locator('[data-item-booking]');
+}
+
+test('the bookings of a transfer show both sides with the mark of the bank', async ({ page }) => {
+	await login(page, ADMIN);
+	await page.goto('/dauerposten?konto=alle');
+	await page
+		.getByRole('link', { name: new RegExp(ITEM) })
+		.first()
+		.click();
+	const rows = await itemBookings(page);
+	await expect(rows).toHaveCount(2);
+	const out = page.locator('[data-item-booking="out"]');
+	const into = page.locator('[data-item-booking="in"]');
+	await expect(out).toContainText(`Von ${GIRO}`);
+	await expect(out).toContainText(/−250,00\s€/);
+	await expect(into).toContainText(`Auf ${SAVINGS}`);
+	await expect(into).toContainText(/\+250,00\s€/);
+	// Provisional on both sides: not booked by the bank yet.
+	await expect(out.locator('[data-bank="pending"]')).toBeVisible();
+	await expect(into.locator('[data-bank="pending"]')).toBeVisible();
+});
+
+test('an expense paid by hand that becomes a transfer gets its receiving side', async ({
+	page
+}) => {
+	await login(page, ADMIN);
+	await page.goto('/buchungen');
+	await page.getByRole('button', { name: 'Buchung erfassen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Neue Buchung' });
+	await sheet.getByLabel('Betrag in €').fill('40');
+	await sheet.getByLabel('Konto').selectOption({ label: GIRO });
+	await sheet.getByLabel('Empfänger/Zahler (optional)').fill(CONVERTED);
+	await sheet.getByRole('button', { name: 'Buchen' }).click();
+	await expect(sheet).toBeHidden();
+
+	await page.goto(`/buchungen?q=${CONVERTED}`);
+	await page
+		.getByRole('main')
+		.getByRole('link', { name: new RegExp(`${CONVERTED}.*40,00`) })
+		.click();
+	await openTab(page, 'Aktionen');
+	await page.getByRole('button', { name: 'Dauerposten daraus machen' }).click();
+	const form = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
+	await form.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: CONVERTED })).toBeVisible();
+	await expect(await itemBookings(page)).toHaveCount(1);
+
+	// The paid expense becomes a transfer: the savings account receives the payment, too.
+	await openTab(page, 'Bearbeiten');
+	const edit = page.getByRole('main');
+	await edit.getByText('Umbuchung', { exact: true }).click();
+	await edit.getByLabel('Von Konto').selectOption({ label: GIRO });
+	await edit.getByLabel('Auf Konto').selectOption({ label: SAVINGS });
+	await edit.getByRole('button', { name: 'Sichern', exact: true }).click();
+	await expect(page.getByText('Änderungen gesichert.')).toBeVisible();
+	const rows = await itemBookings(page);
+	await expect(rows).toHaveCount(2);
+	await expect(page.locator('[data-item-booking="out"]')).toContainText(/−40,00\s€/);
+	const into = page.locator('[data-item-booking="in"]');
+	await expect(into).toContainText(`Auf ${SAVINGS}`);
+	await expect(into).toContainText('vorläufig');
+	await expect(into).toContainText(/\+40,00\s€/);
+});
+
 test('a user who may edit only the target account edits the transfer', async ({ page }) => {
 	await login(page, TARA);
 	await page.goto('/dauerposten?konto=alle');
@@ -167,6 +238,13 @@ test('a user who may edit only the target account edits the transfer', async ({ 
 	await expect(row).toContainText(`von ${GIRO}`);
 	await expect(row).toContainText(/\+250,00\s€/);
 	await row.click();
+
+	// Both bookings are listed; the one on the giro account cannot be opened.
+	await expect(await itemBookings(page)).toHaveCount(2);
+	const out = page.locator('[data-item-booking="out"]');
+	await expect(out).toContainText(`Von ${GIRO}`);
+	await expect(out.locator('a')).toHaveCount(0);
+	await expect(page.locator('[data-item-booking="in"] a')).toHaveCount(1);
 
 	await openTab(page, 'Bearbeiten');
 	await page.getByLabel('Bezeichnung', { exact: true }).fill(`${ITEM} Tara`);

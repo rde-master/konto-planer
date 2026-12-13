@@ -75,6 +75,8 @@ Auch nach dem Import geht das: An einer Buchung ohne Dauerposten steht unter „
 
 ### Vom Dauerposten aus zuordnen
 
+Im Reiter **Buchungen** eines Dauerpostens zeigt jede Buchung das Zeichen des Abgleichs mit der Bank wie in der Buchungsliste: grüner **Haken** = Zeile eines Imports, rotes **Kreuz** = im Zeitraum eines Imports, aber nicht im Auszug (bitte prüfen), gelbes **Fragezeichen** = von der Bank noch nicht gebucht. So siehst du auf einen Blick, welche Zahlungen bestätigt sind und welche fehlen.
+
 Fehlen einem Dauerposten Zahlungen, musst du nicht jede Buchung einzeln öffnen: Am Dauerposten im Reiter **Buchungen** führt **Buchungen suchen und zuordnen** zu allen Buchungen des Kontos, die noch zu keinem Dauerposten gehören.
 
 - Unter **Passt zum Dauerposten** stehen die Buchungen, bei denen der Name passt (bei PayPal der Händler) oder der Betrag einer ist, den der Dauerposten hatte. „Alle auswählen“ hakt sie an.

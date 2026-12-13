@@ -61,6 +61,8 @@ Geht Geld regelmäßig von einem deiner Konten auf ein anderes (Sparrate, Hausha
 
 Anlegen, ändern, pausieren, archivieren und löschen darf eine Umbuchung, wer eines der beiden Konten **bearbeiten** darf – auch vom Zielkonto aus. Das andere Konto muss dir nicht gehören; du siehst dann nur seinen Namen. Dasselbe gilt für das Verschieben oder Zurücknehmen ihrer vorläufigen Buchungen. Eine einmalige Umbuchung planst du unter **Geplante Zahlungen**.
 
+Im Reiter **Buchungen** einer Umbuchung stehen immer **beide Buchungen** jeder Fälligkeit: die Abbuchung („Von …“) und der Eingang („Auf …“). Hat erst ein Konto die Zahlung gebucht – etwa weil nur dort schon ein Import kam –, bucht die App die andere Seite vorläufig dazu, damit beide Kontostände stimmen. Eine Buchung auf einem Konto, das du nicht siehst, steht mit Tag, Betrag und Kontoname da, lässt sich aber nicht öffnen.
+
 Einen vorhandenen Dauerposten wandelst du unter **Bearbeiten** um: Art auf „Umbuchung“ stellen und die beiden Konten wählen – oder umgekehrt aus einer Umbuchung wieder eine Ausgabe oder Einnahme machen. Vorläufige Buchungen ziehen mit um. Buchungen von der Bank bleiben, wie sie sind; berührt der Dauerposten ihr Konto nicht mehr, gehören sie nur nicht mehr zu ihm. Mit einem Darlehen oder einem verknüpften Sparziel lässt sich ein Dauerposten nicht umwandeln.
 
 ### Die Seite eines Dauerpostens

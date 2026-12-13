@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
 	accounts,
@@ -301,10 +301,19 @@ async function syncDueItems(ids: string[] | undefined, today: string): Promise<n
 					.where(eq(dueItems.id, u.id));
 			for (const c of plan.create) await createDue(tx, item, c);
 
+			// A transfer books both accounts – also where only one side was booked so far.
+			const transfer = item.kind === 'transfer' && item.targetAccountId !== null;
+			if (transfer) changed += await fillTransferSides(tx, item, accountById);
+			// Transfers: a due item booked by one account's import keeps a provisional other side.
 			const provisional = await tx
 				.select()
 				.from(dueItems)
-				.where(and(eq(dueItems.recurringId, item.id), eq(dueItems.status, 'provisional')));
+				.where(
+					and(
+						eq(dueItems.recurringId, item.id),
+						transfer ? ne(dueItems.status, 'skipped') : eq(dueItems.status, 'provisional')
+					)
+				);
 			await refreshBookings(tx, item, provisional);
 			// A real payment that is there already replaces the provisional booking.
 			const adopted = provisional.length ? await adoptPaid(tx, item, provisional) : 0;
@@ -329,6 +338,60 @@ async function syncDueItems(ids: string[] | undefined, today: string): Promise<n
 		}
 		return changed;
 	});
+}
+
+/**
+ * A transfer moves money on both accounts, so each due item needs a booking on both sides. One
+ * side can be missing: the other account's import booked a due date that was not stored yet, a
+ * booked expense became a transfer, an undone import. The missing side is booked provisionally
+ * (not before the opening date of its account – it would not count there anyway); provisional
+ * bookings of the item that no due item points to any more go. Returns the number of changes.
+ */
+async function fillTransferSides(
+	tx: Tx,
+	item: RecurringItem,
+	accountById: Map<string, { openingDate: string; archivedAt: Date | null } | undefined>
+): Promise<number> {
+	const rows = await tx.select().from(dueItems).where(eq(dueItems.recurringId, item.id));
+	const referenced = new Set(
+		rows.flatMap((r) => [r.bookingId, r.targetBookingId]).filter((id) => id !== null)
+	);
+	const stray = (
+		await tx
+			.select({ id: bookings.id })
+			.from(bookings)
+			.where(and(eq(bookings.recurringId, item.id), eq(bookings.source, 'provisional')))
+	)
+		.map((b) => b.id)
+		.filter((id) => !referenced.has(id));
+	if (stray.length) await tx.delete(bookings).where(inArray(bookings.id, stray));
+	let changed = stray.length;
+	for (const row of rows) {
+		if (row.status === 'skipped') continue;
+		// Both sides missing: nothing was booked (like any other item whose booking is gone).
+		if ((row.bookingId === null) === (row.targetBookingId === null)) continue;
+		const source = row.bookingId === null;
+		const accountId = source ? item.accountId : item.targetAccountId!;
+		const account = accountById.get(accountId);
+		if (!account || account.archivedAt !== null || row.bookingDate < account.openingDate) continue;
+		const [booking] = await tx
+			.insert(bookings)
+			.values({
+				...bookingFields(item),
+				bookingDate: row.bookingDate,
+				source: 'provisional',
+				recurringId: item.id,
+				accountId,
+				amount: source ? signed(item, row.amount) : row.amount
+			})
+			.returning({ id: bookings.id });
+		await tx
+			.update(dueItems)
+			.set({ [source ? 'bookingId' : 'targetBookingId']: booking.id, updatedAt: new Date() })
+			.where(eq(dueItems.id, row.id));
+		changed++;
+	}
+	return changed;
 }
 
 async function createDue(tx: Tx, item: RecurringItem, due: ExpectedDue) {
