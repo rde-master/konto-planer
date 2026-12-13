@@ -249,6 +249,7 @@ const FIELD_LABELS: Record<string, string> = {
 	payeeName: 'Name herausgelöst',
 	absorbed: 'Aufgenommene Zusammenfassungen',
 	assignedTo: 'Dauerposten zugeordnet',
+	replacedBy: 'ersetzt durch Buchung',
 	unassignedFrom: 'Zuordnung gelöst',
 	transferWith: 'Umbuchung mit Konto',
 	counterBooking: 'Gegenbuchung',

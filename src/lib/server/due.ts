@@ -368,44 +368,81 @@ async function fillTransferSides(
 		.filter((id) => !referenced.has(id));
 	if (stray.length) await tx.delete(bookings).where(inArray(bookings.id, stray));
 	let count = changed + stray.length;
+	const ids = rows.flatMap((r) => [r.bookingId, r.targetBookingId]).filter((id) => id !== null);
+	const sourceOf = new Map(
+		ids.length
+			? (
+					await tx
+						.select({ id: bookings.id, source: bookings.source })
+						.from(bookings)
+						.where(inArray(bookings.id, ids))
+				).map((b) => [b.id, b.source])
+			: []
+	);
+	const real = (id: string | null) =>
+		id !== null && sourceOf.has(id) && sourceOf.get(id) !== 'provisional';
 	for (const row of rows) {
 		if (row.status === 'skipped') continue;
-		// Both sides missing: nothing was booked (like any other item whose booking is gone).
-		if ((row.bookingId === null) === (row.targetBookingId === null)) continue;
-		const source = row.bookingId === null;
+		// One side real, the other missing or only provisional: the bank's booking on the other
+		// account may be there already. One side provisional, the other missing: book it as well.
+		// Both provisional is the plain open due item; both missing means nothing was booked
+		// (like any other item whose booking is gone).
+		const paying = real(row.bookingId);
+		const receiving = real(row.targetBookingId);
+		let source: boolean;
+		if (paying !== receiving) source = receiving;
+		else if (!paying && (row.bookingId === null) !== (row.targetBookingId === null))
+			source = row.bookingId === null;
+		else continue;
+		const side = source ? 'bookingId' : 'targetBookingId';
+		const present = source ? row.targetBookingId : row.bookingId;
+		const current = row[side];
+		if (present === null) continue;
 		const accountId = source ? item.accountId : target;
 		const account = accountById.get(accountId);
-		if (!account || account.archivedAt !== null || row.bookingDate < account.openingDate) continue;
-		// The other side is there already: the counter booking of this one (a transfer marked by
-		// hand or by the import) or a real payment of exactly the amount around the day.
+		if (!account || account.archivedAt !== null) continue;
 		const amount = source ? signed(item, row.amount) : row.amount;
-		const found = await otherSide(tx, present(row), accountId, amount, row.bookingDate);
-		if (found && !referenced.has(found)) {
-			const [taken] = await tx
-				.update(bookings)
-				.set({
-					recurringId: item.id,
-					categoryId: sql`coalesce(${bookings.categoryId}, ${item.categoryId})`,
-					updatedAt: new Date()
-				})
-				.where(eq(bookings.id, found))
-				.returning({ counterparty: bookings.counterparty, purpose: bookings.purpose });
-			await audit(tx, {
-				actor: null,
-				entityType: 'booking',
-				action: 'update',
-				entityId: found,
-				entityLabel: taken?.counterparty ?? taken?.purpose ?? 'Buchung',
-				after: { assignedTo: item.name }
-			});
-			await tx
-				.update(dueItems)
-				.set({ [source ? 'bookingId' : 'targetBookingId']: found, updatedAt: new Date() })
-				.where(eq(dueItems.id, row.id));
-			referenced.add(found);
-			count++;
-			continue;
+		// The other side is there already: the counter booking of this one (a transfer marked by
+		// hand or by the import) or a real payment of exactly the amount around the day – also
+		// before the opening date of its account (imported history), where it does not count.
+		if (real(present)) {
+			const found = await otherSide(tx, present, accountId, amount);
+			if (found && !referenced.has(found)) {
+				const [taken] = await tx
+					.update(bookings)
+					.set({
+						recurringId: item.id,
+						categoryId: sql`coalesce(${bookings.categoryId}, ${item.categoryId})`,
+						updatedAt: new Date()
+					})
+					.where(eq(bookings.id, found))
+					.returning({ counterparty: bookings.counterparty, purpose: bookings.purpose });
+				await tx
+					.update(dueItems)
+					.set({ [side]: found, updatedAt: new Date() })
+					.where(eq(dueItems.id, row.id));
+				count += await relinkCounter(tx, present, found);
+				// The provisional booking that stood in for it goes.
+				if (current !== null)
+					await tx
+						.delete(bookings)
+						.where(and(eq(bookings.id, current), eq(bookings.source, 'provisional')));
+				await audit(tx, {
+					actor: null,
+					entityType: 'booking',
+					action: 'update',
+					entityId: found,
+					entityLabel: taken?.counterparty ?? taken?.purpose ?? 'Buchung',
+					after: { assignedTo: item.name }
+				});
+				referenced.add(found);
+				count++;
+				continue;
+			}
 		}
+		// A provisional side stays; a missing one is booked provisionally – not before the
+		// opening date of its account (it would not count there anyway).
+		if (current !== null || row.bookingDate < account.openingDate) continue;
 		const [booking] = await tx
 			.insert(bookings)
 			.values({
@@ -426,31 +463,69 @@ async function fillTransferSides(
 	return count;
 }
 
-/** The booking a due item of a transfer has (exactly one side is set). */
-function present(row: Pick<DueItem, 'bookingId' | 'targetBookingId'>): string {
-	return (row.bookingId ?? row.targetBookingId)!;
+/**
+ * `present` (the paying or receiving bank row) and `found` (its other side) are one transfer.
+ * Was `found` linked to a counter booking the import of its account created on the account of
+ * `present` (because the bank's row there was too far away), that counter booking duplicates
+ * `present`: it goes, and both rows are linked. Returns the number of changes.
+ */
+async function relinkCounter(tx: Tx, present: string, found: string): Promise<number> {
+	const [a, b] = await Promise.all([
+		tx.select().from(bookings).where(eq(bookings.id, present)),
+		tx.select().from(bookings).where(eq(bookings.id, found))
+	]);
+	const row = a[0];
+	const other = b[0];
+	if (!row || !other || !other.counterBookingId || other.counterBookingId === present) return 0;
+	const [stale] = await tx.select().from(bookings).where(eq(bookings.id, other.counterBookingId));
+	const duplicate =
+		stale &&
+		stale.accountId === row.accountId &&
+		stale.amount === row.amount &&
+		stale.source === 'import' &&
+		stale.checksum === null &&
+		stale.recurringId === null &&
+		Math.abs(Date.parse(stale.bookingDate) - Date.parse(row.bookingDate)) <=
+			OTHER_SIDE_WINDOW * 86_400_000;
+	// Linked to a real booking of its own: not ours to change.
+	if (!duplicate) return 0;
+	await tx.delete(bookings).where(eq(bookings.id, stale.id));
+	await audit(tx, {
+		actor: null,
+		entityType: 'booking',
+		action: 'delete',
+		entityId: stale.id,
+		entityLabel: stale.counterparty ?? stale.purpose ?? 'Buchung',
+		before: { amount: stale.amount, bookingDate: stale.bookingDate, replacedBy: row.id }
+	});
+	// The bank's two rows are the transfer now.
+	if (row.counterBookingId === null)
+		await tx.update(bookings).set({ counterBookingId: found }).where(eq(bookings.id, present));
+	await tx.update(bookings).set({ counterBookingId: present }).where(eq(bookings.id, found));
+	return 2;
 }
 
-/** Days a real payment on the other account may lie from the due item's day. */
-const OTHER_SIDE_WINDOW = 3;
+/** Days the bank's booking on the other account may lie from the paying one (weekends, banks). */
+const OTHER_SIDE_WINDOW = 7;
 
 /**
- * The real booking on `accountId` that is the other side of `presentId`: its counter booking, else
- * a payment of exactly `amount` within ±3 days that belongs to no recurring item (and was not
- * released from one by hand). Null = none.
+ * The real booking on `accountId` that is the other side of the real booking `presentId`: its
+ * counter booking, else a payment of exactly `amount` within ±7 days of it that belongs to no
+ * recurring item (and was not released from one by hand) – one linked to it first, then the
+ * nearest. Null = none.
  */
 async function otherSide(
 	tx: Tx,
 	presentId: string,
 	accountId: string,
-	amount: number,
-	day: string
+	amount: number
 ): Promise<string | null> {
 	const [own] = await tx
-		.select({ counterBookingId: bookings.counterBookingId })
+		.select({ counterBookingId: bookings.counterBookingId, bookingDate: bookings.bookingDate })
 		.from(bookings)
 		.where(eq(bookings.id, presentId));
-	if (own?.counterBookingId) {
+	if (!own) return null;
+	if (own.counterBookingId) {
 		const [counter] = await tx
 			.select({ id: bookings.id })
 			.from(bookings)
@@ -463,8 +538,13 @@ async function otherSide(
 			);
 		if (counter) return counter.id;
 	}
+	const day = own.bookingDate;
 	const candidates = await tx
-		.select({ id: bookings.id, bookingDate: bookings.bookingDate })
+		.select({
+			id: bookings.id,
+			bookingDate: bookings.bookingDate,
+			counterBookingId: bookings.counterBookingId
+		})
 		.from(bookings)
 		.where(
 			and(
@@ -478,7 +558,11 @@ async function otherSide(
 			)
 		);
 	const distance = (d: string) => Math.abs(Date.parse(d) - Date.parse(day));
-	candidates.sort((a, b) => distance(a.bookingDate) - distance(b.bookingDate));
+	candidates.sort(
+		(a, b) =>
+			Number(b.counterBookingId === presentId) - Number(a.counterBookingId === presentId) ||
+			distance(a.bookingDate) - distance(b.bookingDate)
+	);
 	return candidates[0]?.id ?? null;
 }
 

@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.117.1] – Eingang von Umbuchungen wird gefunden
+
+### Behoben
+
+- Umbuchungen zeigten den Eingang auf dem anderen Konto nicht, wenn dessen Buchungen vor seinem Startsaldo-Datum liegen (eingelesene Kontoauszüge, die weiter zurückreichen). Die App ordnet jetzt die eingelesene Buchung des anderen Kontos zu – auch wenn die Bank sie bis zu sieben Tage später gebucht hat –, und stellt sie der Abbuchung gegenüber
+- Hatte die zweite Bank einen Eingang mehr als drei Tage später gebucht, legte ihr Import eine zusätzliche Abbuchung auf dem ersten Konto an; dort stand die Zahlung dann doppelt. Diese doppelte Gegenbuchung entfällt jetzt, sobald die Umbuchung ihre beiden Bankbuchungen gefunden hat
+- Eine vorläufige Gegenseite wird durch die eingelesene Buchung ersetzt, sobald es sie gibt
+
 ## [0.117.0] – Umbuchungen: Ausgang und Eingang gegenüber
 
 ### Neu
