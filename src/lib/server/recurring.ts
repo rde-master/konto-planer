@@ -25,7 +25,7 @@ import { snapshotRecurring, toTrash, trashFiles } from './trash.js';
 import { canManageItem, type RecurringValues } from './recurring-rules.js';
 import { addDays, amountOn, intervalLabel, nextDue, type AmountEntry } from '../recurring.js';
 import { todayBerlin } from '../dates.js';
-import { canBecomeRecurring, isFirstPayment } from '../recurring-from-booking.js';
+import { canStartRecurring, isFirstPayment, type CounterSide } from '../recurring-from-booking.js';
 import { planConversion } from '../recurring-convert.js';
 import { endDateAfterSave, periodLabel, renewalLabel, type Contract } from '../contracts.js';
 
@@ -465,6 +465,26 @@ export async function createRecurring(
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+/** The other side of a transfer booking (`counter_booking_id`), null without one. */
+export async function counterSideOf(
+	counterBookingId: string | null,
+	conn: Pick<typeof db, 'select'> = db
+): Promise<CounterSide | null> {
+	if (!counterBookingId) return null;
+	const [row] = await conn
+		.select({
+			id: bookings.id,
+			accountId: bookings.accountId,
+			source: bookings.source,
+			recurringId: bookings.recurringId,
+			counterparty: bookings.counterparty,
+			purpose: bookings.purpose
+		})
+		.from(bookings)
+		.where(eq(bookings.id, counterBookingId));
+	return row ?? null;
+}
+
 /**
  * Links an existing booking to a new item. If the first due date lies close to the booking, the
  * booking counts as its payment (a booked due item), so the sync books nothing twice.
@@ -476,11 +496,39 @@ async function linkFirstPayment(
 	bookingId: string
 ) {
 	const [booking] = await tx.select().from(bookings).where(eq(bookings.id, bookingId));
-	if (!booking || booking.accountId !== item.accountId || !canBecomeRecurring(booking))
+	const counter = booking ? await counterSideOf(booking.counterBookingId, tx) : null;
+	if (!booking || !canStartRecurring(booking, counter))
 		throw new RecurringError('Aus dieser Buchung lässt sich kein Dauerposten machen.');
-	if (booking.amount < 0 !== (item.kind === 'expense') || item.kind === 'transfer')
-		throw new RecurringError('Die Art passt nicht zur Buchung (Ausgabe oder Einnahme).');
-	await tx.update(bookings).set({ recurringId: item.id }).where(eq(bookings.id, bookingId));
+	// One side of a transfer: the item must run between the accounts of both sides, from the
+	// paying to the receiving one; both bookings become its first payment.
+	const paying = booking.amount < 0 ? booking : null;
+	const sides = counter
+		? {
+				out: paying ? booking.id : counter.id,
+				in: paying ? counter.id : booking.id,
+				from: paying ? booking.accountId : counter.accountId,
+				to: paying ? counter.accountId : booking.accountId
+			}
+		: null;
+	if (sides) {
+		if (
+			item.kind !== 'transfer' ||
+			item.accountId !== sides.from ||
+			item.targetAccountId !== sides.to
+		)
+			throw new RecurringError(
+				'Die Buchung ist eine Umbuchung: Der Dauerposten muss eine Umbuchung zwischen denselben Konten sein.'
+			);
+	} else {
+		if (booking.accountId !== item.accountId)
+			throw new RecurringError('Aus dieser Buchung lässt sich kein Dauerposten machen.');
+		if (booking.amount < 0 !== (item.kind === 'expense') || item.kind === 'transfer')
+			throw new RecurringError('Die Art passt nicht zur Buchung (Ausgabe oder Einnahme).');
+	}
+	await tx
+		.update(bookings)
+		.set({ recurringId: item.id })
+		.where(inArray(bookings.id, sides ? [sides.out, sides.in] : [bookingId]));
 	const first = isFirstPayment(booking.bookingDate, item.startDate);
 	if (first)
 		await tx.insert(dueItems).values({
@@ -489,7 +537,8 @@ async function linkFirstPayment(
 			bookingDate: booking.bookingDate,
 			amount: Math.abs(booking.amount),
 			status: 'booked',
-			bookingId
+			bookingId: sides ? sides.out : bookingId,
+			targetBookingId: sides ? sides.in : null
 		});
 	await audit(tx, {
 		actor,

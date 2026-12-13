@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.120.0] – Dauerposten aus einer Umbuchung
+
+### Neu
+
+- **Dauerposten aus einer Umbuchung**: Auch an einer Umbuchung zwischen deinen Konten steht jetzt unter **Aktionen › Dauerposten daraus machen**. Egal ob du den Ausgang oder den Eingang öffnest, entsteht ein Dauerposten der Art Umbuchung vom zahlenden auf das empfangende Konto – mit Betrag, Kategorie und Dauerauftrag vorausgefüllt. Beide Seiten zählen als erste Zahlung, es wird nichts doppelt vorläufig gebucht
+
 ## [0.119.0] – Umbuchungen erkennbar, Details beim Darüberfahren
 
 ### Neu

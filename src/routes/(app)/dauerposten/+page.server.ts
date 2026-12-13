@@ -1,5 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { RecurringError, createRecurring, listRecurringFor } from '#lib/server/recurring.js';
+import {
+	RecurringError,
+	counterSideOf,
+	createRecurring,
+	listRecurringFor
+} from '#lib/server/recurring.js';
 import {
 	validateAmount,
 	validateContract,
@@ -15,7 +20,7 @@ import { listAccountsFor } from '#lib/server/accounts.js';
 import { formString } from '#lib/server/validation.js';
 import { itemLogos } from '#lib/server/logos.js';
 import { getBookingFor } from '#lib/server/bookings.js';
-import { canBecomeRecurring, recurringPrefill } from '#lib/recurring-from-booking.js';
+import { canStartRecurring, recurringPrefill } from '#lib/recurring-from-booking.js';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -31,13 +36,27 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	// "Dauerposten daraus machen": the form opens filled from a booking (?aus=<id>).
 	const source = url.searchParams.get('aus');
 	const booking = source ? await getBookingFor(user, source) : null;
+	// One side of a transfer becomes a transfer item between both accounts (each active).
+	const counter = booking ? await counterSideOf(booking.counterBookingId) : null;
+	const active = (id: string) => form.options.sourceOptions.some((a) => a.value === id);
 	const usable =
 		booking &&
 		booking.canTag &&
-		canBecomeRecurring(booking) &&
-		form.options.accountOptions.some((a) => a.value === booking.accountId && a.giro);
+		canStartRecurring(booking, counter) &&
+		(counter
+			? active(booking.accountId) && active(counter.accountId)
+			: form.options.accountOptions.some((a) => a.value === booking.accountId && a.giro));
 	return {
-		fromBooking: usable ? { id: booking.id, values: recurringPrefill(booking) } : null,
+		fromBooking: usable
+			? {
+					id: booking.id,
+					values: recurringPrefill(
+						booking,
+						counter,
+						Object.fromEntries(form.options.sourceOptions.map((a) => [a.value, a.label]))
+					)
+				}
+			: null,
 		items: shown,
 		// Credit cards are debited from their settlement account (overview).
 		dashboardAccounts: visible.map((a) => ({

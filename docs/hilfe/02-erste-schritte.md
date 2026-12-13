@@ -31,7 +31,7 @@ Auf der Kontoseite zeigt **Monatsübersicht** für die letzten zwölf Monate, wa
 
 Unter **Dauerposten** trägst du alles ein, was regelmäßig kommt oder geht: Gehalt, Miete, Strom, Versicherungen, Abos, Umbuchungen aufs Sparbuch. Je Posten wählst du Betrag, Intervall und erste Fälligkeit. Fällt die Fälligkeit auf ein Wochenende oder einen Feiertag, rechnet die App mit dem nächsten Bankarbeitstag.
 
-Ist eine Zahlung schon als Buchung da (von Hand erfasst oder importiert), geht es schneller: die Buchung öffnen und **Dauerposten daraus machen** tippen. Bezeichnung, Betrag, Konto, Kategorie und Empfänger sind dann schon ausgefüllt, und die Buchung zählt als erste Zahlung.
+Ist eine Zahlung schon als Buchung da (von Hand erfasst oder importiert), geht es schneller: die Buchung öffnen und **Dauerposten daraus machen** tippen. Bezeichnung, Betrag, Konto, Kategorie und Empfänger sind dann schon ausgefüllt, und die Buchung zählt als erste Zahlung. Das geht auch bei einer **Umbuchung** zwischen deinen Konten – egal ob du den Ausgang oder den Eingang öffnest: Es entsteht ein Dauerposten der Art Umbuchung vom zahlenden auf das empfangende Konto, und beide Seiten zählen als erste Zahlung.
 
 Am Fälligkeitstag bucht die App den Posten **vorläufig**. Kommt später der Umsatzimport, ersetzt die echte Buchung die vorläufige.
 

@@ -19,6 +19,8 @@ const ONCE = 'Zählbonus';
 const CONVERTED = 'Zählwandel';
 /** Giro account that receives the converted transfer (its payment is booked already). */
 const HOUSE = 'Zählhaus';
+/** Transfer booked by hand that becomes a recurring item. */
+const PLAN = 'Zählsparplan';
 const today = todayBerlin();
 const start = addDays(today, -5);
 // The provisional booking lies on the next bank day (at the latest yesterday).
@@ -354,6 +356,43 @@ test('Geplante Zahlungen plans a one-time transfer, shown on both accounts', asy
 	await expect(
 		page.getByRole('region', { name: 'Anstehend' }).getByRole('link', { name: new RegExp(ONCE) })
 	).toContainText(/\+80,00\s€/);
+});
+
+test('a transfer booked by hand becomes a transfer item with both sides as first payment', async ({
+	page
+}) => {
+	await login(page, ADMIN);
+	await page.goto('/buchungen');
+	await page.getByRole('button', { name: 'Buchung erfassen' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Neue Buchung' });
+	await sheet.getByLabel('Betrag in €').fill('75');
+	await sheet.getByLabel('Konto').selectOption({ label: GIRO });
+	await sheet.getByLabel('Empfänger/Zahler (optional)').fill(PLAN);
+	await sheet.getByLabel('Umbuchung auf/von').selectOption({ label: SAVINGS });
+	await sheet.getByRole('button', { name: 'Buchen' }).click();
+	await expect(sheet).toBeHidden();
+
+	// From the receiving side (the app's counter booking, without payee): the item still runs
+	// from the giro to the savings account.
+	const savingsId = await accountId(page, SAVINGS);
+	await page.goto(`/buchungen?konto=${savingsId}`);
+	await page.getByRole('main').getByRole('link', { name: /75,00/ }).click();
+	await openTab(page, 'Aktionen');
+	await page.getByRole('button', { name: 'Dauerposten daraus machen' }).click();
+	const form = page.getByRole('dialog', { name: 'Neuer Dauerposten' });
+	await expect(form.getByLabel('Von Konto').locator('option:checked')).toHaveText(GIRO);
+	await expect(form.getByLabel('Auf Konto').locator('option:checked')).toHaveText(SAVINGS);
+	await form.getByRole('button', { name: 'Anlegen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: PLAN })).toBeVisible();
+
+	// Both bookings are its first payment: one pair, nothing provisional, nothing missing.
+	await expect(await itemBookings(page)).toHaveCount(2);
+	const pair = page.locator('[data-transfer-pair]');
+	await expect(pair).toHaveCount(1);
+	await expect(pair.locator('[data-item-booking="out"]')).toContainText(`Von ${GIRO}`);
+	await expect(pair.locator('[data-item-booking="in"]')).toContainText(`Auf ${SAVINGS}`);
+	await expect(pair).not.toContainText('vorläufig');
+	await expect(page.locator('[data-item-booking-missing]')).toHaveCount(0);
 });
 
 test('cleanup: the accounts are archived', async ({ page }) => {
