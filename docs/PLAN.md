@@ -349,6 +349,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.114.0 | Abgeschnittene Texte: ein Tipp zeigt den ganzen Text in einem kleinen Fenster, zentral für alle Seiten (aus den manuellen Tests) |
 | 0.115.0 | Umbuchungen zählen überall als Ausgabe beim Quell- und Einnahme beim Zielkonto (Auswertungen inkl. Drill-down, Übersicht, Budgets, Monatsbericht, Dauerposten-Übersicht, Fixkosten; Ausnahmen: Kreditkartenabrechnung, Sparquote, Finanzfluss, Empfänger), Kategorie für Umbuchungen (beide Seiten), Rechte von Quell- oder Zielkonto, einmalige Umbuchung unter „Geplante Zahlungen“ (aus den manuellen Tests) |
 | 0.116.0 | Reiter „Buchungen“ am Dauerposten: Abgleich-Zeichen (Haken, Kreuz, Fragezeichen) je Buchung; Umbuchungen zeigen immer beide Seiten (auch auf nicht sichtbaren Konten, ohne Link); fehlende Seite einer Umbuchung wird vorläufig nachgebucht (aus den manuellen Tests) |
+| 0.117.0 | Umbuchungen im Reiter „Buchungen“ paarweise (Ausgang links, Eingang rechts, `transferPairs()`); frühere Zahlungen ohne Fälligkeit bekommen eine gebuchte Fälligkeit und ihre Gegenseite (vorhandene Buchung: Gegenbuchung oder genauer Betrag ±3 Tage, sonst vorläufig) (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.

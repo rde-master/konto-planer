@@ -2,6 +2,16 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.117.0] – Umbuchungen: Ausgang und Eingang gegenüber
+
+### Neu
+
+- **Ausgang und Eingang nebeneinander**: Im Reiter **Buchungen** einer Umbuchung steht je Zahlung links die Abbuchung und rechts der Eingang, jeweils mit Haken, Kreuz oder Fragezeichen. Fehlt eine Seite, steht dort „keine Buchung“
+
+### Behoben
+
+- Umbuchungen, deren frühere Zahlungen aus einem Import stammen (z. B. ein vorgeschlagener Dauerposten, der später zur Umbuchung wurde), zeigten nur die Abbuchungen. Die App ordnet jetzt jeder dieser Zahlungen den Eingang auf dem anderen Konto zu – die vorhandene Buchung dort, wenn es eine mit genau dem Betrag gibt (bis drei Tage daneben), sonst vorläufig
+
 ## [0.116.0] – Beide Seiten einer Umbuchung und Abgleich am Dauerposten
 
 ### Neu
