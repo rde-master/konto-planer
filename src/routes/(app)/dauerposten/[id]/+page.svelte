@@ -518,7 +518,11 @@
 			<h2 class="mb-1.5 flex px-4 text-[13px] text-label-2 uppercase">
 				<span class="flex-1">
 					{data.booked.count}
-					{data.booked.count === 1 ? 'Buchung' : 'Buchungen'}
+					{#if data.booked.pairs}
+						{data.booked.count === 1 ? 'Umbuchung' : 'Umbuchungen'}
+					{:else}
+						{data.booked.count === 1 ? 'Buchung' : 'Buchungen'}
+					{/if}
 				</span>
 				{#if !transfer && data.booked.count}
 					<span class="normal-case tabular" aria-label="Summe der Buchungen">
@@ -526,12 +530,88 @@
 					</span>
 				{/if}
 			</h2>
-			{#if data.booked.rows.length}
+			{#if data.booked.pairs?.length}
+				<!-- A transfer: the paying side and the receiving side face each other. -->
+				<div
+					class="overflow-hidden rounded-[var(--radius-row)] bg-card"
+					role="table"
+					aria-label="Umbuchungen mit Ausgang und Eingang"
+				>
+					<div
+						class="grid grid-cols-2 border-b-[0.5px] border-separator text-[13px] text-label-2"
+						role="row"
+					>
+						<span class="px-4 py-1.5" role="columnheader">Ausgang</span>
+						<span class="border-l-[0.5px] border-separator px-4 py-1.5" role="columnheader">
+							Eingang
+						</span>
+					</div>
+					{#each data.booked.pairs as pair (pair.key)}
+						<div
+							class="grid grid-cols-2 border-b-[0.5px] border-separator last:border-b-0"
+							role="row"
+							data-transfer-pair
+						>
+							{#each [pair.out, pair.in] as b, i (i)}
+								<div
+									class={['min-w-0', i === 1 && 'border-l-[0.5px] border-separator']}
+									role="cell"
+								>
+									{#if b}
+										<svelte:element
+											this={b.linked ? 'a' : 'div'}
+											href={b.linked ? resolve(`buchungen/${b.id}`) : undefined}
+											class={['block min-h-14 px-4 py-2', b.linked && 'active:bg-fill']}
+											data-item-booking={b.side}
+										>
+											<span class="flex items-center gap-2">
+												<span
+													class={[
+														'min-w-0 flex-1 truncate text-[17px] tabular',
+														b.amount > 0 && 'text-income'
+													]}
+												>
+													{b.amount > 0 ? '+' : ''}{formatEuro(b.amount)}
+												</span>
+												{#if b.bank}
+													<BankMark state={b.bank} />
+												{/if}
+											</span>
+											<span class="block truncate text-[13px] text-label-2">
+												{formatDay(b.bookingDate)}
+												{#if b.source === 'provisional'}
+													· <span class="font-medium text-provisional-text">vorläufig</span>
+												{/if}
+											</span>
+											<span class="block truncate text-[13px] text-label-2">
+												{b.side === 'out' ? 'Von' : 'Auf'}
+												{b.accountName}
+											</span>
+										</svelte:element>
+									{:else}
+										<div
+											class="flex min-h-14 items-center px-4 py-2 text-[15px] text-label-3"
+											data-item-booking-missing={i === 0 ? 'out' : 'in'}
+										>
+											keine Buchung
+										</div>
+									{/if}
+								</div>
+							{/each}
+						</div>
+					{/each}
+				</div>
+				{#if data.booked.count > data.booked.pairs.length}
+					<p class="mt-1.5 px-4 text-[13px] text-label-2">
+						Die {data.booked.pairs.length} jüngsten von {data.booked.count} Umbuchungen.
+					</p>
+				{/if}
+			{:else if data.booked.rows.length}
 				<ul
 					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 				>
 					{#each data.booked.rows as b (b.id)}
-						<li data-item-booking={b.side ?? 'own'}>
+						<li data-item-booking="own">
 							<svelte:element
 								this={b.linked ? 'a' : 'div'}
 								href={b.linked ? resolve(`buchungen/${b.id}`) : undefined}
@@ -543,11 +623,7 @@
 										{#if b.source === 'provisional'}
 											<span class="font-medium text-provisional-text">vorläufig</span> ·
 										{/if}
-										{#if b.side}
-											{b.side === 'out' ? 'Von' : 'Auf'} {b.accountName}
-										{:else}
-											{b.counterparty ?? b.purpose ?? item.name} · {b.accountName}
-										{/if}
+										{b.counterparty ?? b.purpose ?? item.name} · {b.accountName}
 									</span>
 								</span>
 								<span class={['shrink-0 text-[17px] tabular', b.amount > 0 && 'text-income']}>

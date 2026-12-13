@@ -17,6 +17,8 @@ const CATEGORY = 'Zählsparen';
 const ITEM = 'Zählrate';
 const ONCE = 'Zählbonus';
 const CONVERTED = 'Zählwandel';
+/** Giro account that receives the converted transfer (its payment is booked already). */
+const HOUSE = 'Zählhaus';
 const today = todayBerlin();
 const start = addDays(today, -5);
 // The provisional booking lies on the next bank day (at the latest yesterday).
@@ -176,6 +178,8 @@ test('the bookings of a transfer show both sides with the mark of the bank', asy
 		.click();
 	const rows = await itemBookings(page);
 	await expect(rows).toHaveCount(2);
+	// One row: the paying side faces the receiving one.
+	await expect(page.locator('[data-transfer-pair]')).toHaveCount(1);
 	const out = page.locator('[data-item-booking="out"]');
 	const into = page.locator('[data-item-booking="in"]');
 	await expect(out).toContainText(`Von ${GIRO}`);
@@ -191,6 +195,18 @@ test('an expense paid by hand that becomes a transfer gets its receiving side', 
 	page
 }) => {
 	await login(page, ADMIN);
+	await createAccount(page, HOUSE, false);
+	// The money arrived there already – entered by hand.
+	await page.goto('/buchungen');
+	await page.getByRole('button', { name: 'Buchung erfassen' }).click();
+	const income = page.getByRole('dialog', { name: 'Neue Buchung' });
+	await income.getByText('Einnahme', { exact: true }).click();
+	await income.getByLabel('Betrag in €').fill('40');
+	await income.getByLabel('Konto').selectOption({ label: HOUSE });
+	await income.getByLabel('Empfänger/Zahler (optional)').fill('Eingang vom Giro');
+	await income.getByRole('button', { name: 'Buchen' }).click();
+	await expect(income).toBeHidden();
+
 	await page.goto('/buchungen');
 	await page.getByRole('button', { name: 'Buchung erfassen' }).click();
 	const sheet = page.getByRole('dialog', { name: 'Neue Buchung' });
@@ -212,21 +228,28 @@ test('an expense paid by hand that becomes a transfer gets its receiving side', 
 	await expect(page.getByRole('heading', { level: 1, name: CONVERTED })).toBeVisible();
 	await expect(await itemBookings(page)).toHaveCount(1);
 
-	// The paid expense becomes a transfer: the savings account receives the payment, too.
+	// The paid expense becomes a transfer: the payment that arrived is its receiving side – side
+	// by side with the paying one, nothing booked twice.
 	await openTab(page, 'Bearbeiten');
 	const edit = page.getByRole('main');
 	await edit.getByText('Umbuchung', { exact: true }).click();
 	await edit.getByLabel('Von Konto').selectOption({ label: GIRO });
-	await edit.getByLabel('Auf Konto').selectOption({ label: SAVINGS });
+	await edit.getByLabel('Auf Konto').selectOption({ label: HOUSE });
 	await edit.getByRole('button', { name: 'Sichern', exact: true }).click();
 	await expect(page.getByText('Änderungen gesichert.')).toBeVisible();
-	const rows = await itemBookings(page);
-	await expect(rows).toHaveCount(2);
-	await expect(page.locator('[data-item-booking="out"]')).toContainText(/−40,00\s€/);
-	const into = page.locator('[data-item-booking="in"]');
-	await expect(into).toContainText(`Auf ${SAVINGS}`);
-	await expect(into).toContainText('vorläufig');
+	await expect(await itemBookings(page)).toHaveCount(2);
+	const pairs = page.locator('[data-transfer-pair]');
+	await expect(pairs).toHaveCount(1);
+	await expect(pairs.locator('[data-item-booking="out"]')).toContainText(/−40,00\s€/);
+	const into = pairs.locator('[data-item-booking="in"]');
+	await expect(into).toContainText(`Auf ${HOUSE}`);
 	await expect(into).toContainText(/\+40,00\s€/);
+	await expect(into).not.toContainText('vorläufig');
+	await expect(page.locator('[data-item-booking-missing]')).toHaveCount(0);
+	await page.goto(`/buchungen?q=${encodeURIComponent('Eingang vom Giro')}`);
+	await expect(
+		page.getByRole('main').getByRole('link', { name: /40,00/ }).filter({ hasText: HOUSE })
+	).toHaveCount(1);
 });
 
 test('a user who may edit only the target account edits the transfer', async ({ page }) => {
@@ -243,8 +266,8 @@ test('a user who may edit only the target account edits the transfer', async ({ 
 	await expect(await itemBookings(page)).toHaveCount(2);
 	const out = page.locator('[data-item-booking="out"]');
 	await expect(out).toContainText(`Von ${GIRO}`);
-	await expect(out.locator('a')).toHaveCount(0);
-	await expect(page.locator('[data-item-booking="in"] a')).toHaveCount(1);
+	await expect(page.locator('a[data-item-booking="out"]')).toHaveCount(0);
+	await expect(page.locator('a[data-item-booking="in"]')).toHaveCount(1);
 
 	await openTab(page, 'Bearbeiten');
 	await page.getByLabel('Bezeichnung', { exact: true }).fill(`${ITEM} Tara`);
@@ -292,7 +315,7 @@ test('Geplante Zahlungen plans a one-time transfer, shown on both accounts', asy
 
 test('cleanup: the accounts are archived', async ({ page }) => {
 	await login(page, ADMIN);
-	for (const name of [GIRO, SAVINGS]) {
+	for (const name of [GIRO, SAVINGS, HOUSE]) {
 		await page.goto('/konten');
 		await page.getByRole('link', { name: new RegExp(name) }).click();
 		await openTab(page, 'Bearbeiten');

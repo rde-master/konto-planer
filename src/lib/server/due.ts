@@ -352,6 +352,8 @@ async function fillTransferSides(
 	item: RecurringItem,
 	accountById: Map<string, { openingDate: string; archivedAt: Date | null } | undefined>
 ): Promise<number> {
+	const target = item.targetAccountId!;
+	const changed = await attachPayments(tx, item);
 	const rows = await tx.select().from(dueItems).where(eq(dueItems.recurringId, item.id));
 	const referenced = new Set(
 		rows.flatMap((r) => [r.bookingId, r.targetBookingId]).filter((id) => id !== null)
@@ -365,15 +367,45 @@ async function fillTransferSides(
 		.map((b) => b.id)
 		.filter((id) => !referenced.has(id));
 	if (stray.length) await tx.delete(bookings).where(inArray(bookings.id, stray));
-	let changed = stray.length;
+	let count = changed + stray.length;
 	for (const row of rows) {
 		if (row.status === 'skipped') continue;
 		// Both sides missing: nothing was booked (like any other item whose booking is gone).
 		if ((row.bookingId === null) === (row.targetBookingId === null)) continue;
 		const source = row.bookingId === null;
-		const accountId = source ? item.accountId : item.targetAccountId!;
+		const accountId = source ? item.accountId : target;
 		const account = accountById.get(accountId);
 		if (!account || account.archivedAt !== null || row.bookingDate < account.openingDate) continue;
+		// The other side is there already: the counter booking of this one (a transfer marked by
+		// hand or by the import) or a real payment of exactly the amount around the day.
+		const amount = source ? signed(item, row.amount) : row.amount;
+		const found = await otherSide(tx, present(row), accountId, amount, row.bookingDate);
+		if (found && !referenced.has(found)) {
+			const [taken] = await tx
+				.update(bookings)
+				.set({
+					recurringId: item.id,
+					categoryId: sql`coalesce(${bookings.categoryId}, ${item.categoryId})`,
+					updatedAt: new Date()
+				})
+				.where(eq(bookings.id, found))
+				.returning({ counterparty: bookings.counterparty, purpose: bookings.purpose });
+			await audit(tx, {
+				actor: null,
+				entityType: 'booking',
+				action: 'update',
+				entityId: found,
+				entityLabel: taken?.counterparty ?? taken?.purpose ?? 'Buchung',
+				after: { assignedTo: item.name }
+			});
+			await tx
+				.update(dueItems)
+				.set({ [source ? 'bookingId' : 'targetBookingId']: found, updatedAt: new Date() })
+				.where(eq(dueItems.id, row.id));
+			referenced.add(found);
+			count++;
+			continue;
+		}
 		const [booking] = await tx
 			.insert(bookings)
 			.values({
@@ -382,16 +414,124 @@ async function fillTransferSides(
 				source: 'provisional',
 				recurringId: item.id,
 				accountId,
-				amount: source ? signed(item, row.amount) : row.amount
+				amount
 			})
 			.returning({ id: bookings.id });
 		await tx
 			.update(dueItems)
 			.set({ [source ? 'bookingId' : 'targetBookingId']: booking.id, updatedAt: new Date() })
 			.where(eq(dueItems.id, row.id));
-		changed++;
+		count++;
 	}
-	return changed;
+	return count;
+}
+
+/** The booking a due item of a transfer has (exactly one side is set). */
+function present(row: Pick<DueItem, 'bookingId' | 'targetBookingId'>): string {
+	return (row.bookingId ?? row.targetBookingId)!;
+}
+
+/** Days a real payment on the other account may lie from the due item's day. */
+const OTHER_SIDE_WINDOW = 3;
+
+/**
+ * The real booking on `accountId` that is the other side of `presentId`: its counter booking, else
+ * a payment of exactly `amount` within ±3 days that belongs to no recurring item (and was not
+ * released from one by hand). Null = none.
+ */
+async function otherSide(
+	tx: Tx,
+	presentId: string,
+	accountId: string,
+	amount: number,
+	day: string
+): Promise<string | null> {
+	const [own] = await tx
+		.select({ counterBookingId: bookings.counterBookingId })
+		.from(bookings)
+		.where(eq(bookings.id, presentId));
+	if (own?.counterBookingId) {
+		const [counter] = await tx
+			.select({ id: bookings.id })
+			.from(bookings)
+			.where(
+				and(
+					eq(bookings.id, own.counterBookingId),
+					eq(bookings.accountId, accountId),
+					ne(bookings.source, 'provisional')
+				)
+			);
+		if (counter) return counter.id;
+	}
+	const candidates = await tx
+		.select({ id: bookings.id, bookingDate: bookings.bookingDate })
+		.from(bookings)
+		.where(
+			and(
+				eq(bookings.accountId, accountId),
+				eq(bookings.amount, amount),
+				inArray(bookings.source, ['manual', 'import']),
+				isNull(bookings.recurringId),
+				eq(bookings.noRecurring, false),
+				gte(bookings.bookingDate, addDays(day, -OTHER_SIDE_WINDOW)),
+				lte(bookings.bookingDate, addDays(day, OTHER_SIDE_WINDOW))
+			)
+		);
+	const distance = (d: string) => Math.abs(Date.parse(d) - Date.parse(day));
+	candidates.sort((a, b) => distance(a.bookingDate) - distance(b.bookingDate));
+	return candidates[0]?.id ?? null;
+}
+
+/**
+ * Real payments of a transfer that no due item knows (the import linked earlier payments when
+ * it suggested the item, an expense with history became a transfer, a booking was assigned by
+ * hand) get a booked due item of their own on their booking day – so `fillTransferSides()` finds
+ * their other side: a counter booking, a real payment there (`adoptPaid()`) or a provisional one.
+ * Payments in the wrong direction (a refund on the paying account) are left alone.
+ */
+async function attachPayments(tx: Tx, item: RecurringItem): Promise<number> {
+	const target = item.targetAccountId!;
+	const dues = await tx.select().from(dueItems).where(eq(dueItems.recurringId, item.id));
+	const referenced = new Set(
+		dues.flatMap((r) => [r.bookingId, r.targetBookingId]).filter((id) => id !== null)
+	);
+	const taken = new Set(dues.map((d) => d.dueDate));
+	const payments = (
+		await tx
+			.select({
+				id: bookings.id,
+				accountId: bookings.accountId,
+				amount: bookings.amount,
+				bookingDate: bookings.bookingDate
+			})
+			.from(bookings)
+			.where(
+				and(
+					eq(bookings.recurringId, item.id),
+					inArray(bookings.source, ['manual', 'import']),
+					inArray(bookings.accountId, [item.accountId, target])
+				)
+			)
+			.orderBy(asc(bookings.bookingDate))
+	).filter(
+		(b) =>
+			!referenced.has(b.id) &&
+			(b.accountId === item.accountId ? b.amount < 0 : b.amount > 0) &&
+			!taken.has(b.bookingDate)
+	);
+	for (const b of payments) {
+		if (taken.has(b.bookingDate)) continue;
+		taken.add(b.bookingDate);
+		await tx.insert(dueItems).values({
+			recurringId: item.id,
+			dueDate: b.bookingDate,
+			bookingDate: b.bookingDate,
+			amount: Math.abs(b.amount),
+			status: 'booked',
+			[b.accountId === item.accountId ? 'bookingId' : 'targetBookingId']: b.id
+		});
+	}
+	return payments.length;
 }
 
 async function createDue(tx: Tx, item: RecurringItem, due: ExpectedDue) {
