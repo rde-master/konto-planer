@@ -1290,8 +1290,16 @@ export async function undoImport(
 		for (const d of paidLater) {
 			if (snapshot.has(d.id)) continue;
 			const other = d.bookingId === d.paidBy ? d.targetBookingId : d.bookingId;
-			// Without a booking on the other side the due date starts over (the sync books it).
-			if (other === null) await tx.delete(dueItems).where(eq(dueItems.id, d.id));
+			// Without a real booking on the other side the due date starts over (the sync books
+			// it); a provisional other side goes with it.
+			if (other !== null) {
+				const gone = await tx
+					.delete(bookings)
+					.where(and(eq(bookings.id, other), eq(bookings.source, 'provisional')))
+					.returning({ id: bookings.id });
+				if (!gone.length) continue;
+			}
+			await tx.delete(dueItems).where(eq(dueItems.id, d.id));
 		}
 		if (undo.items.length) {
 			// Only real payments stand in the way. A due date that came since is booked
@@ -1308,8 +1316,21 @@ export async function undoImport(
 			for (const id of undo.items) await deleteDuesOf(tx, id);
 			await tx.delete(recurringItems).where(inArray(recurringItems.id, undo.items));
 		}
-		if (undo.createdDues.length)
+		if (undo.createdDues.length) {
+			// The sync may have booked the other side of a transfer since: it goes with the due.
+			const created = await tx
+				.select({ bookingId: dueItems.bookingId, targetBookingId: dueItems.targetBookingId })
+				.from(dueItems)
+				.where(inArray(dueItems.id, undo.createdDues));
+			const own = created
+				.flatMap((d) => [d.bookingId, d.targetBookingId])
+				.filter((id) => id !== null);
+			if (own.length)
+				await tx
+					.delete(bookings)
+					.where(and(inArray(bookings.id, own), eq(bookings.source, 'provisional')));
 			await tx.delete(dueItems).where(inArray(dueItems.id, undo.createdDues));
+		}
 		if (undo.hints?.length)
 			await tx.delete(subscriptionHints).where(inArray(subscriptionHints.id, undo.hints));
 		if (undo.aliases?.length)

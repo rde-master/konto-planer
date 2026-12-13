@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.116.0] – Beide Seiten einer Umbuchung und Abgleich am Dauerposten
+
+### Neu
+
+- **Haken und Kreuz am Dauerposten**: Im Reiter **Buchungen** eines Dauerpostens zeigt jede Buchung jetzt wie in der Buchungsliste, ob die Bank sie gebucht hat – grüner Haken für eine Zeile aus dem Import, rotes Kreuz für eine Buchung, die im Import fehlt, gelbes Fragezeichen für noch nicht von der Bank gebucht
+- **Umbuchungen mit beiden Buchungen**: Bei einer Umbuchung stehen dort immer beide Seiten – „Von …“ und „Auf …“ –, auch die auf einem Konto, das du nur dem Namen nach kennst (sie lässt sich dann nicht öffnen)
+
+### Behoben
+
+- Hatte nur ein Konto eine Umbuchung gebucht (z. B. der Import des einen Kontos, bevor die App die Fälligkeit vorläufig gebucht hatte, oder eine bezahlte Ausgabe, die zur Umbuchung wurde), fehlte sie auf dem anderen Konto – und damit in dessen Kontostand. Die App bucht die fehlende Seite jetzt vorläufig nach; der nächste Import des Kontos bestätigt sie
+
 ## [0.115.0] – Umbuchungen zählen als Ausgabe und Einnahme
 
 ### Neu
