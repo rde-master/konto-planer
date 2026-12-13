@@ -182,12 +182,33 @@ test('further bookings are found and assigned from the recurring item', async ({
 	await page.getByRole('searchbox', { name: 'Buchungen suchen' }).press('Enter');
 	await expect(fits.getByRole('listitem')).toHaveCount(1);
 
+	// Only the others; ordered by amount, the bookings form one list.
+	const show = page.getByRole('navigation', { name: 'Buchungen anzeigen' });
+	await expect(show.getByRole('link', { name: /^Passend 1/ })).toBeVisible();
+	await show.getByRole('link', { name: /^Weitere/ }).click();
+	await expect(page).toHaveURL(/zeigen=weitere/);
+	await expect(fits).toHaveCount(0);
+	await expect(others).toContainText('Zeitschrift Bezahl');
+	await page.getByLabel('Sortieren nach').selectOption({ label: 'Größter Betrag' });
+	await expect(page).toHaveURL(/sortierung=betrag/);
+	const flat = page.getByRole('region', { name: 'Buchungen', exact: true });
+	await expect(flat).toContainText('Zeitschrift Bezahl');
+	await expect(flat.locator('[data-candidate="name"]')).toHaveCount(0);
+	// A period without bookings.
+	await page.getByLabel('Gebucht ab').fill(addDays(today, 1));
+	await expect(page.getByText('Keine Buchungen gefunden')).toBeVisible();
+	await page.getByRole('link', { name: 'Filter zurücksetzen' }).click();
+	await expect(page).not.toHaveURL(/zeigen=|von=/);
+	await page.getByLabel('Sortieren nach').selectOption({ label: 'Passende zuerst' });
+	await expect(fits.getByRole('listitem')).toHaveCount(1);
+
 	// Nothing ticked, nothing to assign.
 	const bar = page.getByRole('group', { name: 'Auswahl' });
 	await expect(bar).toContainText('Nichts ausgewählt');
 	await expect(bar.getByRole('button', { name: 'Zuordnen' })).toBeDisabled();
 	await fits.getByRole('button', { name: 'Alle auswählen' }).click();
 	await expect(bar).toContainText('Eine Buchung ausgewählt');
+	await expect(bar.locator('[data-selection-sum]')).toContainText(/zusammen\s−/);
 	await bar.getByRole('button', { name: 'Zuordnen' }).click();
 	await expect(page.getByRole('status')).toContainText(`Eine Buchung „${MUSIC}“ zugeordnet.`);
 	// It is gone from the list; the others stay.
