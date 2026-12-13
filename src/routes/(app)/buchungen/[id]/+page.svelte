@@ -30,6 +30,7 @@
 	import { resolve } from '$app/paths';
 	import { accountColorCss } from '#lib/colors.js';
 	import { formatEuro, formatEuroInput } from '#lib/money.js';
+	import { SOURCE_LABELS } from '#lib/booking-card.js';
 	import { formatDay } from '#lib/dates.js';
 	import { bookingTitle } from '#lib/booking-list.js';
 	import AltNameToggle from '#lib/components/AltNameToggle.svelte';
@@ -51,15 +52,6 @@
 				: booking.category.name
 			: 'Ohne Kategorie'
 	);
-	const SOURCE_LABELS: Record<string, string> = {
-		manual: 'Manuell erfasst',
-		import: 'Import',
-		adjustment: 'Anpassung',
-		provisional: 'Vorläufig aus Dauerposten',
-		interest: 'Zinsen (berechnet)',
-		goal: 'Umbuchung für Sparziel',
-		settlement: 'Kreditkartenabrechnung (berechnet)'
-	};
 
 	/** Splitting, tags, shared expense and logo: only where the booking has or allows them. */
 	const hasSorting = $derived(

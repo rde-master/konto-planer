@@ -9,8 +9,10 @@ import {
 	accounts,
 	bookingParts,
 	bookings,
+	cardSettlements,
 	categories,
 	counterpartyCategories,
+	goalTransfers,
 	importIgnores,
 	recurringItems,
 	type Booking
@@ -79,7 +81,105 @@ export type BookingSummary = Booking & {
 	recurringName: string | null;
 	/** Alternative name of that item: shown instead of the payee if the user wants it. */
 	altName: string | null;
+	/**
+	 * A transfer between own accounts (counter booking, transfer item, savings goal; not a card
+	 * statement): the name of the other account (also one the viewer cannot open), null if unknown.
+	 */
+	transfer: { otherAccount: string | null } | null;
 };
+
+type TransferSubject = Pick<
+	Booking,
+	'id' | 'accountId' | 'source' | 'counterBookingId' | 'recurringId'
+>;
+
+/**
+ * Which of the bookings are transfers between own accounts and the other account of each – like
+ * `transfer` in `reportBookings()`: a linked counter booking, an item of the kind transfer or a
+ * savings goal transfer; the two sides of a credit card statement are no transfer here.
+ */
+async function transfersOf(
+	rows: TransferSubject[]
+): Promise<Map<string, { otherAccount: string | null }>> {
+	const out = new Map<string, { otherAccount: string | null }>();
+	const candidates = rows.filter(
+		(b) =>
+			b.source !== 'settlement' &&
+			(b.source === 'goal' || b.counterBookingId !== null || b.recurringId !== null)
+	);
+	if (!candidates.length) return out;
+	const ids = candidates.map((b) => b.id);
+	const itemIds = [...new Set(candidates.map((b) => b.recurringId).filter((id) => id !== null))];
+	const counterIds = candidates.map((b) => b.counterBookingId).filter((id) => id !== null);
+	const [items, counters, goals, statements] = await Promise.all([
+		itemIds.length
+			? db
+					.select({
+						id: recurringItems.id,
+						accountId: recurringItems.accountId,
+						targetAccountId: recurringItems.targetAccountId
+					})
+					.from(recurringItems)
+					.where(and(inArray(recurringItems.id, itemIds), eq(recurringItems.kind, 'transfer')))
+			: [],
+		counterIds.length
+			? db
+					.select({ id: bookings.id, accountId: bookings.accountId })
+					.from(bookings)
+					.where(inArray(bookings.id, counterIds))
+			: [],
+		db
+			.select({
+				bookingId: goalTransfers.bookingId,
+				targetBookingId: goalTransfers.targetBookingId,
+				fromAccount: sql<
+					string | null
+				>`(select account_id from bookings where id = ${goalTransfers.bookingId})`,
+				toAccount: sql<
+					string | null
+				>`(select account_id from bookings where id = ${goalTransfers.targetBookingId})`
+			})
+			.from(goalTransfers)
+			.where(
+				or(inArray(goalTransfers.bookingId, ids), inArray(goalTransfers.targetBookingId, ids))
+			),
+		db
+			.select({ giro: cardSettlements.giroBookingId, card: cardSettlements.cardBookingId })
+			.from(cardSettlements)
+			.where(
+				or(inArray(cardSettlements.giroBookingId, ids), inArray(cardSettlements.cardBookingId, ids))
+			)
+	]);
+	const statement = new Set(statements.flatMap((s) => [s.giro, s.card]));
+	const itemById = new Map(items.map((i) => [i.id, i]));
+	const counterAccount = new Map(counters.map((c) => [c.id, c.accountId]));
+	const other = new Map<string, string | null>();
+	for (const b of candidates) {
+		if (statement.has(b.id)) continue;
+		const goal = goals.find((g) => g.bookingId === b.id || g.targetBookingId === b.id);
+		const item = b.recurringId ? itemById.get(b.recurringId) : undefined;
+		if (b.counterBookingId !== null)
+			other.set(b.id, counterAccount.get(b.counterBookingId) ?? null);
+		else if (item)
+			other.set(b.id, b.accountId === item.accountId ? item.targetAccountId : item.accountId);
+		else if (b.source === 'goal' || goal)
+			other.set(b.id, goal ? (goal.bookingId === b.id ? goal.toAccount : goal.fromAccount) : null);
+	}
+	const accountIds = [...new Set([...other.values()].filter((id) => id !== null))];
+	const names = new Map(
+		accountIds.length
+			? (
+					await db
+						.select({ id: accounts.id, name: accounts.name })
+						.from(accounts)
+						.where(inArray(accounts.id, accountIds))
+				).map((a) => [a.id, a.name])
+			: []
+	);
+	for (const [id, accountId] of other)
+		out.set(id, { otherAccount: accountId ? (names.get(accountId) ?? null) : null });
+	return out;
+}
 
 /** Names of recurring items by id. */
 async function recurringNames(
@@ -278,6 +378,7 @@ export async function listBookingsFor(
 	);
 	const overrides = await logoOverrides(rows.map(keyOf));
 	const names = await recurringNames(rows.map((b) => b.recurringId));
+	const transfers = await transfersOf(rows.slice(0, limit));
 	const periods = await importPeriods(rows.map((b) => b.accountId));
 	return {
 		bookings: rows.slice(0, limit).map((b) => {
@@ -303,7 +404,8 @@ export async function listBookingsFor(
 				canCategorize: categorizable(account, b),
 				counts: countsToBalance(account.openingDate, b.bookingDate),
 				recurringName: b.recurringId ? (names.get(b.recurringId)?.name ?? null) : null,
-				altName: b.recurringId ? (names.get(b.recurringId)?.altName ?? null) : null
+				altName: b.recurringId ? (names.get(b.recurringId)?.altName ?? null) : null,
+				transfer: transfers.get(b.id) ?? null
 			};
 		}),
 		more: rows.length > limit,
@@ -342,7 +444,8 @@ export async function getBookingFor(viewer: Viewer, id: string): Promise<Booking
 		canCategorize: categorizable(account, b),
 		counts: countsToBalance(account.openingDate, b.bookingDate),
 		recurringName: item?.name ?? null,
-		altName: item?.altName ?? null
+		altName: item?.altName ?? null,
+		transfer: (await transfersOf([b])).get(b.id) ?? null
 	};
 }
 

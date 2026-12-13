@@ -247,9 +247,52 @@ test('an expense paid by hand that becomes a transfer gets its receiving side', 
 	await expect(into).not.toContainText('vorläufig');
 	await expect(page.locator('[data-item-booking-missing]')).toHaveCount(0);
 	await page.goto(`/buchungen?q=${encodeURIComponent('Eingang vom Giro')}`);
+	const arrived = page
+		.getByRole('main')
+		.getByRole('link', { name: /40,00/ })
+		.filter({ hasText: HOUSE });
+	await expect(arrived).toHaveCount(1);
+	// Both sides of a transfer carry the symbol at the logo.
+	await expect(arrived.locator('[data-transfer-badge]')).toBeVisible();
+	await page.goto(`/buchungen?q=${CONVERTED}`);
 	await expect(
-		page.getByRole('main').getByRole('link', { name: /40,00/ }).filter({ hasText: HOUSE })
-	).toHaveCount(1);
+		page
+			.getByRole('main')
+			.getByRole('link', { name: new RegExp(`${CONVERTED}.*40,00`) })
+			.locator('[data-transfer-badge]')
+	).toBeVisible();
+});
+
+test.describe('on the desktop', () => {
+	test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
+
+	test('a booking shows its details on hover, the symbols say what they mean', async ({ page }) => {
+		await login(page, ADMIN);
+		await page.goto(`/buchungen?q=${CONVERTED}`);
+		const row = page
+			.getByRole('main')
+			.getByRole('link', { name: new RegExp(`${CONVERTED}.*40,00`) });
+		await row.hover();
+		const card = page.locator('[data-hover="card"]');
+		await expect(card).toBeVisible();
+		await expect(card).toContainText(CONVERTED);
+		await expect(card).toContainText(`auf ${HOUSE}`);
+		await expect(card).toContainText(GIRO);
+		await expect(card).toContainText('Klicken zum Bearbeiten');
+
+		// The symbol at the logo: a tip instead of the card.
+		await row.locator('[data-transfer-badge]').hover();
+		const tip = page.locator('[data-hover="tip"]');
+		await expect(tip).toBeVisible();
+		await expect(tip).toHaveText(`Umbuchung auf ${HOUSE}`);
+		await expect(card).toBeHidden();
+
+		// The dot of the category names it.
+		await page.goto(`/buchungen?q=${encodeURIComponent(ITEM)}`);
+		const dots = page.getByRole('main').locator('[data-category-dots]').first();
+		await dots.hover();
+		await expect(tip).toHaveText(`Kategorie: ${CATEGORY}`);
+	});
 });
 
 test('a user who may edit only the target account edits the transfer', async ({ page }) => {

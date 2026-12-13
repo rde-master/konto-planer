@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { bookingCard } from '#lib/booking-card.js';
+	import { hoverCard } from '#lib/hover.js';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import Page from '#lib/components/Page.svelte';
@@ -113,7 +115,21 @@
 			>
 				{#each m.bookings as b (b.id)}
 					{@const info = s.bookings[b.id]}
-					<li>
+					<li
+						use:hoverCard={() =>
+							bookingCard(
+								{
+									bookingDate: b.bookingDate,
+									amount: b.amount,
+									counterparty: info?.counterparty,
+									purpose: info?.purpose,
+									accountName: info?.accountName,
+									extra: info?.inherited ? [{ label: 'Tag', value: 'vom Dauerposten' }] : []
+								},
+								info ? bookingTitle(info, data.altNames.on) : 'Buchung',
+								false
+							)}
+					>
 						<a
 							href={resolve(`buchungen/${b.id}`)}
 							class="flex min-h-11 items-center gap-3 px-4 py-2 active:bg-fill"

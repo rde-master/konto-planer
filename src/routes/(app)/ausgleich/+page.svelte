@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { bookingCard } from '#lib/booking-card.js';
+	import { hoverCard } from '#lib/hover.js';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import HandCoins from '@lucide/svelte/icons/hand-coins';
@@ -132,7 +134,21 @@
 				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 			>
 				{#each o.expenses as e (e.bookingId)}
-					<li>
+					<li
+						use:hoverCard={() =>
+							bookingCard(
+								{
+									bookingDate: e.date,
+									amount: -Math.abs(e.amount),
+									extra: [
+										{ label: 'Bezahlt von', value: e.payerName },
+										...(e.own ? [{ label: 'Dein Anteil', value: formatEuro(e.own) }] : [])
+									]
+								},
+								(data.altNames.on && e.altName) || e.label,
+								e.visible ? false : null
+							)}
+					>
 						{#snippet body()}
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-[17px]">

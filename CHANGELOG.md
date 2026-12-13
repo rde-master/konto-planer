@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.119.0] – Umbuchungen erkennbar, Details beim Darüberfahren
+
+### Neu
+
+- **Umbuchungs-Symbol**: Das kleine Symbol rechts unten am Logo zeigt jetzt **Umbuchungen** zwischen deinen Konten an – auf beiden Seiten und auch bei Umbuchungen für Sparziele. Zahlungen von Dauerposten erkennst du weiter an der blauen Hinterlegung mit dem Streifen links
+- **Details beim Darüberfahren (Computer)**: Verweilst du mit der Maus auf einer Buchung, zeigt eine Kachel Tag, Konto, Umbuchung, Kategorie, Empfänger, Verwendungszweck, Dauerposten, Herkunft und den Abgleich mit der Bank – mit dem Hinweis, was ein Klick tut. Das gilt in allen Listen mit einzelnen Buchungen
+- **Hinweise an Symbol und Punkt**: Über dem Umbuchungs-Symbol steht, auf welches oder von welchem Konto umgebucht wurde, über dem farbigen Punkt der Name der Kategorie
+
 ## [0.118.0] – Buchungen zuordnen mit Filtern und Sortierung
 
 ### Neu

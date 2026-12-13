@@ -10,7 +10,9 @@
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import SlidersHorizontal from '@lucide/svelte/icons/sliders-horizontal';
 	import X from '@lucide/svelte/icons/x';
-	import Repeat from '@lucide/svelte/icons/repeat';
+	import ArrowLeftRight from '@lucide/svelte/icons/arrow-left-right';
+	import { bookingCard, categoryTip, transferTip } from '#lib/booking-card.js';
+	import { hoverCard, tooltip } from '#lib/hover.js';
 	import Tags from '@lucide/svelte/icons/tags';
 	import FormField from '#lib/components/FormField.svelte';
 	import SegmentedField from '#lib/components/SegmentedField.svelte';
@@ -318,7 +320,14 @@
 				{#each group.items as b (b.id)}
 					{@const Icon = b.amount > 0 ? ArrowDownLeft : ArrowUpRight}
 					{@const dots = categoryDots(b)}
-					<li>
+					<li
+						use:hoverCard={() =>
+							bookingCard(
+								{ ...b, accountName: b.account.name },
+								title(b),
+								b.canEdit || b.canCategorize || b.canTag
+							)}
+					>
 						<a
 							href={resolve(`buchungen/${b.id}`)}
 							class={[
@@ -330,10 +339,12 @@
 							data-recurring={b.recurringName !== null ? '' : undefined}
 						>
 							{#if dots.length}
+								<!-- The padding makes the dots easier to point at (tip: the category). -->
 								<span
-									class="absolute top-1.5 left-1.5 flex gap-0.5"
+									class="absolute top-0.5 left-0.5 flex gap-0.5 p-1"
 									aria-hidden="true"
 									data-category-dots
+									use:tooltip={categoryTip(b.category, b.parts)}
 								>
 									{#each dots as color (color)}
 										<span
@@ -354,15 +365,16 @@
 										<Icon class="size-5" strokeWidth={2.2} />
 									</span>
 								{/if}
-								{#if b.recurringName !== null}
-									<!-- The symbol of the recurring items (menu) at the bottom right of the logo; the
-									     second line names the item. -->
+								{#if b.transfer}
+									<!-- Transfers between own accounts: the two arrows at the bottom right of the
+									     logo (recurring items are tinted with a stripe instead). -->
 									<span
 										class="absolute -right-1 -bottom-1 grid size-[18px] place-items-center rounded-full bg-accent text-white ring-2 ring-card"
 										aria-hidden="true"
-										data-recurring-badge
+										data-transfer-badge
+										use:tooltip={transferTip({ amount: b.amount, transfer: b.transfer })}
 									>
-										<Repeat class="size-3" strokeWidth={2.75} />
+										<ArrowLeftRight class="size-3" strokeWidth={2.75} />
 									</span>
 								{/if}
 							</span>

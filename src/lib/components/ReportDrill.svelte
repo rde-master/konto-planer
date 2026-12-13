@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { bookingCard } from '#lib/booking-card.js';
+	import { hoverCard } from '#lib/hover.js';
 	import { resolve } from '$app/paths';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Sheet from '#lib/components/Sheet.svelte';
@@ -90,7 +92,20 @@
 						class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 					>
 						{#each result.entries as e (e.id)}
-							<li>
+							<li
+								use:hoverCard={() =>
+									bookingCard(
+										{
+											bookingDate: e.date,
+											amount: e.amount,
+											accountName: e.account,
+											extra:
+												e.whole !== null ? [{ label: 'Ganze Buchung', value: signed(e.whole) }] : []
+										},
+										e.title,
+										false
+									)}
+							>
 								<a
 									href={resolve(`buchungen/${e.id}`)}
 									class="flex min-h-11 items-center gap-3 px-4 py-2 active:bg-fill"
