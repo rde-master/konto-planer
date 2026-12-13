@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { bookingCard } from '#lib/booking-card.js';
+	import { hoverCard } from '#lib/hover.js';
 	import { onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { enhance } from '$app/forms';
@@ -99,7 +101,19 @@
 				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 			>
 				{#each view.missing as m (m.id)}
-					<li>
+					<li
+						use:hoverCard={() =>
+							bookingCard(
+								{
+									bookingDate: m.date,
+									amount: m.amount,
+									source: 'provisional',
+									accountName: view.account.name
+								},
+								m.label,
+								true
+							)}
+					>
 						<a
 							href={resolve(`buchungen/${m.id}`)}
 							class="flex min-h-11 items-center gap-3 px-4 py-2.5 active:bg-fill"

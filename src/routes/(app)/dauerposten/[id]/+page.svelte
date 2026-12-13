@@ -23,6 +23,8 @@
 	import TagEditor from '#lib/components/TagEditor.svelte';
 	import Logo from '#lib/components/Logo.svelte';
 	import BankMark from '#lib/components/BankMark.svelte';
+	import { bookingCard } from '#lib/booking-card.js';
+	import { hoverCard } from '#lib/hover.js';
 	import LogoPicker from '#lib/components/LogoPicker.svelte';
 	import { accountColorCss } from '#lib/colors.js';
 	import { formatEuro, formatEuroInput, parseEuro } from '#lib/money.js';
@@ -559,11 +561,22 @@
 									role="cell"
 								>
 									{#if b}
+										{@const other = i === 0 ? pair.in : pair.out}
 										<svelte:element
 											this={b.linked ? 'a' : 'div'}
 											href={b.linked ? resolve(`buchungen/${b.id}`) : undefined}
 											class={['block min-h-14 px-4 py-2', b.linked && 'active:bg-fill']}
 											data-item-booking={b.side}
+											use:hoverCard={() =>
+												bookingCard(
+													{
+														...b,
+														recurringName: item.name,
+														transfer: { otherAccount: other?.accountName ?? null }
+													},
+													b.counterparty ?? b.purpose ?? item.name,
+													b.linked ? false : null
+												)}
 										>
 											<span class="flex items-center gap-2">
 												<span
@@ -630,6 +643,12 @@
 								this={b.linked ? 'a' : 'div'}
 								href={b.linked ? resolve(`buchungen/${b.id}`) : undefined}
 								class={['flex min-h-14 items-center gap-3 px-4 py-2', b.linked && 'active:bg-fill']}
+								use:hoverCard={() =>
+									bookingCard(
+										{ ...b, recurringName: item.name },
+										b.counterparty ?? b.purpose ?? item.name,
+										b.linked ? false : null
+									)}
 							>
 								<span class="min-w-0 flex-1">
 									<span class="block truncate text-[17px]">{formatDay(b.bookingDate)}</span>

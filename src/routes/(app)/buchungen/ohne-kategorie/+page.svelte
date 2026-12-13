@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { bookingCard } from '#lib/booking-card.js';
+	import { hoverCard } from '#lib/hover.js';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import CircleCheck from '@lucide/svelte/icons/circle-check';
@@ -230,7 +232,25 @@
 				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 			>
 				{#each data.items as b (b.id)}
-					<li>
+					<li
+						use:hoverCard={() =>
+							bookingCard(
+								{
+									...b,
+									category: null,
+									extra: [
+										...(b.bankCategory
+											? [{ label: 'Kategorie der Bank', value: b.bankCategory }]
+											: []),
+										...(b.suggestion
+											? [{ label: 'Vorschlag', value: categoryLabel(b.suggestion.categoryId) }]
+											: [])
+									]
+								},
+								b.title,
+								'Klicken zum Einordnen'
+							)}
+					>
 						<a
 							href={resolve(`buchungen/${b.id}`)}
 							onclick={(e) => show(b, e)}

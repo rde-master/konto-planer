@@ -351,6 +351,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.116.0 | Reiter „Buchungen“ am Dauerposten: Abgleich-Zeichen (Haken, Kreuz, Fragezeichen) je Buchung; Umbuchungen zeigen immer beide Seiten (auch auf nicht sichtbaren Konten, ohne Link); fehlende Seite einer Umbuchung wird vorläufig nachgebucht (aus den manuellen Tests) |
 | 0.117.0 | Umbuchungen im Reiter „Buchungen“ paarweise (Ausgang links, Eingang rechts, `transferPairs()`); frühere Zahlungen ohne Fälligkeit bekommen eine gebuchte Fälligkeit und ihre Gegenseite (vorhandene Buchung: Gegenbuchung oder genauer Betrag ±3 Tage, sonst vorläufig) (aus den manuellen Tests) |
 | 0.118.0 | Buchungen zuordnen: Filter Alle/Passend/Weitere, Sortierung (passend, neueste, älteste, Betrag), Zeitraum, Konto bei Umbuchungen, Summe der Auswahl; „Buchung suchen“ an der fehlenden Seite einer Umbuchung (aus den manuellen Tests) |
+| 0.119.0 | Buchungslisten: Symbol am Logo kennzeichnet Umbuchungen (statt Dauerposten), am Desktop Hinweise beim Darüberfahren über Symbol und Kategorie-Punkt und eine Kachel mit allen wichtigen Angaben je Buchung (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.
