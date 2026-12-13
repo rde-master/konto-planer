@@ -12,9 +12,9 @@ test.describe.configure({ mode: 'serial' });
 
 const ADMIN = { username: 'erika', password: 'sehr-geheim-123' };
 const GIRO = 'Paargiro';
-const GIRO_IBAN = 'DE93123456780009990021';
+const GIRO_IBAN = 'DE38123456780009990041';
 const HOUSE = 'Paarhaus';
-const HOUSE_IBAN = 'DE66123456780009990022';
+const HOUSE_IBAN = 'DE11123456780009990042';
 const PAYEE = 'Hauskasse Muster';
 const today = todayBerlin();
 
