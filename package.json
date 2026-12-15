@@ -47,7 +47,7 @@
 		"prettier-plugin-svelte": "^4.1.1",
 		"prettier-plugin-tailwindcss": "^0.8.1",
 		"sharp": "^0.35.5",
-		"smtp-server": "3.13.6",
+		"smtp-server": "3.21.12",
 		"svelte": "^5.57.3",
 		"svelte-check": "^4.7.8",
 		"tailwindcss": "^4.3.5",
