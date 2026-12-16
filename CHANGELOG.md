@@ -2,11 +2,17 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
-## [0.120.1] – Sicherheitsupdate für den E-Mail-Versand
+## [0.120.2] – Sicherheitsupdate für den E-Mail-Versand
 
 ### Behoben
 
 - Die Bibliothek für den E-Mail-Versand (nodemailer) ist auf eine Version mit geschlossenen Sicherheitslücken aktualisiert. Für dich ändert sich nichts
+
+## [0.120.1] – Sicherheitsupdate
+
+### Behoben
+
+- Eine Hilfsbibliothek (minimatch) wurde auf eine Version mit geschlossener Sicherheitslücke aktualisiert. Für dich ändert sich nichts
 
 ## [0.120.0] – Dauerposten aus einer Umbuchung
 
