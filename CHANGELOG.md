@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.120.3] – Sicherheitsupdate für Entwicklungswerkzeuge
+
+### Behoben
+
+- Eine Hilfsbibliothek der Entwicklungswerkzeuge (cross-spawn) ist auf eine Version mit geschlossenen Sicherheitslücken aktualisiert. Für dich ändert sich nichts
+
 ## [0.120.2] – Sicherheitsupdate für den E-Mail-Versand
 
 ### Behoben
