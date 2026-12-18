@@ -1,6 +1,6 @@
 {
 	"name": "konto-planer",
-	"version": "0.120.3",
+	"version": "0.120.4",
 	"private": true,
 	"type": "module",
 	"imports": {
