@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.120.4] – Sicherheitsupdate
+
+### Behoben
+
+- Eine Bibliothek, die beim Bauen der App verwendet wird (esbuild), wurde auf eine Version mit geschlossener Sicherheitslücke aktualisiert. An der Bedienung ändert sich nichts
+
 ## [0.120.3] – Sicherheitsupdate für Entwicklungswerkzeuge
 
 ### Behoben
