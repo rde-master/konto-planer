@@ -2,11 +2,17 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
-## [0.120.2] – Sicherheitsupdate
+## [0.120.3] – Sicherheitsupdate
 
 ### Behoben
 
 - Eine Bibliothek, die beim Bauen der App verwendet wird (esbuild), wurde auf eine Version mit geschlossener Sicherheitslücke aktualisiert. An der Bedienung ändert sich nichts
+
+## [0.120.2] – Sicherheitsupdate für den E-Mail-Versand
+
+### Behoben
+
+- Die Bibliothek für den E-Mail-Versand (nodemailer) ist auf eine Version mit geschlossenen Sicherheitslücken aktualisiert. Für dich ändert sich nichts
 
 ## [0.120.1] – Sicherheitsupdate
 
