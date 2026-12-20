@@ -181,7 +181,7 @@ test('a transfer with another amount is assigned by hand, both sides at once', a
 	await openTab(page, 'Aktionen');
 	await page.getByRole('button', { name: 'Dauerposten zuordnen' }).click();
 	const assign = page.getByRole('dialog', { name: 'Dauerposten zuordnen' });
-	await assign.getByLabel('Dauerposten').selectOption({ label: RATE });
+	await assign.getByText(RATE, { exact: true }).click();
 	await assign.getByRole('button', { name: 'Zuordnen' }).click();
 	await expect(assign).toBeHidden();
 	pairs = await openItem(page, RATE);

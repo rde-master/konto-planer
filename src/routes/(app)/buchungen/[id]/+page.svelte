@@ -11,6 +11,7 @@
 	import BookingFields from '#lib/components/BookingFields.svelte';
 	import FormField from '#lib/components/FormField.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
+	import PickerField from '#lib/components/PickerField.svelte';
 	import SplitSection from '#lib/components/SplitSection.svelte';
 	import TagEditor from '#lib/components/TagEditor.svelte';
 	import SharedSection from '#lib/components/SharedSection.svelte';
@@ -37,6 +38,10 @@
 	import Tabs from '#lib/components/Tabs.svelte';
 	import BankMark from '#lib/components/BankMark.svelte';
 	import { checkAdvice, pendingText } from '#lib/reconcile.js';
+	import { filterChoices, preselected } from '#lib/assign-options.js';
+	import { FIT_LABELS } from '#lib/assign-candidates.js';
+	import Search from '@lucide/svelte/icons/search';
+	import Check from '@lucide/svelte/icons/check';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -94,6 +99,15 @@
 	let savePending = $state(false);
 	let deleteOpen = $state(false);
 	let assignOpen = $state(false);
+	// "Dauerposten zuordnen": the likely item is chosen when the sheet opens.
+	let assignChoice = $state<string | null>(null);
+	let assignQuery = $state('');
+	const assignShown = $derived(filterChoices(data.assignOptions, assignQuery));
+	function openAssign() {
+		assignQuery = '';
+		assignChoice = preselected(data.assignOptions);
+		assignOpen = true;
+	}
 	let unassignOpen = $state(false);
 	let assignPending = $state(false);
 	let transferOpen = $state(false);
@@ -316,7 +330,7 @@
 			label="Dauerposten zuordnen"
 			icon={Link2}
 			iconColor="bg-[#ff9500]"
-			onclick={() => (assignOpen = true)}
+			onclick={openAssign}
 		/>
 	{/if}
 	{#if data.ruleOptions.length}
@@ -519,7 +533,7 @@
 						bind:this={categoryForm}
 						class="block"
 					>
-						<SelectField
+						<PickerField
 							label="Kategorie"
 							name="categoryId"
 							options={[{ value: '', label: 'Ohne Kategorie' }]}
@@ -878,7 +892,7 @@
 							/>
 						</li>
 					{/each}
-					<SelectField
+					<PickerField
 						label="Kategorie"
 						name="categoryId"
 						options={[{ value: '', label: 'Bitte wählen' }]}
@@ -910,12 +924,86 @@
 		title="Dauerposten zuordnen"
 		confirmLabel="Zuordnen"
 		formId="assign-form"
-		confirmDisabled={assignPending}
+		confirmDisabled={assignPending || !assignChoice}
+		large
 	>
 		<form id="assign-form" method="POST" action="?/assign" use:enhance={assignEnhance}>
-			<ul class="overflow-hidden rounded-[var(--radius-row)] bg-card">
-				<SelectField label="Dauerposten" name="recurringId" options={data.assignOptions} />
-			</ul>
+			{#if data.assignOptions.length > 6}
+				<div class="mb-3 flex items-center gap-2 rounded-[10px] bg-fill px-3">
+					<Search class="size-4 text-label-3" aria-hidden="true" />
+					<input
+						type="search"
+						bind:value={assignQuery}
+						aria-label="Dauerposten durchsuchen"
+						placeholder="Suchen"
+						onkeydown={(e) => {
+							if (e.key === 'Enter') e.preventDefault();
+						}}
+						class="min-w-0 flex-1 bg-transparent py-2 text-[17px] outline-none"
+					/>
+				</div>
+			{/if}
+			<fieldset>
+				<legend class="sr-only">Dauerposten</legend>
+				<ul
+					class="divide-y divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+					data-assign-options
+				>
+					{#each data.assignOptions as o (o.value)}
+						{@const shown = assignShown.includes(o)}
+						<li hidden={!shown}>
+							<label
+								class={[
+									'flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2.5 active:bg-fill',
+									assignChoice === o.value && 'bg-accent/10'
+								]}
+								data-assign-option={o.value}
+							>
+								<input
+									type="radio"
+									name="recurringId"
+									value={o.value}
+									aria-label={o.label}
+									bind:group={assignChoice}
+									required
+									class="sr-only"
+								/>
+								<span
+									class="size-3 shrink-0 rounded-full"
+									style:background-color={accountColorCss(o.color ?? 'gray')}
+									aria-hidden="true"
+								></span>
+								<span class="min-w-0 flex-1">
+									<span class="block truncate text-[17px]">{o.label}</span>
+									<span class="block truncate text-[13px] text-label-2">
+										{o.detail}{#if o.fit}
+											· <span class="text-accent">{FIT_LABELS[o.fit]}</span>{/if}
+									</span>
+								</span>
+								{#if o.amount !== null}
+									<span class="shrink-0 text-[15px] text-label-2 tabular">
+										{formatEuro(o.amount)}
+									</span>
+								{/if}
+								<span
+									class={[
+										'grid size-6 shrink-0 place-items-center rounded-full border-2',
+										assignChoice === o.value
+											? 'border-accent bg-accent text-accent-contrast'
+											: 'border-separator'
+									]}
+									aria-hidden="true"
+								>
+									{#if assignChoice === o.value}<Check class="size-4" />{/if}
+								</span>
+							</label>
+						</li>
+					{/each}
+				</ul>
+			</fieldset>
+			{#if !assignShown.length}
+				<p class="px-4 py-6 text-center text-[15px] text-label-2">Kein Dauerposten gefunden.</p>
+			{/if}
 			<p class="mt-1.5 px-4 text-[13px] text-label-2">
 				Die nächstgelegene offene Fälligkeit gilt damit als bezahlt; eine vorläufige Buchung dafür
 				wird entfernt. Die App merkt sich den Namen für den nächsten Import.

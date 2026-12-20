@@ -10,6 +10,7 @@
 	import Sheet from '#lib/components/Sheet.svelte';
 	import FormField from '#lib/components/FormField.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
+	import PickerField from '#lib/components/PickerField.svelte';
 	import SegmentedField from '#lib/components/SegmentedField.svelte';
 	import TextAreaField from '#lib/components/TextAreaField.svelte';
 	import { accountColorCss } from '#lib/colors.js';
@@ -255,7 +256,7 @@
 							error={errors?.targetAccountId}
 						/>
 					{/if}
-					<SelectField
+					<PickerField
 						label="Kategorie"
 						name="categoryId"
 						options={[{ value: '', label: 'Keine' }]}

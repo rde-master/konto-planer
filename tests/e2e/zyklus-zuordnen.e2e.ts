@@ -121,7 +121,7 @@ test('a booking is assigned at the booking and released again', async ({ page })
 	await openTab(page, 'Aktionen');
 	await page.getByRole('button', { name: 'Dauerposten zuordnen' }).click();
 	const assign = page.getByRole('dialog', { name: 'Dauerposten zuordnen' });
-	await assign.getByLabel('Dauerposten').selectOption({ label: 'Parkhaus Karte' });
+	await assign.getByText('Parkhaus Karte', { exact: true }).click();
 	await assign.getByRole('button', { name: 'Zuordnen' }).click();
 	await expect(assign).toBeHidden();
 	await expect(page.getByRole('status')).toContainText(

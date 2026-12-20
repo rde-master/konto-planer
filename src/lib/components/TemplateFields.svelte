@@ -1,6 +1,7 @@
 <script lang="ts">
 	import FormField from './FormField.svelte';
 	import SelectField from './SelectField.svelte';
+	import PickerField from './PickerField.svelte';
 	import SegmentedField from './SegmentedField.svelte';
 	import ToggleField from './ToggleField.svelte';
 	import type { TemplateFormValues } from '../templates.js';
@@ -19,7 +20,11 @@
 		values: TemplateFormValues;
 		errors?: Partial<Record<string, string>>;
 		accounts: { value: string; label: string }[];
-		categories: { label: string; options: { value: string; label: string }[] }[];
+		categories: {
+			label: string;
+			color?: string | null;
+			options: { value: string; label: string }[];
+		}[];
 		sharedLocked?: boolean;
 	} = $props();
 </script>
@@ -61,7 +66,7 @@
 		value={values.accountId ?? ''}
 		error={errors?.accountId}
 	/>
-	<SelectField
+	<PickerField
 		label="Kategorie"
 		name="categoryId"
 		options={[{ value: '', label: 'Keine' }]}
