@@ -353,6 +353,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.118.0 | Buchungen zuordnen: Filter Alle/Passend/Weitere, Sortierung (passend, neueste, älteste, Betrag), Zeitraum, Konto bei Umbuchungen, Summe der Auswahl; „Buchung suchen“ an der fehlenden Seite einer Umbuchung (aus den manuellen Tests) |
 | 0.119.0 | Buchungslisten: Symbol am Logo kennzeichnet Umbuchungen (statt Dauerposten), am Desktop Hinweise beim Darüberfahren über Symbol und Kategorie-Punkt und eine Kachel mit allen wichtigen Angaben je Buchung (aus den manuellen Tests) |
 | 0.120.0 | „Dauerposten daraus machen“ auch an Umbuchungen: Umbuchungs-Dauerposten zwischen beiden Konten, beide Seiten als erste Zahlung (aus den manuellen Tests) |
+| 0.121.0 | Umbuchungen zählen nicht als Ausgaben: Schalter „Umbuchungen mitzählen“ (je Benutzer gemerkt) auf Übersicht, Auswertungen, Budgets und Dauerposten (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.

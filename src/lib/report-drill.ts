@@ -1,6 +1,6 @@
 // The bookings behind a number of the reports ("Auswertungen"): tapping a category or a month
-// opens them in a sheet. Same rules as the reports themselves: transfers count (in a category
-// only where they leave), credit-card settlements not; split bookings count with the part in the
+// opens them in a sheet. Same rules as the reports themselves: transfers count if the user counts
+// them (in a category only where they leave), credit-card settlements not; split bookings count with the part in the
 // category.
 import { bookingTitle } from './booking-list.js';
 import { categoryShares } from './splits.js';

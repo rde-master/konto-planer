@@ -27,6 +27,7 @@ import {
 } from '#lib/server/payees.js';
 import { parsePayeeSort, parsePeriod, periodPresets, sortPayees } from '#lib/payees.js';
 import { formString } from '#lib/server/validation.js';
+import { countTransfers } from '#lib/server/transfer-prefs.js';
 import { addMonths } from '#lib/recurring.js';
 import { todayBerlin } from '#lib/dates.js';
 import { fail } from '@sveltejs/kit';
@@ -54,6 +55,8 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const view: View = VIEWS.find((v) => v === url.searchParams.get('ansicht')) ?? 'kategorien';
 	const accounts = await reportAccounts(user, url.searchParams.get('konto'));
 	const categories = await reportCategories();
+	// "Umbuchungen mitzählen": off leaves transfers between own accounts out of every figure.
+	const transfers = await countTransfers(user.id);
 	const base = { view, today, accounts: { value: accounts.value, options: accounts.options } };
 
 	if (view === 'kategorien') {
@@ -62,7 +65,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		const range = YEAR.test(period)
 			? { from: `${period}-01-01`, to: `${period}-12-31` }
 			: monthRange(period);
-		const rows = await reportBookings(accounts.ids, range.from, range.to);
+		const rows = await reportBookings(accounts.ids, range.from, range.to, transfers);
 		return {
 			...base,
 			period,
@@ -90,7 +93,12 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	}
 	if (view === 'einaus') {
 		const months = monthsBack(thisMonth, 12);
-		const rows = await reportBookings(accounts.ids, `${months[0]}-01`, monthRange(thisMonth).to);
+		const rows = await reportBookings(
+			accounts.ids,
+			`${months[0]}-01`,
+			monthRange(thisMonth).to,
+			transfers
+		);
 		return { ...base, inOut: inOutByMonth(rows, months) };
 	}
 	if (view === 'fixkosten') {
@@ -98,7 +106,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			...monthsBack(thisMonth, 12),
 			...monthsBack(addMonths(`${thisMonth}-01`, 11).slice(0, 7), 11)
 		];
-		const fixed = fixedCostsByMonth(await reportItems(user, accounts.ids), months);
+		const fixed = fixedCostsByMonth(await reportItems(user, accounts.ids, transfers), months);
 		const now = fixed.find((m) => m.month === thisMonth)!;
 		const names = new Map(categories.map((c) => [c.id, c.name]));
 		return {
@@ -119,15 +127,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 				.sort((a, b) => b.amount - a.amount)
 		};
 	}
-	if (view === 'kennzahlen') return { ...base, metrics: await metricsFor(user, today) };
+	if (view === 'kennzahlen') return { ...base, metrics: await metricsFor(user, today, transfers) };
 	if (view === 'vergleich') {
 		const current = Number(today.slice(0, 4));
 		const asked = Number(url.searchParams.get('jahr'));
 		const year = Number.isInteger(asked) && asked > 1990 && asked <= current ? asked : current;
 		const periods = comparisonPeriods(year, today);
 		const [now, before] = await Promise.all([
-			reportBookings(accounts.ids, periods.now.from, periods.now.to),
-			reportBookings(accounts.ids, periods.before.from, periods.before.to)
+			reportBookings(accounts.ids, periods.now.from, periods.now.to, transfers),
+			reportBookings(accounts.ids, periods.before.from, periods.before.to, transfers)
 		]);
 		const sum = (rows: typeof now) => {
 			let income = 0;
@@ -152,7 +160,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		};
 	}
 	if (view === 'preise') {
-		const items = await reportItems(user, accounts.ids);
+		const items = await reportItems(user, accounts.ids, transfers);
 		// A transfer's amount is no price; both of its sides would show twice.
 		return {
 			...base,
@@ -168,14 +176,19 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		Number.isInteger(askedYear) && askedYear > 1990 && askedYear < 2200
 			? askedYear
 			: Number(today.slice(0, 4));
-	const items = await reportItems(user, accounts.ids);
+	const items = await reportItems(user, accounts.ids, transfers);
 	const askedMonth = url.searchParams.get('monat');
 	const month =
 		askedMonth && MONTH.test(askedMonth) && askedMonth.startsWith(String(year)) ? askedMonth : null;
 	let heat = null;
 	if (month) {
 		const range = monthRange(month);
-		heat = dayHeat(month, await reportBookings(accounts.ids, range.from, range.to), items, today);
+		heat = dayHeat(
+			month,
+			await reportBookings(accounts.ids, range.from, range.to, transfers),
+			items,
+			today
+		);
 	}
 	return { ...base, year, calendar: yearCalendar(items, year), month, heat };
 };

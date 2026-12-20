@@ -49,11 +49,13 @@ export async function reportAccounts(viewer: Viewer, choice: string | null) {
  * accounts (goal transfers, linked counter bookings, transfer items – they count as expense and
  * income like any booking) and `settlement` of a credit card (never counts: the card's
  * purchases are the expenses; also when an import took the place of a computed side).
+ * `transfers` false leaves the transfers out ("Umbuchungen mitzählen" off).
  */
 export async function reportBookings(
 	ids: string[],
 	from: string,
-	to: string
+	to: string,
+	transfers = true
 ): Promise<DrillBooking[]> {
 	if (!ids.length) return [];
 	const rows = await db
@@ -85,7 +87,7 @@ export async function reportBookings(
 					)
 				)
 		: [];
-	return rows.map(({ b, kind, altName, accountName, settlement }) => ({
+	const all = rows.map(({ b, kind, altName, accountName, settlement }) => ({
 		id: b.id,
 		bookingDate: b.bookingDate,
 		amount: b.amount,
@@ -101,15 +103,20 @@ export async function reportBookings(
 		altName,
 		accountName
 	}));
+	return transfers ? all : all.filter((b) => !b.transfer);
 }
 
 /**
  * Active recurring items of the accounts as income and expenses: a transfer is an expense on
- * its source and income on its target (`itemSides()`).
+ * its source and income on its target (`itemSides()`); `transfers` false leaves them out.
  */
-export async function reportItems(viewer: Viewer, ids: string[]): Promise<FixedItem[]> {
+export async function reportItems(
+	viewer: Viewer,
+	ids: string[],
+	transfers = true
+): Promise<FixedItem[]> {
 	const items = (await listRecurringFor(viewer))
-		.filter((i) => !i.archivedAt)
+		.filter((i) => !i.archivedAt && (transfers || i.kind !== 'transfer'))
 		.map((i) => ({
 			id: i.id,
 			accountId: i.accountId,
@@ -153,8 +160,16 @@ export type Metrics = {
 	increases: PriceChange[];
 };
 
-/** Household metrics over all accounts the viewer sees (giro: income and costs; savings: saved). */
-export async function metricsFor(viewer: Viewer, today: string): Promise<Metrics> {
+/**
+ * Household metrics over all accounts the viewer sees (giro: income and costs; savings: saved).
+ * `transfers` ("Umbuchungen mitzählen") decides whether transfer items count as fixed costs and
+ * regular income; the savings rate always measures what went to the savings accounts.
+ */
+export async function metricsFor(
+	viewer: Viewer,
+	today: string,
+	transfers = true
+): Promise<Metrics> {
 	const all = (await listAccountsFor(viewer)).filter((a) => !a.archivedAt);
 	const giro = all.filter((a) => a.type !== 'sparbuch').map((a) => a.id);
 	const savings = all.filter((a) => a.type === 'sparbuch').map((a) => a.id);
@@ -163,7 +178,7 @@ export async function metricsFor(viewer: Viewer, today: string): Promise<Metrics
 	const from = `${months[0]}-01`;
 	const to = monthRange(thisMonth).to;
 	const [items, giroRows, savingsRows] = await Promise.all([
-		reportItems(viewer, giro),
+		reportItems(viewer, giro, transfers),
 		reportBookings(giro, from, to),
 		reportBookings(savings, from, to)
 	]);

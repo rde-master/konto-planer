@@ -1,5 +1,6 @@
 import type { Viewer } from './account-rules.js';
 import { altNamePrefs } from './alt-names.js';
+import { countTransfers } from './transfer-prefs.js';
 import { reportAccounts, reportBookings, reportCategories } from './reports.js';
 import {
 	drillEntries,
@@ -20,8 +21,9 @@ export async function drillFor(
 	const range = parseDrillRange(params);
 	if (!filter || !range) return null;
 	const accounts = await reportAccounts(viewer, params.get('konto'));
+	const transfers = await countTransfers(viewer.id);
 	const [rows, categories, alt] = await Promise.all([
-		reportBookings(accounts.ids, range.from, range.to),
+		reportBookings(accounts.ids, range.from, range.to, transfers),
 		reportCategories(),
 		altNamePrefs(viewer)
 	]);

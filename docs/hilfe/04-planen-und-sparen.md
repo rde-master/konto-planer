@@ -12,7 +12,7 @@ Bei Ausgaben kannst du **Vertragsdaten** hinterlegen: Laufzeit, Kündigungsfrist
 
 ## Budgets
 
-Unter **Budgets** legst du eine Monatsgrenze je Kategorie fest, für ein Konto oder alle. Nach dem Buchen zeigt die App, wie viel noch übrig ist; ab 80 % erscheint ein Hinweis auf der Übersicht. Umbuchungen mit dieser Kategorie zählen beim Konto mit, von dem sie abgehen.
+Unter **Budgets** legst du eine Monatsgrenze je Kategorie fest, für ein Konto oder alle. Nach dem Buchen zeigt die App, wie viel noch übrig ist; ab 80 % erscheint ein Hinweis auf der Übersicht. Umbuchungen zählen nicht mit; mit **Umbuchungen mitzählen** zählen Umbuchungen mit dieser Kategorie beim Konto, von dem sie abgehen.
 
 ## Sparziele und Rücklagen
 
@@ -51,7 +51,13 @@ Unter **Was wäre wenn** probierst du Änderungen aus, ohne echte Daten zu verä
 
 ## Auswertungen
 
-**Auswertungen** zeigen Ausgaben je Kategorie und je Empfänger, Ein- und Ausgaben je Monat, Fixkosten, Preisänderungen, einen Jahreskalender, den Jahresvergleich und Kennzahlen wie Fixkosten- und Sparquote. Umbuchungen zwischen eigenen Konten zählen wie jede andere Buchung: als Ausgabe beim Konto, von dem sie abgehen, und als Einnahme beim Konto, auf dem sie ankommen – mit ihrer Kategorie. Wählst du mehrere Konten, zählen beide Seiten. Nicht mit gezählt wird die Abbuchung einer Kreditkartenabrechnung, denn die Ausgaben sind schon die Umsätze der Karte. Die Sparquote rechnet weiter mit dem, was auf Sparbücher umgebucht wurde, geteilt durch die Einnahmen ohne Umbuchungen.
+**Auswertungen** zeigen Ausgaben je Kategorie und je Empfänger, Ein- und Ausgaben je Monat, Fixkosten, Preisänderungen, einen Jahreskalender, den Jahresvergleich und Kennzahlen wie Fixkosten- und Sparquote. Umbuchungen zwischen eigenen Konten sind keine Ausgaben und zählen nicht mit (siehe unten). Nicht mit gezählt wird die Abbuchung einer Kreditkartenabrechnung, denn die Ausgaben sind schon die Umsätze der Karte. Die Sparquote rechnet weiter mit dem, was auf Sparbücher umgebucht wurde, geteilt durch die Einnahmen ohne Umbuchungen.
+
+### Umbuchungen mitzählen
+
+Der Schalter **Umbuchungen mitzählen** steht auf der Übersicht, in den Auswertungen, bei den Budgets und bei den Dauerposten. Er ist zuerst aus: Geld, das du von einem deiner Konten auf ein anderes bringst, ist keine Ausgabe und keine Einnahme. Schaltest du ihn ein, zählt eine Umbuchung als Ausgabe beim Konto, von dem sie abgeht, und als Einnahme beim Konto, auf dem sie ankommt – mit ihrer Kategorie; wählst du mehrere Konten, zählen beide Seiten. Die App merkt sich die Wahl für dich und wendet sie überall an: Ausgaben nach Kategorie, Ein/Aus, Vergleich, Fixkosten und Fixkostenquote, Kalender, Budgets, Monatsbericht, die Summen und Kacheln der Dauerposten und die Fixkosten unter „Was wäre wenn“.
+
+Nicht betroffen sind Kontostände, Verfügbar, Mindestbestand und Vorschau (dort geht das Geld ja wirklich vom Konto ab), die Monatsübersicht der Kontoseite (sie zeigt alle Abbuchungen des Kontos und nennt die Umbuchungen eigens), der Finanzfluss (er zeigt Umbuchungen als Fluss zwischen den Konten) und die Sparquote.
 
 ### Buchungen hinter einer Zahl
 
@@ -62,7 +68,7 @@ Tippe auf eine Zahl, um zu sehen, woraus sie besteht. Ein Fenster zeigt dann die
 - **Vergleich**: die Buchungen einer Kategorie in beiden Zeiträumen untereinander.
 - **Fixkosten**: die Dauerposten einer Kategorie mit ihrem Monatsbetrag. Die Fixkosten werden aus den Dauerposten berechnet, nicht aus Buchungen.
 
-Ein Tipp auf eine Buchung öffnet sie. **In der Buchungsliste öffnen** zeigt dieselben Buchungen mit den Filtern der Buchungsliste. Umbuchungen zwischen deinen Konten stehen hier wie jede Ausgabe oder Einnahme; in einer Kategorie nur dort, wo sie abgehen.
+Ein Tipp auf eine Buchung öffnet sie. **In der Buchungsliste öffnen** zeigt dieselben Buchungen mit den Filtern der Buchungsliste. Umbuchungen zwischen deinen Konten stehen hier nur mit **Umbuchungen mitzählen** – dann wie jede Ausgabe oder Einnahme, in einer Kategorie nur dort, wo sie abgehen.
 
 Für **Empfänger** gibt es das Fenster nicht: Dort führt der Verweis an jedem Empfänger schon zu seinen Buchungen. Der **Kalender** zeigt die Zahlungen eines Tages, sobald du ihn antippst.
 

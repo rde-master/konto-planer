@@ -12,6 +12,7 @@ import { isValidDate } from './recurring-rules.js';
 import type { FieldErrors } from './validation.js';
 import { applyChanges, CHANGE_KINDS, WHATIF_INTERVALS, type Change } from '../whatif.js';
 import { fixedCostsByMonth, itemSides } from '../reports.js';
+import { countTransfers } from './transfer-prefs.js';
 import { parseEuro } from '../money.js';
 import { todayBerlin } from '../dates.js';
 
@@ -246,11 +247,12 @@ async function outcome(
 	today: string,
 	transform?: (items: RecurringSummary[]) => RecurringSummary[]
 ): Promise<Outcome> {
-	const [plans, f, items, transfers] = await Promise.all([
+	const [plans, f, items, transfers, counted] = await Promise.all([
 		plansFor(viewer, [account], new Map([[account.id, balance]]), transform),
 		forecastFor(viewer, account, balance, today, transform),
 		accountItems(viewer, account.id),
-		accountTransfers(viewer, account.id)
+		accountTransfers(viewer, account.id),
+		countTransfers(viewer.id)
 	]);
 	const plan = plans.get(account.id)!;
 	const own = transform ? transform(items).filter((i) => i.accountId === account.id) : items;
@@ -258,10 +260,12 @@ async function outcome(
 		available: plan.plan.available,
 		minimum: plan.plan.minimum,
 		cutoff: plan.cutoff.date,
-		// Transfers leaving the account are fixed costs, too (they cannot be changed here).
-		fixedCosts: fixedCostsByMonth(itemSides([...own, ...transfers], new Set([account.id])), [
-			today.slice(0, 7)
-		])[0].amount,
+		// Transfers leaving the account are fixed costs, too, if the user counts transfers ("Umbuchungen
+		// mitzählen"; they cannot be changed here).
+		fixedCosts: fixedCostsByMonth(
+			itemSides([...own, ...(counted ? transfers : [])], new Set([account.id])),
+			[today.slice(0, 7)]
+		)[0].amount,
 		lowest: f.lowest,
 		end: f.end
 	};

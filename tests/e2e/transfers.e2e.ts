@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openTab } from './reiter';
+import { setCountTransfers } from './transfer-toggle';
 
 // Runs after kategorien (user "nina"), lockout
 // (user "lena") and recurring (giro account "Alltagskonto").
@@ -59,6 +60,8 @@ test('setup: lena edits the source, nina only sees the target', async ({ page })
 
 test('lena transfers to an account she cannot see', async ({ page }) => {
 	await login(page, LENA.username, LENA.password);
+	// The sums of the list count the transfer only with "Umbuchungen mitzählen".
+	await setCountTransfers(page, true);
 	const sheet = await openCreateSheet(page);
 	await sheet.getByText('Umbuchung', { exact: true }).click();
 	// Transfers have a category but no payee, only standing order or manual payment.
@@ -96,6 +99,7 @@ test('lena transfers to an account she cannot see', async ({ page }) => {
 
 test('nina sees the transfer as incoming on her account, read-only', async ({ page }) => {
 	await login(page, NINA.username, NINA.password);
+	await setCountTransfers(page, true);
 	await page.goto('/dauerposten?konto=alle');
 	await expect(group(page, SOURCE)).toHaveCount(0);
 	const row = group(page, TARGET).getByRole('link', { name: /Sparrate/ });

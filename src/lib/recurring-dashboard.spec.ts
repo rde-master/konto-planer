@@ -99,6 +99,13 @@ describe('overallTotals', () => {
 		expect([t.expense, t.income, t.net]).toEqual([5000, 5000, 0]);
 	});
 
+	it('leaves transfers out when they do not count', () => {
+		const t = overallTotals(items, TODAY, false);
+		expect([t.expense, t.income]).toEqual([98400, 300000]);
+		// The transfers still run.
+		expect(t.running).toBe(7);
+	});
+
 	it('has no quota without income', () => {
 		expect(overallTotals([item({})], TODAY).quota).toBeNull();
 	});
@@ -160,6 +167,21 @@ describe('accountTotals', () => {
 	it('keeps the card on its own when the settlement account is not visible', () => {
 		const totals = accountTotals(cardItems, TODAY, [visible[1]]);
 		expect(totals.map((a) => [a.id, a.expense, a.cards.length])).toEqual([['k', 2299, 0]]);
+	});
+});
+
+describe('accountTotals without transfers', () => {
+	it('counts the transfers as items but not in the sums', () => {
+		const [g, s] = accountTotals(items, TODAY, [], false);
+		expect(g).toMatchObject({ expense: 98400, transferOut: 0, net: 300000 - 98400, count: 9 });
+		expect(s).toMatchObject({ income: 0, transferIn: 0, count: 1 });
+	});
+});
+
+describe('categoryTotals without transfers', () => {
+	it('has no entry "Umbuchungen" and no income from transfers', () => {
+		expect(categoryTotals(items, 'expense', TODAY, false).some((c) => c.transfer)).toBe(false);
+		expect(categoryTotals(items, 'income', TODAY, false).map((c) => c.amount)).toEqual([300000]);
 	});
 });
 

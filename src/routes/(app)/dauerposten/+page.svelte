@@ -18,6 +18,7 @@
 	import BarChart from '#lib/components/BarChart.svelte';
 	import Page from '#lib/components/Page.svelte';
 	import AltNameToggle from '#lib/components/AltNameToggle.svelte';
+	import TransferToggle from '#lib/components/TransferToggle.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import RecurringFields from '#lib/components/RecurringFields.svelte';
 	import RecurringDashboard from '#lib/components/RecurringDashboard.svelte';
@@ -189,7 +190,7 @@
 	const tilesView = $derived(listView && view === 'categories');
 	/** Account the chart and the tiles look from (null: every account, transfers on both sides). */
 	const viewAccount = $derived(listAccount?.id ?? null);
-	const outlook = $derived(dueOutlook(active, viewAccount, today));
+	const outlook = $derived(dueOutlook(active, viewAccount, today, 12, data.countTransfers));
 	const outlookSum = $derived({
 		expense: outlook.reduce((s, m) => s + m.expense, 0),
 		income: outlook.reduce((s, m) => s + m.income, 0)
@@ -198,12 +199,14 @@
 	/** Credit cards debited from the account, as on its card in the overview (not when filtered). */
 	const cards = $derived(
 		listAccount && !filtered
-			? (accountTotals(data.items, today, data.dashboardAccounts).find(
+			? (accountTotals(data.items, today, data.dashboardAccounts, data.countTransfers).find(
 					(a) => a.id === listAccount.id
 				)?.cards ?? [])
 			: []
 	);
-	const tileGroups = $derived(categoryTiles(active, viewAccount, today, cards));
+	const tileGroups = $derived(
+		categoryTiles(active, viewAccount, today, cards, data.countTransfers)
+	);
 	const SIDE_LABELS: Record<TileSide, string> = {
 		expense: 'Ausgaben',
 		income: 'Einnahmen'
@@ -253,10 +256,14 @@
 		return Object.values(byAccount)
 			.sort((a, b) => a.account.name.localeCompare(b.account.name, 'de'))
 			.map((g) => {
+				// "Umbuchungen mitzählen" off: transfers are listed but not summed up.
+				const summed = data.countTransfers
+					? g.entries
+					: g.entries.filter((e) => e.item.kind !== 'transfer');
 				// `|| 0`: no expenses must not read as "−0,00 €".
-				const expense = -total(g.entries.filter((e) => e.effect < 0)) || 0;
-				const income = total(g.entries.filter((e) => e.effect > 0));
-				const runningEntries = g.entries.filter((e) => running(e.item));
+				const expense = -total(summed.filter((e) => e.effect < 0)) || 0;
+				const income = total(summed.filter((e) => e.effect > 0));
+				const runningEntries = summed.filter((e) => running(e.item));
 				return {
 					...g,
 					// By default running items first by next due date, ended ones last.
@@ -530,7 +537,13 @@
 	{/if}
 
 	{#if data.items.length && !listView}
-		<RecurringDashboard items={data.items} accounts={data.dashboardAccounts} {today} />
+		<TransferToggle on={data.countTransfers} show={data.items.some((i) => i.kind === 'transfer')} />
+		<RecurringDashboard
+			items={data.items}
+			accounts={data.dashboardAccounts}
+			{today}
+			transfers={data.countTransfers}
+		/>
 	{:else if data.items.length}
 		<form
 			method="GET"
@@ -617,6 +630,7 @@
 				)}
 			</div>
 		</form>
+		<TransferToggle on={data.countTransfers} show={active.some((i) => i.kind === 'transfer')} />
 		{#if outlook.some((m) => m.expense || m.income)}
 			<section class="kp-span mb-6" aria-label="Die nächsten 12 Monate">
 				<h2 class="mb-1.5 px-4 text-[13px] text-label-2 uppercase">Die nächsten 12 Monate</h2>
@@ -727,7 +741,10 @@
 			<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
 				{#each group.tiles as tile (tile.key)}
 					{@const name = tile.name ?? 'Ohne Kategorie'}
-					{@const percent = group.total ? Math.round((tile.amount / group.total) * 100) : 0}
+					{@const percent =
+						group.total && tile.counted !== false
+							? Math.round((tile.amount / group.total) * 100)
+							: 0}
 					{@const subs = tile.subs.some((s) => s.name !== null) ? tile.subs : []}
 					<li>
 						<a
@@ -789,16 +806,22 @@
 									{/each}
 								</span>
 							{/if}
-							<span class="mt-auto flex items-center gap-2 pt-2" aria-hidden="true">
-								<span class="h-1.5 flex-1 overflow-hidden rounded-full bg-fill">
-									<span
-										class="block h-full rounded-full"
-										style:width="{percent}%"
-										style:background-color={accountColorCss(tile.color)}
-									></span>
+							{#if tile.counted === false}
+								<span class="mt-auto pt-2 text-[12px] text-label-2" data-tile-not-counted>
+									zählt nicht mit
 								</span>
-								<span class="text-[12px] text-label-2 tabular">{percent} %</span>
-							</span>
+							{:else}
+								<span class="mt-auto flex items-center gap-2 pt-2" aria-hidden="true">
+									<span class="h-1.5 flex-1 overflow-hidden rounded-full bg-fill">
+										<span
+											class="block h-full rounded-full"
+											style:width="{percent}%"
+											style:background-color={accountColorCss(tile.color)}
+										></span>
+									</span>
+									<span class="text-[12px] text-label-2 tabular">{percent} %</span>
+								</span>
+							{/if}
 						</a>
 					</li>
 				{/each}

@@ -7,6 +7,7 @@ import { getSettings } from '#lib/server/settings.js';
 import { itemLogos } from '#lib/server/logos.js';
 import { metricsFor } from '#lib/server/reports.js';
 import { budgetsFor } from '#lib/server/budgets.js';
+import { countTransfers } from '#lib/server/transfer-prefs.js';
 import { listRules, missingPayments } from '#lib/server/notify.js';
 import { openPayments } from '#lib/due.js';
 import { cancelSoon, contractStatus } from '#lib/contracts.js';
@@ -97,11 +98,13 @@ export const load: PageServerLoad = async ({ locals }) => {
 		})
 		.sort((a, b) => (a.deadline ?? '').localeCompare(b.deadline ?? ''));
 
-	const metrics = accounts.length ? await metricsFor(user, today) : null;
+	// "Umbuchungen mitzählen": off leaves transfers out of the metrics and charts.
+	const countAll = await countTransfers(user.id);
+	const metrics = accounts.length ? await metricsFor(user, today, countAll) : null;
 	// Budgets from 80 % on.
 	// All budgets of the month (rings); those from 80 % on are marked.
 	const budgets = await budgetsFor(user, today.slice(0, 7));
-	const charts = await dashboardCharts(accounts, balances, plans, active, today);
+	const charts = await dashboardCharts(accounts, balances, plans, active, today, countAll);
 	// Expected payments not confirmed by an import (tolerance from the notification rule).
 	const rules = await listRules();
 	const tolerance = rules.find((r) => r.type === 'payment_missing')?.toleranceDays ?? 3;

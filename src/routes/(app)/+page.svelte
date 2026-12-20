@@ -20,6 +20,7 @@
 	import BankMark from '#lib/components/BankMark.svelte';
 	import CopyButton from '#lib/components/CopyButton.svelte';
 	import { amountForCopy, ibanForCopy } from '#lib/copy.js';
+	import TransferToggle from '#lib/components/TransferToggle.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -477,6 +478,9 @@
 			</section>
 		{/if}
 
+		{#if data.charts}
+			<TransferToggle on={data.countTransfers} class="mb-8" />
+		{/if}
 		{#if data.charts && data.charts.expenses.slices.length}
 			{@const e = data.charts.expenses}
 			<section class="mb-8" aria-label="Ausgaben nach Kategorie">

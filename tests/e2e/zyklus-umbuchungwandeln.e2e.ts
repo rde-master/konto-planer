@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { openTab } from './reiter';
+import { setCountTransfers } from './transfer-toggle';
 import { todayBerlin } from '../../src/lib/dates';
 import { addDays } from '../../src/lib/recurring';
 
@@ -78,7 +79,9 @@ test('an expense becomes a transfer and back; the bookings follow', async ({ pag
 	await form.getByRole('button', { name: 'Sichern' }).click();
 	await expect(page.getByText('Änderungen gesichert.')).toBeVisible();
 
-	// One item, at both accounts: an expense where the money leaves, income where it arrives.
+	// One item, at both accounts: an expense where the money leaves, income where it arrives
+	// (with "Umbuchungen mitzählen"; switched off again at the end).
+	await setCountTransfers(page, true);
 	await page.goto('/dauerposten');
 	const from = page.getByRole('link', { name: `${FROM}: 1 Dauerposten` });
 	const to = page.getByRole('link', { name: `${TO}: 1 Dauerposten` });
@@ -108,6 +111,7 @@ test('an expense becomes a transfer and back; the bookings follow', async ({ pag
 	await expect(await bookingsOf(page, TO)).toHaveCount(0);
 	await expect(await bookingsOf(page, FROM)).toHaveCount(1);
 
+	await setCountTransfers(page, false);
 	// Done: archived, so later tests do not see the accounts.
 	for (const name of [FROM, TO]) {
 		await page.goto('/konten');
