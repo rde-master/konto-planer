@@ -37,7 +37,7 @@
 	function monthHref(m: { from: string; to: string }) {
 		const query = filterQuery({
 			...EMPTY_FILTER,
-			accountId: data.account.id,
+			accountIds: [data.account.id],
 			from: m.from,
 			to: m.to,
 			direction: 'out'

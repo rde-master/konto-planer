@@ -8,7 +8,8 @@ export type Direction = (typeof DIRECTIONS)[number];
 export type BookingFilter = {
 	/** Text in payee, purpose, IBAN or bank booking text. */
 	text: string;
-	accountId: string | null;
+	/** Chosen accounts (`konto` repeated in the URL); empty = every visible account. */
+	accountIds: string[];
 	from: string | null;
 	to: string | null;
 	/** Absolute amounts in cents (sign ignored). */
@@ -23,7 +24,7 @@ export type BookingFilter = {
 
 export const EMPTY_FILTER: BookingFilter = {
 	text: '',
-	accountId: null,
+	accountIds: [],
 	from: null,
 	to: null,
 	min: null,
@@ -76,7 +77,9 @@ export function parseFilter(
 	const id = (value: string | null, set: Set<string>) => (value && set.has(value) ? value : null);
 	return {
 		text: (get('text') ?? '').trim().slice(0, 100),
-		accountId: id(get('accountId'), known.accountIds),
+		accountIds: [
+			...new Set(params.getAll(PARAMS.accountId).filter((v) => known.accountIds.has(v)))
+		],
 		from,
 		to,
 		min,
@@ -92,7 +95,7 @@ export function parseFilter(
 export function filterQuery(f: BookingFilter, extra: Record<string, string> = {}): string {
 	const p = new URLSearchParams();
 	if (f.text) p.set(PARAMS.text, f.text);
-	if (f.accountId) p.set(PARAMS.accountId, f.accountId);
+	for (const id of f.accountIds) p.append(PARAMS.accountId, id);
 	if (f.from) p.set(PARAMS.from, f.from);
 	if (f.to) p.set(PARAMS.to, f.to);
 	if (f.min !== null) p.set(PARAMS.min, formatEuroInput(f.min));

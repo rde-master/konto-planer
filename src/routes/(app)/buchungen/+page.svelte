@@ -35,6 +35,7 @@
 	import Logo from '#lib/components/Logo.svelte';
 	import { bookingTitle, categoryDots, recurringNote, serviceNote } from '#lib/booking-list.js';
 	import AltNameToggle from '#lib/components/AltNameToggle.svelte';
+	import AccountChips from '#lib/components/AccountChips.svelte';
 	import { takeFab } from '#lib/fab.svelte.js';
 	import { formatEuro } from '#lib/money.js';
 	import { dayLabel, todayBerlin } from '#lib/dates.js';
@@ -114,8 +115,8 @@
 		void gotoReplace(q ? resolve(`buchungen?${q}`) : resolve('buchungen'), { reset: false });
 	}
 
-	function filter(accountId: string) {
-		go({ ...data.filter, accountId: accountId || null });
+	function filter(accountIds: string[]) {
+		go({ ...data.filter, accountIds });
 	}
 
 	const moreQuery = $derived(query(data.filter, { anzahl: String(data.limit + 100) }));
@@ -156,7 +157,6 @@
 		const pairs: string[] = [];
 		for (const [k, val] of [
 			['q', data.filter.text],
-			['konto', data.filter.accountId],
 			['von', v('von')],
 			['bis', v('bis')],
 			['min', v('min')],
@@ -168,13 +168,14 @@
 		] as const)
 			if (val && !(k === 'richtung' && val === 'all'))
 				pairs.push(`${k}=${encodeURIComponent(val)}`);
+		for (const id of data.filter.accountIds) pairs.push(`konto=${encodeURIComponent(id)}`);
 		filterOpen = false;
 		const q = pairs.join('&');
 		void gotoReplace(q ? resolve(`buchungen?${q}`) : resolve('buchungen'), { reset: false });
 	}
 </script>
 
-<Page title="Buchungen" returns={filtered || !!data.filter.accountId}>
+<Page title="Buchungen" returns={filtered || data.filter.accountIds.length > 0}>
 	{#snippet actions()}
 		{#if canCreate}
 			<button
@@ -202,7 +203,7 @@
 		onsubmit={search}
 	>
 		<!-- Without JavaScript the form submits the other filters, too. -->
-		{#each hiddenParams as [name, value] (name)}
+		{#each hiddenParams as [name, value] (`${name}=${value}`)}
 			<input type="hidden" {name} {value} />
 		{/each}
 		<label class="flex min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-row)] bg-card px-4">
@@ -272,21 +273,14 @@
 	{/if}
 
 	{#if data.accountFilter.length > 1}
-		<ul
-			class={[
-				'kp-span overflow-hidden rounded-[var(--radius-row)] bg-card',
-				// The switch below belongs to the same block of settings.
-				data.altNames.any ? 'mb-3' : 'mb-8'
-			]}
-		>
-			<SelectField
-				label="Konto"
-				name="konto"
-				options={[{ value: '', label: 'Alle Konten' }, ...data.accountFilter]}
-				value={data.accountId ?? ''}
-				onchange={filter}
-			/>
-		</ul>
+		<AccountChips
+			legend="Konten"
+			accounts={data.accountFilter}
+			selected={data.filter.accountIds}
+			allLabel="Alle Konten"
+			onchange={filter}
+			class={data.altNames.any ? 'mb-3' : 'mb-8'}
+		/>
 	{/if}
 
 	<AltNameToggle prefs={data.altNames} class="mb-8" />
@@ -524,7 +518,7 @@
 			variant="tinted"
 			onclick={() => {
 				filterOpen = false;
-				go({ ...EMPTY_FILTER, accountId: data.filter.accountId });
+				go({ ...EMPTY_FILTER, accountIds: data.filter.accountIds });
 			}}
 		>
 			Alle Filter entfernen

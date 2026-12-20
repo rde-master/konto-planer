@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { formatDay, todayBerlin } from '../../src/lib/dates';
 import { addDays } from '../../src/lib/recurring';
 import { monthLabel } from '../../src/lib/tags';
+import { accountChip } from './account-chips';
 
 // Evaluations on an own account: categories, income/expenses, fixed costs, calendar.
 test.describe.configure({ mode: 'serial' });
@@ -54,7 +55,7 @@ async function open(page: Page, view: string) {
 	await page.goto('/auswertungen');
 	// A choice made before the page is hydrated does not navigate yet: choose again then.
 	await expect(async () => {
-		await page.locator('main').getByLabel('Konten').selectOption({ label: ACCOUNT });
+		await accountChip(page, ACCOUNT).click();
 		await expect(page).toHaveURL(/konto=/, { timeout: 2000 });
 	}).toPass();
 	await page.getByRole('navigation', { name: 'Ansicht' }).getByRole('link', { name: view }).click();

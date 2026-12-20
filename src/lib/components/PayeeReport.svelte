@@ -41,7 +41,7 @@
 		period,
 		sort,
 		presets,
-		account,
+		accounts,
 		query,
 		result
 	}: {
@@ -50,8 +50,8 @@
 		/** Order of the rows (already sorted by the server). */
 		sort: PayeeSort;
 		presets: (Period & { label: string })[];
-		/** Id of the one account the report is about (null for several). */
-		account: string | null;
+		/** The chosen accounts (empty: the default choice – the booking list shows all). */
+		accounts: string[];
 		/** Query string of the reports page with these parameters (keeps the account choice). */
 		query: (params: Record<string, string | null>) => string;
 		result: Result;
@@ -110,11 +110,11 @@
 	function bookingsHref(m: PayeeMember) {
 		const pairs: [string, string | null][] = [
 			['q', m.search],
-			['konto', account],
 			['von', period.from],
 			['bis', period.to],
 			['richtung', 'out']
 		];
+		for (const id of accounts) pairs.push(['konto', id]);
 		const q = pairs
 			.filter(([, v]) => v)
 			.map(([k, v]) => `${k}=${encodeURIComponent(v!)}`)

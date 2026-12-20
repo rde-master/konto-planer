@@ -2,7 +2,7 @@
 
 ## Buchen
 
-Mit dem **+** unten rechts erfasst du eine Ausgabe oder Einnahme von jeder Seite aus: Betrag, Konto, Kategorie, optional Empfänger. Ohne Datum gilt heute. In der Buchungsliste öffnet das Plus gleich das vollständige Formular mit Datum und Umbuchung. Unter **Buchungen** findest du alle Buchungen mit Suche und Filtern (Konto, Zeitraum, Betrag, Kategorie, Tag).
+Mit dem **+** unten rechts erfasst du eine Ausgabe oder Einnahme von jeder Seite aus: Betrag, Konto, Kategorie, optional Empfänger. Ohne Datum gilt heute. In der Buchungsliste öffnet das Plus gleich das vollständige Formular mit Datum und Umbuchung. Unter **Buchungen** findest du alle Buchungen mit Suche und Filtern (Konto, Zeitraum, Betrag, Kategorie, Tag). Die Konten stehen als **Kacheln** über der Liste: Tippe ein Konto an, um nur seine Buchungen zu sehen, tippe weitere dazu, um mehrere Konten zusammen zu sehen, und tippe ein gewähltes noch einmal, um es wieder abzuwählen. **Alle Konten** hebt die Auswahl auf.
 
 In der Liste erkennst du auf einen Blick, was eine Buchung ist: Zahlungen, die zu einem **Dauerposten** gehören, sind blau hinterlegt mit einem Streifen am linken Rand und tragen den Hinweis „Dauerposten“ – mit dessen Namen, wenn die Bank die Zahlung anders nennt. **Umbuchungen** zwischen deinen Konten (auch die Umbuchungen für Sparziele) tragen rechts unten am Logo das Umbuchungs-Symbol (zwei Pfeile nach links und rechts) – auf beiden Seiten, beim Ausgang wie beim Eingang. Der **Punkt links oben** zeigt die Farbe der Kategorie; ohne Punkt hat die Buchung noch keine Kategorie.
 
@@ -85,7 +85,7 @@ Fehlen einem Dauerposten Zahlungen, musst du nicht jede Buchung einzeln öffnen:
 
 - Unter **Passt zum Dauerposten** stehen die Buchungen, bei denen der Name passt (bei PayPal der Händler) oder der Betrag einer ist, den der Dauerposten hatte. „Alle auswählen“ hakt sie an.
 - Darunter folgen die übrigen Buchungen; die Suche findet nach Empfänger oder Verwendungszweck, auch ältere.
-- **Filter und Sortierung**: „Alle“, „Passend“ und „Weitere“ zeigen alle Buchungen, nur die passenden oder nur die übrigen. **Sortieren nach** ordnet nach „Passende zuerst“, „Neueste zuerst“, „Älteste zuerst“ oder „Größter Betrag“. Mit **Gebucht ab** und **Gebucht bis** grenzt du den Zeitraum ein; bei einer Umbuchung wählst du außerdem das Konto (Ausgang oder Eingang). Die Leiste oben zeigt, wie viele Buchungen du angehakt hast und ihre Summe. „Filter zurücksetzen“ zeigt wieder alles.
+- **Filter und Sortierung**: „Alle“, „Passend“ und „Weitere“ zeigen alle Buchungen, nur die passenden oder nur die übrigen. **Sortieren nach** ordnet nach „Passende zuerst“, „Neueste zuerst“, „Älteste zuerst“ oder „Größter Betrag“. Mit **Gebucht ab** und **Gebucht bis** grenzt du den Zeitraum ein; bei einer Umbuchung tippst du außerdem auf die Kachel eines Kontos (Ausgang oder Eingang) – noch ein Tipp oder **Alle Konten** zeigt wieder beide. Die Leiste oben zeigt, wie viele Buchungen du angehakt hast und ihre Summe. „Filter zurücksetzen“ zeigt wieder alles.
 - Fehlt bei einer Umbuchung im Reiter **Buchungen** eine Seite, führt **Buchung suchen** direkt hierher – mit dem richtigen Konto und den Tagen um die andere Seite.
 - Anhaken und **Zuordnen**: Jede Buchung gilt als Zahlung der nächstgelegenen Fälligkeit, und die App merkt sich den Namen für den nächsten Import.
 

@@ -19,6 +19,7 @@
 	import Page from '#lib/components/Page.svelte';
 	import AltNameToggle from '#lib/components/AltNameToggle.svelte';
 	import TransferToggle from '#lib/components/TransferToggle.svelte';
+	import AccountChips from '#lib/components/AccountChips.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
 	import RecurringFields from '#lib/components/RecurringFields.svelte';
 	import RecurringDashboard from '#lib/components/RecurringDashboard.svelte';
@@ -545,6 +546,17 @@
 			transfers={data.countTransfers}
 		/>
 	{:else if data.items.length}
+		{#if accountChoices.length > 1}
+			<!-- One account or all: the list looks from the chosen account (transfers by side). -->
+			<AccountChips
+				legend="Konten"
+				accounts={accountChoices.map((a) => ({ value: a.id, label: a.name, color: a.color }))}
+				selected={listAccount ? [listAccount.id] : []}
+				multiple={false}
+				allLabel="Alle Konten"
+				onchange={(ids: string[]) => set({ account: ids[0] ?? ALL_ACCOUNTS })}
+			/>
+		{/if}
 		<form
 			method="GET"
 			role="search"
@@ -570,19 +582,6 @@
 				/>
 			</label>
 			<div class="mt-2 flex flex-wrap gap-2">
-				{#if accountChoices.length > 1}
-					{@render pick(
-						'Nach Konto filtern',
-						'konto',
-						filter.account ?? ALL_ACCOUNTS,
-						[
-							{ value: ALL_ACCOUNTS, label: 'Alle Konten' },
-							...accountChoices.map((a) => ({ value: a.id, label: a.name }))
-						],
-						(v) => set({ account: v || ALL_ACCOUNTS }),
-						listAccount !== null
-					)}
-				{/if}
 				{#if options.kinds.length > 1}
 					{@render pick(
 						'Nach Art filtern',

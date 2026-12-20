@@ -4,7 +4,7 @@
 	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Page from '#lib/components/Page.svelte';
-	import SelectField from '#lib/components/SelectField.svelte';
+	import AccountChips from '#lib/components/AccountChips.svelte';
 	import { formatEuro } from '#lib/money.js';
 	import { dayLabel, formatDay } from '#lib/dates.js';
 	import type { PageProps } from './$types';
@@ -25,15 +25,18 @@
 	const total = $derived(data.rows.reduce((sum, r) => sum + r.amount, 0));
 	const out = $derived(data.rows.filter((r) => r.amount < 0).reduce((s, r) => s + r.amount, 0));
 
-	function query(accountId: string | null, tage: number) {
-		const params = [accountId ? `konto=${accountId}` : null, tage !== 30 ? `tage=${tage}` : null]
+	function query(accountIds: string[], tage: number) {
+		const params = [
+			...accountIds.map((id) => `konto=${encodeURIComponent(id)}`),
+			tage !== 30 ? `tage=${tage}` : null
+		]
 			.filter(Boolean)
 			.join('&');
 		return params ? resolve(`offene-zahlungen?${params}`) : resolve('offene-zahlungen');
 	}
 
-	function filter(accountId: string) {
-		void gotoReplace(query(accountId || null, data.days));
+	function filter(accountIds: string[]) {
+		void gotoReplace(query(accountIds, data.days), { reset: false });
 	}
 
 	const RANGE_LABELS: Record<number, string> = { 30: '30 Tage', 90: '3 Monate', 365: '1 Jahr' };
@@ -41,21 +44,19 @@
 
 <Page title="Offene Zahlungen" back={{ path: 'mehr', label: 'Mehr' }}>
 	{#if data.accountFilter.length > 1}
-		<ul class="kp-span mb-4 overflow-hidden rounded-[var(--radius-row)] bg-card">
-			<SelectField
-				label="Konto"
-				name="konto"
-				options={[{ value: '', label: 'Alle Konten' }, ...data.accountFilter]}
-				value={data.accountId ?? ''}
-				onchange={filter}
-			/>
-		</ul>
+		<AccountChips
+			legend="Konten"
+			accounts={data.accountFilter}
+			selected={data.accountIds}
+			allLabel="Alle Konten"
+			onchange={filter}
+		/>
 	{/if}
 
 	<nav aria-label="Zeitraum" class="mb-6 grid grid-cols-3 gap-0.5 rounded-[10px] bg-fill p-0.5">
 		{#each data.ranges as range (range)}
 			<a
-				href={query(data.accountId, range)}
+				href={query(data.accountIds, range)}
 				data-sveltekit-replacestate
 				aria-current={range === data.days ? 'page' : undefined}
 				class={[
@@ -104,7 +105,7 @@
 								<span class="line-clamp-2 block text-[17px] break-words">{r.name}</span>
 								<span class="block text-[13px] break-words text-label-2">
 									{[
-										data.accountId ? null : r.accountName,
+										data.accountIds.length === 1 ? null : r.accountName,
 										r.dueDate !== r.bookingDate ? `planmäßig ${formatDay(r.dueDate)}` : null,
 										r.settlement ? 'Kreditkartenabrechnung' : null
 									]

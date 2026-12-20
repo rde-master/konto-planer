@@ -20,7 +20,7 @@ export async function drillFor(
 	const filter = parseDrillFilter(params);
 	const range = parseDrillRange(params);
 	if (!filter || !range) return null;
-	const accounts = await reportAccounts(viewer, params.get('konto'));
+	const accounts = await reportAccounts(viewer, params.getAll('konto'));
 	const transfers = await countTransfers(viewer.id);
 	const [rows, categories, alt] = await Promise.all([
 		reportBookings(accounts.ids, range.from, range.to, transfers),

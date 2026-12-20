@@ -21,27 +21,26 @@ import {
 	type PriceChange
 } from '../reports.js';
 
-/** Account choice: "giro" (default, giro accounts and credit cards), "alle" or one account id. */
-export async function reportAccounts(viewer: Viewer, choice: string | null) {
+/**
+ * Account choice (`konto`, repeated): the chosen accounts, or – nothing chosen – the giro
+ * accounts and credit cards. `alle` (older links) chooses every account.
+ */
+export async function reportAccounts(viewer: Viewer, choices: string[]) {
 	const all = await listAccountsFor(viewer);
-	const options = [
-		{
-			value: 'giro',
-			label: all.some((a) => a.type === 'kreditkarte')
-				? 'Alle Girokonten und Kreditkarten'
-				: 'Alle Girokonten'
-		},
-		{ value: 'alle', label: 'Alle Konten' },
-		...all.map((a) => ({ value: a.id, label: a.name }))
-	];
-	const value = options.some((o) => o.value === choice) ? choice! : 'giro';
-	const ids =
-		value === 'giro'
-			? all.filter((a) => a.type !== 'sparbuch').map((a) => a.id)
-			: value === 'alle'
-				? all.map((a) => a.id)
-				: [value];
-	return { value, options, ids };
+	const known = new Set(all.map((a) => a.id));
+	const chosen = choices.includes('alle')
+		? all.map((a) => a.id)
+		: [...new Set(choices.filter((c) => known.has(c)))];
+	const ids = chosen.length ? chosen : all.filter((a) => a.type !== 'sparbuch').map((a) => a.id);
+	return {
+		chosen,
+		ids,
+		/** Chip of the default choice. */
+		allLabel: all.some((a) => a.type === 'kreditkarte')
+			? 'Girokonten und Kreditkarten'
+			: 'Girokonten',
+		options: all.map((a) => ({ value: a.id, label: a.name, color: a.color }))
+	};
 }
 
 /**
