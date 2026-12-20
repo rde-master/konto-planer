@@ -640,12 +640,17 @@ async function convertDues(tx: Tx, id: string, values: RecurringValues) {
 	const ids = rows.flatMap((r) => [r.bookingId, r.targetBookingId]).filter((b) => b !== null);
 	const linked = ids.length
 		? await tx
-				.select({ id: bookings.id, accountId: bookings.accountId, source: bookings.source })
+				.select({
+					id: bookings.id,
+					accountId: bookings.accountId,
+					source: bookings.source,
+					amount: bookings.amount
+				})
 				.from(bookings)
 				.where(inArray(bookings.id, ids))
 		: [];
 	for (const row of rows) {
-		const plan = planConversion(row, linked, values.accountId, target);
+		const plan = planConversion(row, linked, values.accountId, target, values.kind === 'income');
 		if (plan.remove.length) await tx.delete(bookings).where(inArray(bookings.id, plan.remove));
 		if (plan.release.length)
 			await tx
@@ -673,7 +678,11 @@ async function convertDues(tx: Tx, id: string, values: RecurringValues) {
 			: plan.bookingId;
 		const targetBookingId =
 			plan.createTarget && target ? await provisional(target, row.amount) : plan.targetBookingId;
-		if (bookingId !== row.bookingId || targetBookingId !== row.targetBookingId)
+		// A paid due date whose payment was released (it ran the wrong way): the sync plans it
+		// again as provisional.
+		if (row.status !== 'skipped' && bookingId === null && targetBookingId === null)
+			await tx.delete(dueItems).where(eq(dueItems.id, row.id));
+		else if (bookingId !== row.bookingId || targetBookingId !== row.targetBookingId)
 			await tx
 				.update(dueItems)
 				.set({ bookingId, targetBookingId, updatedAt: new Date() })

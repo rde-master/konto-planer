@@ -1,4 +1,5 @@
 import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { onItemSide } from '../recurring-convert.js';
 import { db } from './db/index.js';
 import {
 	accounts,
@@ -118,6 +119,74 @@ async function refreshBookings(tx: Tx, item: RecurringItem, rows: DueItem[]) {
  * the place of the provisional one and the due item counts as booked – like in an import.
  * Bookings released by hand (`noRecurring`) are never taken. Returns the number of bookings.
  */
+/**
+ * Releases real bookings of a transfer item that run the wrong way on their account (a debit on
+ * the receiving account, a credit on the paying one, or another account) – they were assigned
+ * when the item was an expense or income. Their due items lose that side; a due item without any
+ * booking goes (the sync plans it again). Returns the number of released bookings.
+ */
+async function releaseWrongSides(tx: Tx, item: RecurringItem): Promise<number> {
+	const wrong = (
+		await tx
+			.select({
+				id: bookings.id,
+				accountId: bookings.accountId,
+				amount: bookings.amount,
+				counterparty: bookings.counterparty,
+				purpose: bookings.purpose
+			})
+			.from(bookings)
+			.where(and(eq(bookings.recurringId, item.id), inArray(bookings.source, ['manual', 'import'])))
+	).filter((b) => !onItemSide(b, item));
+	if (!wrong.length) return 0;
+	const ids = wrong.map((b) => b.id);
+	await tx
+		.update(bookings)
+		.set({ recurringId: null, updatedAt: new Date() })
+		.where(inArray(bookings.id, ids));
+	const rows = await tx
+		.select()
+		.from(dueItems)
+		.where(or(inArray(dueItems.bookingId, ids), inArray(dueItems.targetBookingId, ids)));
+	for (const row of rows) {
+		const keep = (id: string | null) => (id !== null && !ids.includes(id) ? id : null);
+		const out = keep(row.bookingId);
+		const into = keep(row.targetBookingId);
+		if (out === null && into === null) await tx.delete(dueItems).where(eq(dueItems.id, row.id));
+		else
+			await tx
+				.update(dueItems)
+				.set({ bookingId: out, targetBookingId: into, updatedAt: new Date() })
+				.where(eq(dueItems.id, row.id));
+	}
+	for (const b of wrong)
+		await audit(tx, {
+			actor: null,
+			entityType: 'booking',
+			action: 'update',
+			entityId: b.id,
+			entityLabel: b.counterparty ?? b.purpose ?? 'Buchung',
+			after: { unassignedFrom: item.name }
+		});
+	return wrong.length;
+}
+
+/** Account of each counter booking that is a real booking without an item (others are left out). */
+async function freeCounters(tx: Tx, ids: string[]): Promise<Map<string, string>> {
+	if (!ids.length) return new Map();
+	const rows = await tx
+		.select({ id: bookings.id, accountId: bookings.accountId })
+		.from(bookings)
+		.where(
+			and(
+				inArray(bookings.id, ids),
+				inArray(bookings.source, ['manual', 'import']),
+				isNull(bookings.recurringId)
+			)
+		);
+	return new Map(rows.map((r) => [r.id, r.accountId]));
+}
+
 async function adoptPaid(tx: Tx, item: RecurringItem, rows: DueItem[]): Promise<number> {
 	const sides = rows
 		.flatMap((row) => [
@@ -140,7 +209,8 @@ async function adoptPaid(tx: Tx, item: RecurringItem, rows: DueItem[]): Promise<
 		.sort((a, b) => a.row.bookingDate.localeCompare(b.row.bookingDate));
 	if (!sides.length) return 0;
 	const dates = sides.map((s) => s.row.bookingDate);
-	const free = await tx
+	const transfer = item.kind === 'transfer';
+	const found = await tx
 		.select({
 			id: bookings.id,
 			accountId: bookings.accountId,
@@ -150,7 +220,8 @@ async function adoptPaid(tx: Tx, item: RecurringItem, rows: DueItem[]): Promise<
 			purpose: bookings.purpose,
 			iban: bookings.iban,
 			mandateReference: bookings.mandateReference,
-			categoryId: bookings.categoryId
+			categoryId: bookings.categoryId,
+			counterBookingId: bookings.counterBookingId
 		})
 		.from(bookings)
 		.where(
@@ -158,12 +229,25 @@ async function adoptPaid(tx: Tx, item: RecurringItem, rows: DueItem[]): Promise<
 				inArray(bookings.accountId, [...new Set(sides.map((s) => s.accountId!))]),
 				inArray(bookings.source, ['manual', 'import']),
 				isNull(bookings.recurringId),
-				isNull(bookings.counterBookingId),
+				// A transfer item also takes a transfer booked without it (by hand, or by the
+				// import at the IBAN of an own account) – checked against its accounts below.
+				transfer ? undefined : isNull(bookings.counterBookingId),
 				eq(bookings.noRecurring, false),
 				gte(bookings.bookingDate, addDays(dates[0], -PAID_NAMED_WINDOW)),
 				lte(bookings.bookingDate, addDays(dates.at(-1)!, PAID_NAMED_WINDOW))
 			)
 		);
+	const pairAccount = await freeCounters(
+		tx,
+		found.map((b) => b.counterBookingId).filter((id) => id !== null)
+	);
+	const free = found
+		.map((b) => ({
+			...b,
+			pairAccountId: b.counterBookingId ? (pairAccount.get(b.counterBookingId) ?? '') : null
+		}))
+		// The other side belongs to an item already (or is no real booking): not this pair.
+		.filter((b) => b.pairAccountId !== '');
 	if (!free.length) return 0;
 	const provisional = new Set(
 		(
@@ -188,14 +272,9 @@ async function adoptPaid(tx: Tx, item: RecurringItem, rows: DueItem[]): Promise<
 			.where(eq(recurringAliases.recurringId, item.id))
 	).map((a) => a.name);
 	let adopted = 0;
-	for (const side of sides) {
-		if (!provisional.has(side.bookingId!)) continue;
-		const paid = paidBy(
-			{ ...item, aliases },
-			{ accountId: side.accountId!, amount: side.amount, date: side.row.bookingDate },
-			free
-		);
-		if (!paid) continue;
+	const done = new Set<(typeof sides)[number]>();
+	const take = async (side: (typeof sides)[number], paid: (typeof free)[number]) => {
+		done.add(side);
 		free.splice(free.indexOf(paid), 1);
 		await tx
 			.update(bookings)
@@ -221,6 +300,34 @@ async function adoptPaid(tx: Tx, item: RecurringItem, rows: DueItem[]): Promise<
 			after: { assignedTo: item.name }
 		});
 		adopted++;
+	};
+	for (const side of sides) {
+		if (done.has(side) || !provisional.has(side.bookingId!)) continue;
+		const paid = paidBy(
+			{ ...item, aliases },
+			{
+				accountId: side.accountId!,
+				amount: side.amount,
+				date: side.row.bookingDate,
+				otherAccountId: !transfer
+					? null
+					: side.key === 'bookingId'
+						? item.targetAccountId
+						: item.accountId
+			},
+			free
+		);
+		if (!paid) continue;
+		await take(side, paid);
+		// One side of a transfer pair: its counter booking is the other side of the same due.
+		const counter = paid.counterBookingId
+			? free.find((b) => b.id === paid.counterBookingId)
+			: undefined;
+		const opposite = sides.find(
+			(s) => s.row === side.row && s !== side && !done.has(s) && provisional.has(s.bookingId!)
+		);
+		if (counter && opposite && counter.accountId === opposite.accountId)
+			await take(opposite, counter);
 	}
 	return adopted;
 }
@@ -257,19 +364,27 @@ async function syncDueItems(ids: string[] | undefined, today: string): Promise<n
 			);
 		if (!items.length) return 0;
 		const itemIds = items.map((i) => i.id);
-		const [amountRows, accountRows, dueRows] = await Promise.all([
-			tx.select().from(recurringAmounts).where(inArray(recurringAmounts.recurringId, itemIds)),
-			tx
-				.select({
-					id: accounts.id,
-					openingDate: accounts.openingDate,
-					archivedAt: accounts.archivedAt
-				})
-				.from(accounts),
-			tx.select().from(dueItems).where(inArray(dueItems.recurringId, itemIds))
-		]);
+		const accountRows = await tx
+			.select({
+				id: accounts.id,
+				openingDate: accounts.openingDate,
+				archivedAt: accounts.archivedAt
+			})
+			.from(accounts);
 		const accountById = new Map(accountRows.map((a) => [a.id, a]));
 		let changed = 0;
+		// A transfer's receiving account only receives: a debit there is no payment of it (and a
+		// credit on the paying account neither) – before the due items are planned.
+		for (const item of items) {
+			const writable = [item.accountId, item.targetAccountId]
+				.filter((id) => id !== null)
+				.every((id) => accountById.get(id)?.archivedAt === null);
+			if (item.kind === 'transfer' && writable) changed += await releaseWrongSides(tx, item);
+		}
+		const [amountRows, dueRows] = await Promise.all([
+			tx.select().from(recurringAmounts).where(inArray(recurringAmounts.recurringId, itemIds)),
+			tx.select().from(dueItems).where(inArray(dueItems.recurringId, itemIds))
+		]);
 		for (const item of items) {
 			const affected = [item.accountId, item.targetAccountId]
 				.filter((id) => id !== null)
@@ -318,6 +433,8 @@ async function syncDueItems(ids: string[] | undefined, today: string): Promise<n
 			// A real payment that is there already replaces the provisional booking.
 			const adopted = provisional.length ? await adoptPaid(tx, item, provisional) : 0;
 			changed += adopted;
+			// An adopted side of a transfer brings its counter booking: that is the other side.
+			if (transfer && adopted) changed += await fillTransferSides(tx, item, accountById);
 
 			const count = plan.create.length + plan.update.length + plan.remove.length;
 			if (count) {
@@ -527,7 +644,7 @@ async function otherSide(
 	if (!own) return null;
 	if (own.counterBookingId) {
 		const [counter] = await tx
-			.select({ id: bookings.id })
+			.select({ id: bookings.id, amount: bookings.amount })
 			.from(bookings)
 			.where(
 				and(
@@ -536,7 +653,8 @@ async function otherSide(
 					ne(bookings.source, 'provisional')
 				)
 			);
-		if (counter) return counter.id;
+		// Only in the direction of that side (a debit is never the receiving side).
+		if (counter && Math.sign(counter.amount) === Math.sign(amount)) return counter.id;
 	}
 	const day = own.bookingDate;
 	const candidates = await tx
@@ -571,7 +689,7 @@ async function otherSide(
  * it suggested the item, an expense with history became a transfer, a booking was assigned by
  * hand) get a booked due item of their own on their booking day – so `fillTransferSides()` finds
  * their other side: a counter booking, a real payment there (`adoptPaid()`) or a provisional one.
- * Payments in the wrong direction (a refund on the paying account) are left alone.
+ * Payments in the wrong direction are released before (`releaseWrongSides()`).
  */
 async function attachPayments(tx: Tx, item: RecurringItem): Promise<number> {
 	const target = item.targetAccountId!;

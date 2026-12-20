@@ -48,7 +48,7 @@ function isMade(b: { source: string; checksum: string | null }): boolean {
 /** The other side of a transfer for the booking page. `bookingId` only if the viewer sees it. */
 export async function transferOf(
 	viewer: Viewer,
-	booking: Pick<BookingSummary, 'counterBookingId' | 'source' | 'canTag'>
+	booking: Pick<BookingSummary, 'counterBookingId' | 'source' | 'canTag' | 'recurringId'>
 ): Promise<{
 	accountName: string;
 	bookingId: string | null;
@@ -72,7 +72,9 @@ export async function transferOf(
 	if (!other) return null;
 	const visible = (await getAccountFor(viewer, other.accountId)) !== null;
 	const real = (s: string) => s === 'manual' || s === 'import';
-	const canRelease = booking.canTag && real(booking.source) && real(other.source);
+	// The payment of a transfer item stays a pair until it is released from the item.
+	const canRelease =
+		booking.canTag && real(booking.source) && real(other.source) && booking.recurringId === null;
 	return {
 		accountName: other.accountName,
 		bookingId: visible ? other.id : null,

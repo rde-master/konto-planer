@@ -476,6 +476,25 @@ describe('paidBy', () => {
 		expect(paidBy(transfer, side, [far])).toBeNull();
 		expect(paidBy(transfer, side, [booking({ counterparty: 'Sparplan' })])?.id).toBe('b');
 	});
+
+	it('takes one side of a transfer between the two accounts of a transfer item only', () => {
+		const transfer = item({
+			id: 't',
+			name: 'Hauskonto',
+			kind: 'transfer',
+			targetAccountId: SAVINGS
+		});
+		const toSide = { ...side, otherAccountId: SAVINGS };
+		const pair = booking({ counterparty: null, pairAccountId: SAVINGS });
+		expect(paidBy(transfer, toSide, [pair])?.id).toBe('b');
+		// The pair of accounts names it: ±10 days like a payee.
+		expect(paidBy(transfer, toSide, [{ ...pair, date: '2026-12-04' }])?.id).toBe('b');
+		expect(paidBy(transfer, toSide, [{ ...pair, date: '2026-12-08' }])).toBeNull();
+		// A transfer to another account, or a plain expense item, does not take it.
+		expect(paidBy(transfer, toSide, [{ ...pair, pairAccountId: 'other' }])).toBeNull();
+		expect(paidBy(cloud, side, [pair])).toBeNull();
+		expect(paidBy(transfer, side, [pair])).toBeNull();
+	});
 });
 
 describe('savings accounts', () => {

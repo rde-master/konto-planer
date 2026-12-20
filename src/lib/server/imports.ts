@@ -564,8 +564,9 @@ export async function fulfilDue(
 	bookingId: string,
 	due: NonNullable<NonNullable<AnalyzedRow['recurring']>['due']>,
 	undo?: Pick<UndoData, 'dues' | 'createdDues' | 'restoreBookings'>
-) {
+): Promise<string> {
 	const side = item.accountId === accountId ? 'bookingId' : 'targetBookingId';
+	let dueId = due.storedId;
 	if (due.storedId) {
 		const [before] = await tx.select().from(dueItems).where(eq(dueItems.id, due.storedId));
 		if (undo && before && !undo.dues.some((d) => d.id === before.id))
@@ -592,6 +593,7 @@ export async function fulfilDue(
 			})
 			.returning({ id: dueItems.id });
 		undo?.createdDues.push(inserted.id);
+		dueId = inserted.id;
 	}
 	if (due.replaceBookingId) {
 		const gone = await tx
@@ -600,6 +602,7 @@ export async function fulfilDue(
 			.returning();
 		undo?.restoreBookings.push(...gone);
 	}
+	return dueId!;
 }
 
 /**

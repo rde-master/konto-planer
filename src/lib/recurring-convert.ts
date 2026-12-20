@@ -7,7 +7,33 @@ export type ConvertBooking = {
 	accountId: string;
 	/** `provisional` = booked by the app for the due date; anything else is real. */
 	source: string;
+	/** Signed cents: a real booking only counts on its side in the item's direction. */
+	amount?: number;
 };
+
+/**
+ * Whether a real booking may be a payment of the item on its account: on the paying account a
+ * debit, on the receiving account of a transfer a credit – never a debit there (and an income is
+ * paid in). 0 = the item does not touch the account.
+ */
+export function onItemSide(
+	b: { accountId: string; amount: number },
+	item: { kind: string; accountId: string; targetAccountId: string | null }
+): boolean {
+	const side =
+		item.kind === 'transfer'
+			? b.accountId === item.accountId
+				? -1
+				: b.accountId === item.targetAccountId
+					? 1
+					: 0
+			: b.accountId === item.accountId
+				? item.kind === 'income'
+					? 1
+					: -1
+				: 0;
+	return side !== 0 && Math.sign(b.amount) === side;
+}
 
 export type ConvertRow = {
 	status: 'provisional' | 'skipped' | 'booked';
@@ -35,18 +61,25 @@ export function planConversion(
 	row: ConvertRow,
 	bookings: ConvertBooking[],
 	source: string,
-	target: string | null
+	target: string | null,
+	/** The new item is an income (its account receives); else the source account pays. */
+	income = false
 ): ConvertPlan {
 	const own = [row.bookingId, row.targetBookingId]
 		.map((id) => bookings.find((b) => b.id === id))
 		.filter((b): b is ConvertBooking => b !== undefined);
 	const real = (b: ConvertBooking) => b.source !== 'provisional';
+	const kind = target !== null ? 'transfer' : income ? 'income' : 'expense';
+	const item = { kind, accountId: source, targetAccountId: target };
+	// A real booking in the wrong direction (a debit on the receiving account) is no side.
+	const fits = (b: ConvertBooking) =>
+		!real(b) || b.amount === undefined || onItemSide({ ...b, amount: b.amount }, item);
 	// A side on the right account – a real booking before a provisional one.
 	const on = (accountId: string | null, except?: ConvertBooking) =>
 		accountId === null
 			? undefined
-			: (own.find((b) => b !== except && b.accountId === accountId && real(b)) ??
-				own.find((b) => b !== except && b.accountId === accountId));
+			: (own.find((b) => b !== except && b.accountId === accountId && real(b) && fits(b)) ??
+				own.find((b) => b !== except && b.accountId === accountId && !real(b)));
 	let paying = on(source);
 	const receiving = on(target, paying);
 	// The provisional booking of the old source moves to the new account (the sync does that).

@@ -39,7 +39,22 @@ export function canStartRecurring(
 	);
 }
 
-/** Bookings that can be assigned to an item: real payments not belonging to one, no transfer. */
+/**
+ * Whether the item can take the booking (`canStartRecurring()` holds): a plain payment any item
+ * in its direction, one side of a transfer pair only a transfer item between the pair's accounts.
+ */
+export function itemTakesPair(
+	item: { kind: string; accountId: string; targetAccountId: string | null },
+	booking: { accountId: string },
+	counter: Pick<CounterSide, 'accountId'> | null
+): boolean {
+	if (!counter) return true;
+	if (item.kind !== 'transfer' || !item.targetAccountId) return false;
+	const pair = (a: string, b: string) => [a, b].sort().join(' ');
+	return pair(item.accountId, item.targetAccountId) === pair(booking.accountId, counter.accountId);
+}
+
+/** Bookings that become an item's payment without a counter booking (plain payments). */
 export function canBecomeRecurring(b: {
 	source: string;
 	recurringId?: string | null;

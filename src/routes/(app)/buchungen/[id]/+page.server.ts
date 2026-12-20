@@ -95,12 +95,12 @@ export const load: PageServerLoad = async ({ locals, params }) => {
 		settleUsers()
 	]);
 	const real = booking.source === 'manual' || booking.source === 'import';
-	const [assignable, assigned, transfer, transferTargets, counterSide] = await Promise.all([
-		assignOptions(booking),
+	const counterSide = await counterSideOf(booking.counterBookingId);
+	const [assignable, assigned, transfer, transferTargets] = await Promise.all([
+		assignOptions(booking, counterSide),
 		real ? assignedItem(booking) : null,
 		transferOf(locals.user!, booking),
-		transferOptions(booking),
-		counterSideOf(booking.counterBookingId)
+		transferOptions(booking)
 	]);
 	return {
 		/** Other side of a transfer between two accounts (null = a plain booking). */
