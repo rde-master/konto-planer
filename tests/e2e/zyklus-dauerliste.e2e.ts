@@ -153,7 +153,7 @@ test('an item without a category takes the category of its booking', async ({ pa
 	await openTab(page, 'Aktionen');
 	await page.getByRole('button', { name: 'Dauerposten zuordnen' }).click();
 	const assign = page.getByRole('dialog', { name: 'Dauerposten zuordnen' });
-	await assign.getByLabel('Dauerposten').selectOption({ label: 'Listenfunk' });
+	await assign.getByText('Listenfunk', { exact: true }).click();
 	await assign.getByRole('button', { name: 'Zuordnen' }).click();
 	await expect(assign).toBeHidden();
 

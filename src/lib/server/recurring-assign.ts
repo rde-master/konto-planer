@@ -16,7 +16,15 @@ import {
 	sql
 } from 'drizzle-orm';
 import { db } from './db/index.js';
-import { bookings, dueItems, recurringAliases, recurringItems } from './db/schema.js';
+import {
+	accounts,
+	bookings,
+	categories,
+	dueItems,
+	recurringAliases,
+	recurringAmounts,
+	recurringItems
+} from './db/schema.js';
 import { audit, type Actor } from './audit.js';
 import { canEditAccount, type Viewer } from './account-rules.js';
 import { getAccountFor } from './accounts.js';
@@ -31,6 +39,9 @@ import { analyzeRows, sideOf } from '../import-match.js';
 import { alias } from 'drizzle-orm/pg-core';
 import { canStartRecurring, itemTakesPair, type CounterSide } from '../recurring-from-booking.js';
 import { candidateFit, type AssignFilter, type CandidateFit } from '../assign-candidates.js';
+import { assignChoices, type AssignOption } from '../assign-options.js';
+import { amountOn, intervalLabel } from '../recurring.js';
+import { todayBerlin } from '../dates.js';
 
 export class AssignError extends Error {}
 
@@ -41,14 +52,17 @@ export function canUnassign(b: Pick<BookingSummary, 'source' | 'recurringId' | '
 
 /** Recurring items the booking can be assigned to: on its account, in its direction, active. */
 export async function assignOptions(
-	booking: Pick<BookingSummary, 'accountId' | 'amount' | 'source' | 'recurringId' | 'canTag'> & {
+	booking: Pick<
+		BookingSummary,
+		'accountId' | 'amount' | 'source' | 'recurringId' | 'canTag' | 'counterparty' | 'purpose'
+	> & {
 		counterBookingId: string | null;
 	},
 	/** The other side when the booking is a transfer (`counterSideOf()`). */
 	counter: CounterSide | null = null
-): Promise<{ value: string; label: string }[]> {
+): Promise<AssignOption[]> {
 	if (!booking.canTag || !canStartRecurring(booking, counter)) return [];
-	const items = await db
+	const rows = await db
 		.select()
 		.from(recurringItems)
 		.where(
@@ -61,10 +75,63 @@ export async function assignOptions(
 			)
 		);
 	const sign = booking.amount < 0 ? -1 : 1;
-	return items
-		.filter((i) => sideOf(i, booking.accountId) === sign && itemTakesPair(i, booking, counter))
-		.map((i) => ({ value: i.id, label: i.name }))
-		.sort((a, b) => a.label.localeCompare(b.label, 'de'));
+	const items = rows.filter(
+		(i) => sideOf(i, booking.accountId) === sign && itemTakesPair(i, booking, counter)
+	);
+	if (!items.length) return [];
+	const ids = items.map((i) => i.id);
+	const accountIds = [
+		...new Set(items.flatMap((i) => [i.accountId, i.targetAccountId ?? i.accountId]))
+	];
+	const parent = alias(categories, 'parent');
+	const [amounts, aliasRows, cats, names] = await Promise.all([
+		db
+			.select({
+				recurringId: recurringAmounts.recurringId,
+				amount: recurringAmounts.amount,
+				validFrom: recurringAmounts.validFrom
+			})
+			.from(recurringAmounts)
+			.where(inArray(recurringAmounts.recurringId, ids)),
+		db
+			.select({ recurringId: recurringAliases.recurringId, name: recurringAliases.name })
+			.from(recurringAliases)
+			.where(inArray(recurringAliases.recurringId, ids)),
+		db
+			.select({
+				id: categories.id,
+				color: sql<string | null>`coalesce(${parent.color}, ${categories.color})`
+			})
+			.from(categories)
+			.leftJoin(parent, eq(parent.id, categories.parentId)),
+		db
+			.select({ id: accounts.id, name: accounts.name })
+			.from(accounts)
+			.where(inArray(accounts.id, accountIds))
+	]);
+	const today = todayBerlin();
+	const colorOf = new Map(cats.map((c) => [c.id, c.color]));
+	const nameOf = new Map(names.map((a) => [a.id, a.name]));
+	return assignChoices(
+		items.map((i) => {
+			const own = amounts.filter((a) => a.recurringId === i.id);
+			const rhythm = intervalLabel(i);
+			return {
+				id: i.id,
+				name: i.name,
+				counterparty: i.counterparty,
+				aliases: aliasRows.filter((a) => a.recurringId === i.id).map((a) => a.name),
+				amounts: [...new Set(own.map((a) => a.amount))],
+				amount: amountOn(own, today),
+				detail:
+					i.kind === 'transfer' && i.targetAccountId
+						? `${rhythm} · ${nameOf.get(i.accountId) ?? '?'} → ${nameOf.get(i.targetAccountId) ?? '?'}`
+						: rhythm,
+				color: i.categoryId ? (colorOf.get(i.categoryId) ?? null) : null
+			};
+		}),
+		booking
+	);
 }
 
 /** Name of the item a real payment belongs to (for the booking page). */

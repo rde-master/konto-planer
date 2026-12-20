@@ -1,6 +1,7 @@
 <script lang="ts">
 	import FormField from './FormField.svelte';
 	import SelectField from './SelectField.svelte';
+	import PickerField from './PickerField.svelte';
 	import SegmentedField from './SegmentedField.svelte';
 
 	export type BookingFormValues = {
@@ -30,7 +31,11 @@
 		values: BookingFormValues;
 		errors?: Partial<Record<string, string>>;
 		accounts: { value: string; label: string }[];
-		categories: { label: string; options: { value: string; label: string }[] }[];
+		categories: {
+			label: string;
+			color?: string | null;
+			options: { value: string; label: string }[];
+		}[];
 		full?: boolean;
 		/** Other accounts of the app: offers "Umbuchung mit Konto" in the full form. */
 		counterAccounts?: { value: string; label: string }[];
@@ -67,7 +72,7 @@
 		error={errors?.accountId}
 		onchange={onaccountchange}
 	/>
-	<SelectField
+	<PickerField
 		label="Kategorie"
 		name="categoryId"
 		options={[{ value: '', label: 'Keine' }]}

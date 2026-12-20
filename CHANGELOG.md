@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.124.0] – Schöne Auswahl für Kategorie, Konto und Dauerposten
+
+### Geändert
+
+- **Kategorie wählen in einem Blatt**: Statt einer langen Auswahlliste öffnet sich beim Buchen, an der Buchung, bei Dauerposten, Vorlagen, geplanten Zahlungen, Budgets und Regeln ein Blatt mit allen Kategorien – nach Hauptkategorie gruppiert, mit ihrer Farbe und einem Suchfeld
+- **Konto wählen bei Dauerposten**: Konto, Von Konto und Auf Konto wählst du ebenso in einem Blatt, mit Farbe und Kontoart deiner Konten
+- **Dauerposten zuordnen**: Das Blatt an der Buchung zeigt die Dauerposten als Liste mit Farbe, Rhythmus und Betrag. Was zur Buchung passt (gleicher Name oder Betrag), steht oben, ist gekennzeichnet und schon gewählt; bei vielen Dauerposten gibt es eine Suche
+
 ## [0.123.0] – Gewähltes Jahr bleibt in den Auswertungen
 
 ### Geändert

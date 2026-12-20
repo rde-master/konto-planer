@@ -1,8 +1,11 @@
+import { ACCOUNT_TYPE_LABELS } from '../account-types.js';
 import { formString } from './validation.js';
 import type { ContractInput, RecurringContext, RecurringInput } from './recurring-rules.js';
 import { accountsForNewItems, transferTargets, type RecurringDetail } from './recurring.js';
 import { listCategories } from './categories.js';
 import { buildTree } from './category-rules.js';
+
+type AccountType = keyof typeof ACCOUNT_TYPE_LABELS;
 import type { Viewer } from './account-rules.js';
 
 /** Reads the recurring-item form (shared by create and edit). */
@@ -52,10 +55,16 @@ export function readContractForm(data: FormData): ContractInput {
 
 /** Category options for the select: main categories as groups, each selectable itself. */
 export function categoryGroups(
-	tree: { id: string; name: string; children: { id: string; name: string }[] }[]
+	tree: {
+		id: string;
+		name: string;
+		color?: string | null;
+		children: { id: string; name: string }[];
+	}[]
 ) {
 	return tree.map((main) => ({
 		label: main.name,
+		color: main.color ?? null,
 		options: [
 			{ value: main.id, label: `${main.name} (allgemein)` },
 			...main.children.map((c) => ({ value: c.id, label: c.name }))
@@ -78,28 +87,37 @@ export async function recurringFormContext(
 		transferTargets(),
 		listCategories()
 	]);
-	const accountOptions = accounts.map((a) => ({
+	// Own accounts with colour and type; others (transfers) by name only.
+	const own = (a: { id: string; name: string; color: string; type: AccountType }) => ({
 		value: a.id,
 		label: a.name,
-		giro: a.type !== 'sparbuch'
-	}));
+		color: a.color as string | null,
+		detail: ACCOUNT_TYPE_LABELS[a.type] as string | undefined
+	});
+	const accountOptions = accounts.map((a) => ({ ...own(a), giro: a.type !== 'sparbuch' }));
 	if (current && !accountOptions.some((a) => a.value === current.account.id))
-		accountOptions.unshift({
-			value: current.account.id,
-			label: current.account.name,
-			giro: current.account.type !== 'sparbuch'
-		});
-	const targetOptions = targets.map((t) => ({ value: t.id, label: t.name }));
+		accountOptions.unshift({ ...own(current.account), giro: current.account.type !== 'sparbuch' });
+	const byName = (t: { id: string; name: string }) =>
+		accountOptions.find((a) => a.value === t.id) ?? {
+			value: t.id,
+			label: t.name,
+			color: null,
+			detail: undefined
+		};
+	const targetOptions = targets.map((t) => {
+		const { value, label, color, detail } = byName(t);
+		return { value, label, color, detail };
+	});
 	const currentTarget = current?.targetAccount;
 	if (currentTarget && !targetOptions.some((t) => t.value === currentTarget.id))
-		targetOptions.unshift({ value: currentTarget.id, label: currentTarget.name });
+		targetOptions.unshift(own(currentTarget));
 	// Own accounts first, then every other active one (only with something to edit at all).
 	const sourceOptions = [
-		...accountOptions.map(({ value, label }) => ({ value, label })),
+		...accountOptions.map(({ value, label, color, detail }) => ({ value, label, color, detail })),
 		...(accounts.length
 			? targets
 					.filter((t) => !accountOptions.some((a) => a.value === t.id))
-					.map((t) => ({ value: t.id, label: t.name }))
+					.map((t) => ({ value: t.id, label: t.name, color: null, detail: undefined }))
 			: [])
 	];
 	return {

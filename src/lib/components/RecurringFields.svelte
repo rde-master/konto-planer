@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import FormField from './FormField.svelte';
 	import SelectField from './SelectField.svelte';
+	import PickerField from './PickerField.svelte';
 	import SegmentedField from './SegmentedField.svelte';
 	import ToggleField from './ToggleField.svelte';
 	import TextAreaField from './TextAreaField.svelte';
@@ -80,10 +81,20 @@
 	}: {
 		values: RecurringFormValues;
 		errors?: Partial<Record<string, string>>;
-		accounts: { value: string; label: string; giro: boolean }[];
-		sources?: { value: string; label: string }[];
-		targets: { value: string; label: string }[];
-		categories: { label: string; options: { value: string; label: string }[] }[];
+		accounts: {
+			value: string;
+			label: string;
+			giro: boolean;
+			color?: string | null;
+			detail?: string;
+		}[];
+		sources?: { value: string; label: string; color?: string | null; detail?: string }[];
+		targets: { value: string; label: string; color?: string | null; detail?: string }[];
+		categories: {
+			label: string;
+			color?: string | null;
+			options: { value: string; label: string }[];
+		}[];
 		kinds?: RecurringKind[];
 		/** Note below the kinds (editing: what changing the kind does). */
 		kindHint?: string;
@@ -203,7 +214,7 @@
 				error={errors?.amount}
 			/>
 		{/if}
-		<SelectField
+		<PickerField
 			label={transfer ? 'Von Konto' : 'Konto'}
 			name="accountId"
 			options={sourceOptions}
@@ -212,7 +223,7 @@
 			onchange={chooseSource}
 		/>
 		{#if transfer}
-			<SelectField
+			<PickerField
 				label="Auf Konto"
 				name="targetAccountId"
 				options={[{ value: '', label: 'Bitte wählen' }, ...targetOptions]}
@@ -220,7 +231,7 @@
 				error={errors?.targetAccountId}
 			/>
 		{/if}
-		<SelectField
+		<PickerField
 			label="Kategorie"
 			name="categoryId"
 			options={[{ value: '', label: 'Keine' }]}

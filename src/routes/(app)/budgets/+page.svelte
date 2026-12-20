@@ -11,6 +11,7 @@
 	import Button from '#lib/components/Button.svelte';
 	import FormField from '#lib/components/FormField.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
+	import PickerField from '#lib/components/PickerField.svelte';
 	import { accountColorCss } from '#lib/colors.js';
 	import { formatEuro, formatEuroInput } from '#lib/money.js';
 	import { addMonths } from '#lib/recurring.js';
@@ -205,7 +206,7 @@
 			<ul
 				class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
 			>
-				<SelectField
+				<PickerField
 					label="Kategorie"
 					name="categoryId"
 					options={[{ value: '', label: 'Bitte wählen' }]}

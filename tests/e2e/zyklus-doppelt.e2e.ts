@@ -134,7 +134,7 @@ test('the list marks payments of recurring items and shows the colour of the cat
 	await openTab(page, 'Aktionen');
 	await page.getByRole('button', { name: 'Dauerposten zuordnen' }).click();
 	const assign = page.getByRole('dialog', { name: 'Dauerposten zuordnen' });
-	await assign.getByLabel('Dauerposten').selectOption({ label: ITEM });
+	await assign.getByText(ITEM, { exact: true }).click();
 	await assign.getByRole('button', { name: 'Zuordnen' }).click();
 	await expect(assign).toBeHidden();
 	const paid = await found(page, PAYEE, '3,49');
