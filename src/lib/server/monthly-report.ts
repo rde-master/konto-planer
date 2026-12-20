@@ -9,6 +9,7 @@ import { budgetsFor } from './budgets.js';
 import { listRecurringFor } from './recurring.js';
 import { getSettings } from './settings.js';
 import { metricsFor, reportBookings, reportCategories } from './reports.js';
+import { countTransfers } from './transfer-prefs.js';
 import { increasesOn } from './watch.js';
 import { NotifyError, notifySettings, sendEmail } from './notify.js';
 import { isDemo } from './demo-mode.js';
@@ -30,12 +31,13 @@ export async function reportDataFor(
 	const { from, to } = monthRange(month);
 	const prevMonth = addMonths(from, -1).slice(0, 7);
 	const prev = monthRange(prevMonth);
+	const transfers = await countTransfers(user.id);
 	const [now, before, cats, budgets, metrics, increases, items, settings] = await Promise.all([
-		reportBookings(paying, from, to),
-		reportBookings(paying, prev.from, prev.to),
+		reportBookings(paying, from, to, transfers),
+		reportBookings(paying, prev.from, prev.to, transfers),
 		reportCategories(),
 		budgetsFor(user, month),
-		metricsFor(user, today),
+		metricsFor(user, today, transfers),
 		increasesOn(
 			accounts.map((a) => a.id),
 			today

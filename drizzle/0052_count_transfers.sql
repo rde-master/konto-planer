@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "count_transfers" boolean DEFAULT false NOT NULL;

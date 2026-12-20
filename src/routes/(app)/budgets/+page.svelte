@@ -15,6 +15,7 @@
 	import { formatEuro, formatEuroInput } from '#lib/money.js';
 	import { addMonths } from '#lib/recurring.js';
 	import { monthLabel } from '#lib/tags.js';
+	import TransferToggle from '#lib/components/TransferToggle.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -111,6 +112,8 @@
 			<ChevronRight class="size-6" strokeWidth={2.2} />
 		</a>
 	</nav>
+
+	<TransferToggle on={data.countTransfers} show={data.budgets.length > 0} />
 
 	{#if data.budgets.length === 0}
 		<div class="rounded-[var(--radius-card)] bg-card px-6 py-12 text-center">

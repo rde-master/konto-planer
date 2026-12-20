@@ -22,15 +22,22 @@
 	let {
 		items,
 		accounts: visible,
-		today
-	}: { items: DashboardItem[]; accounts: DashboardAccount[]; today: string } = $props();
+		today,
+		transfers = true
+	}: {
+		items: DashboardItem[];
+		accounts: DashboardAccount[];
+		today: string;
+		/** "Umbuchungen mitzählen": false leaves transfers out of every sum. */
+		transfers?: boolean;
+	} = $props();
 
-	const totals = $derived(overallTotals(items, today));
-	const accounts = $derived(accountTotals(items, today, visible));
+	const totals = $derived(overallTotals(items, today, transfers));
+	const accounts = $derived(accountTotals(items, today, visible, transfers));
 	const allCount = $derived(items.length);
 
 	let side = $state<'expense' | 'income'>('expense');
-	const categories = $derived(categoryTotals(items, side, today));
+	const categories = $derived(categoryTotals(items, side, today, transfers));
 	const categorySum = $derived(categories.reduce((s, c) => s + c.amount, 0));
 	const slices = $derived(
 		donutSlices(

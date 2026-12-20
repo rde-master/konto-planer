@@ -2,6 +2,17 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.121.0] – Umbuchungen zählen nicht als Ausgaben
+
+### Geändert
+
+- **Umbuchungen sind keine Ausgaben**: Geld, das du zwischen deinen eigenen Konten hin- und herschiebst, zählt in der Übersicht, den Auswertungen (Kategorien, Ein/Aus, Vergleich, Fixkosten, Kalender, Kennzahlen), bei den Budgets, im Monatsbericht und in den Summen und Kacheln der Dauerposten nicht mehr als Ausgabe oder Einnahme. Bei den Dauerposten stehen Umbuchungen in der Kachel „Umbuchungen“ mit dem Hinweis „zählt nicht mit“
+
+### Neu
+
+- **Schalter „Umbuchungen mitzählen“**: Auf der Übersicht, in den Auswertungen, bei den Budgets und bei den Dauerposten. Eingeschaltet zählt eine Umbuchung wie bisher als Ausgabe beim abgebenden und als Einnahme beim empfangenden Konto. Die App merkt sich deine Wahl
+- Kontostand, Verfügbar, Mindestbestand und Vorschau rechnen Umbuchungen weiter ein – dort geht das Geld wirklich vom Konto ab
+
 ## [0.120.5] – Umbuchungen richtig ihrem Dauerposten zuordnen
 
 ### Behoben

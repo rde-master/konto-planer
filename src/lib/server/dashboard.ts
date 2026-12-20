@@ -14,14 +14,16 @@ import { addDays, addMonths } from '../recurring.js';
 /**
  * Chart data of the start page for the viewer's active accounts: net worth (6 months back, 30
  * days ahead), this month's expenses by category, income and expenses of six months, and a
- * balance line per giro account up to its cut-off day.
+ * balance line per giro account up to its cut-off day. `transfers` false leaves transfers out of
+ * the expenses and the income ("Umbuchungen mitzählen").
  */
 export async function dashboardCharts(
 	accounts: AccountWithLevel[],
 	balances: Map<string, number>,
 	plans: Map<string, AccountPlan>,
 	items: RecurringSummary[],
-	today: string
+	today: string,
+	transfers = true
 ) {
 	const ids = accounts.map((a) => a.id);
 	if (!ids.length) return null;
@@ -56,7 +58,7 @@ export async function dashboardCharts(
 					lte(bookings.bookingDate, ahead)
 				)
 			),
-		reportBookings(paying, `${months[0]}-01`, today),
+		reportBookings(paying, `${months[0]}-01`, today, transfers),
 		reportCategories()
 	]);
 

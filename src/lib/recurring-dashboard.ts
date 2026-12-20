@@ -33,14 +33,17 @@ export type DashboardItem = {
  * Directions of an item: −1 = expense, +1 = income. On one account its effect there (none if it
  * does not touch it); across all accounts a transfer is both – an expense on the visible account
  * it leaves and income on the visible account it arrives at (they do not cancel out).
+ * `transfers` false ("Umbuchungen mitzählen" off): a transfer has no side at all.
  */
 export function sidesOn(
 	item: Pick<DashboardItem, 'kind' | 'accountId' | 'targetAccountId'> & {
 		account: Pick<Account, 'level'>;
 		targetAccount: Pick<Account, 'level'> | null;
 	},
-	accountId: string | null
+	accountId: string | null,
+	transfers = true
 ): (-1 | 1)[] {
+	if (item.kind === 'transfer' && !transfers) return [];
 	if (accountId) {
 		const effect = Math.sign(effectOn(item, accountId, 1));
 		return effect ? [effect as -1 | 1] : [];
@@ -64,7 +67,10 @@ export type AccountTotals = {
 	color: string;
 	/** Items of the account that are not archived (running, paused or ended). */
 	count: number;
-	/** Income including transfers from other accounts (a transfer is income where it arrives). */
+	/**
+	 * Income including transfers from other accounts (a transfer is income where it arrives) –
+	 * only if transfers count (`accountTotals(…, transfers)`); the same for `expense`.
+	 */
 	income: number;
 	/** Expenses including transfers to other accounts. */
 	expense: number;
@@ -112,12 +118,14 @@ function emptyTotals(account: Pick<Account, 'id' | 'name' | 'color'>): AccountTo
 /**
  * Monthly sums of every visible account with items, in name order. A credit card whose
  * settlement account is visible has no card of its own: what its items cost per month is
- * debited from the settlement account and shown there (`cards`).
+ * debited from the settlement account and shown there (`cards`). `transfers` false: transfers
+ * are counted as items of the account but not in its sums.
  */
 export function accountTotals(
 	items: DashboardItem[],
 	today: string,
-	accounts: DashboardAccount[] = []
+	accounts: DashboardAccount[] = [],
+	transfers = true
 ): AccountTotals[] {
 	const byId = new Map<string, AccountTotals>();
 	for (const item of items) {
@@ -126,7 +134,7 @@ export function accountTotals(
 			if (!account || account.level === null) continue;
 			const t = byId.get(account.id) ?? emptyTotals(account);
 			t.count++;
-			if (isRunning(item, today)) {
+			if (isRunning(item, today) && (transfers || item.kind !== 'transfer')) {
 				const monthly = monthlyEquivalent(effectOn(item, account.id, item.amount ?? 0), item);
 				// A transfer is income on the receiving and an expense on the paying account.
 				if (monthly > 0) t.income += monthly;
@@ -171,9 +179,9 @@ export type Totals = {
 
 /**
  * Income and expenses of all visible accounts together. A transfer counts as an expense where it
- * leaves and as income where it arrives (`sidesOn()`).
+ * leaves and as income where it arrives (`sidesOn()`) – if transfers count (`transfers`).
  */
-export function overallTotals(items: DashboardItem[], today: string): Totals {
+export function overallTotals(items: DashboardItem[], today: string, transfers = true): Totals {
 	let income = 0;
 	let expense = 0;
 	let running = 0;
@@ -181,7 +189,7 @@ export function overallTotals(items: DashboardItem[], today: string): Totals {
 		if (!isRunning(item, today)) continue;
 		running++;
 		const monthly = monthlyEquivalent(item.amount ?? 0, item);
-		for (const side of sidesOn(item, null)) {
+		for (const side of sidesOn(item, null, transfers)) {
 			if (side > 0) income += monthly;
 			else expense += monthly;
 		}
@@ -213,17 +221,19 @@ const TRANSFER_KEY = '';
 /**
  * Monthly sums of the running expenses (or income) per main category, largest first. Transfers
  * count with their category where they leave (expenses) and where they arrive (income); those
- * without a category form the entry "Umbuchungen" after the categories.
+ * without a category form the entry "Umbuchungen" after the categories. `transfers` false
+ * leaves transfers out.
  */
 export function categoryTotals(
 	items: DashboardItem[],
 	kind: 'expense' | 'income',
-	today: string
+	today: string,
+	transfers = true
 ): CategoryTotal[] {
 	const byName = new Map<string | null, CategoryTotal>();
 	const wanted = kind === 'expense' ? -1 : 1;
 	for (const item of items) {
-		if (!isRunning(item, today) || !sidesOn(item, null).includes(wanted)) continue;
+		if (!isRunning(item, today) || !sidesOn(item, null, transfers).includes(wanted)) continue;
 		const main = item.category ? (item.category.parentName ?? item.category.name) : null;
 		const transfer = item.kind === 'transfer' && main === null;
 		const key = transfer ? TRANSFER_KEY : main;

@@ -97,6 +97,14 @@ describe('dueOutlook', () => {
 		expect(dueOutlook([transfer], 'g', TODAY)[0].expense).toBe(20000);
 		expect(dueOutlook([transfer], 's', TODAY)[0].income).toBe(20000);
 	});
+
+	it('leaves transfers out when they do not count', () => {
+		expect(dueOutlook([transfer], null, TODAY, 12, false)[0]).toMatchObject({
+			expense: 0,
+			income: 0
+		});
+		expect(dueOutlook([transfer, item({})], 'g', TODAY, 12, false)[0].expense).toBe(1000);
+	});
 });
 
 describe('outlookLabel / peakMonth', () => {
@@ -169,6 +177,26 @@ describe('categoryTiles', () => {
 		expect(groups[0].tiles.at(-1)).toMatchObject({ key: 'expense:transfer', amount: 20000 });
 		expect(groups[1].tiles.at(-1)).toMatchObject({ key: 'income:transfer', amount: 20000 });
 		expect(groups[1].total).toBe(320000);
+	});
+
+	it('keeps every transfer in the tile "Umbuchungen" outside the total when they do not count', () => {
+		const saving = { name: 'Sparen', color: 'yellow', parentName: null };
+		const withCategory = item({
+			kind: 'transfer',
+			amount: 30000,
+			targetAccountId: savings.id,
+			targetAccount: savings,
+			category: saving
+		});
+		const [expense] = categoryTiles([...items, withCategory], 'g', TODAY, [], false);
+		expect(expense.tiles.at(-1)).toMatchObject({
+			key: 'expense:transfer',
+			amount: 50000,
+			count: 2,
+			counted: false
+		});
+		expect(expense.tiles.some((t) => t.name === 'Sparen')).toBe(false);
+		expect(expense.total).toBe(98400);
 	});
 
 	it('puts a transfer with a category into the tile of its category on both sides', () => {

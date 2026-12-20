@@ -113,6 +113,31 @@ test('a monthly transfer with a category counts as expense and as income', async
 	await sheet.getByRole('button', { name: 'Anlegen' }).click();
 	await expect(sheet).toBeHidden();
 
+	// "Umbuchungen mitzählen" is off by default: a transfer is no expense and no income.
+	await page.goto('/dauerposten');
+	await expect(page.getByRole('link', { name: `${GIRO}: 1 Dauerposten` })).not.toContainText(
+		'Ausgaben'
+	);
+	const giroId = await accountId(page, GIRO);
+	await page.goto(`/dauerposten?konto=${giroId}&ansicht=kategorien`);
+	const notCounted = page
+		.getByRole('region', { name: 'Ausgaben nach Kategorie' })
+		.locator('[data-category-tile="expense:transfer"]');
+	await expect(notCounted).toContainText(/250,00\s€/);
+	await expect(notCounted).toContainText('zählt nicht mit');
+	await expect(page.locator(`[data-category-tile="expense:${CATEGORY}"]`)).toHaveCount(0);
+	await expect(await inOut(page, giroId)).toContainText('keine Buchungen');
+	await page.goto(`/auswertungen?ansicht=kategorien&konto=alle&zeitraum=${month}`);
+	await expect(page.getByRole('listitem', { name: CATEGORY })).toHaveCount(0);
+
+	// Switched on (remembered): the transfer counts on both sides.
+	const toggle = page.getByRole('switch', { name: /^Umbuchungen mitzählen/ });
+	await expect(toggle).not.toBeChecked();
+	await Promise.all([page.waitForResponse('**/api/umbuchungen'), toggle.click()]);
+	await expect(page.getByRole('listitem', { name: CATEGORY })).toContainText(/250,00\s€/);
+	await page.reload();
+	await expect(toggle).toBeChecked();
+
 	// The account cards and the tiles: an expense of the giro account, income of the savings one.
 	await page.goto('/dauerposten');
 	await expect(page.getByRole('link', { name: `${GIRO}: 1 Dauerposten` })).toContainText(
@@ -161,6 +186,10 @@ test('a monthly transfer with a category counts as expense and as income', async
 	await expect(page.getByRole('listitem', { name: CATEGORY })).toContainText(/250,00\s€/);
 	await page.goto(`/auswertungen?ansicht=kategorien&konto=${savings}&zeitraum=${month}`);
 	await expect(page.getByRole('listitem', { name: CATEGORY })).toHaveCount(0);
+
+	// Back to the default for the other tests.
+	await Promise.all([page.waitForResponse('**/api/umbuchungen'), toggle.click()]);
+	await expect(toggle).not.toBeChecked();
 });
 
 /** The bookings in the tab "Buchungen" of the item page that is open. */

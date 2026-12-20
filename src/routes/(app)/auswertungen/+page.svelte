@@ -7,6 +7,7 @@
 	import BarChart from '#lib/components/BarChart.svelte';
 	import PayeeReport from '#lib/components/PayeeReport.svelte';
 	import ReportDrill from '#lib/components/ReportDrill.svelte';
+	import TransferToggle from '#lib/components/TransferToggle.svelte';
 	import { EMPTY_FILTER, filterQuery, type BookingFilter } from '#lib/search.js';
 	import { NO_CATEGORY, type Drill } from '#lib/report-drill.js';
 	import { accountColorCss } from '#lib/colors.js';
@@ -178,6 +179,11 @@
 			/>
 		</ul>
 	{/if}
+	<!-- Payees and prices leave transfers out anyway. -->
+	<TransferToggle
+		on={data.countTransfers}
+		show={data.view !== 'empfaenger' && data.view !== 'preise'}
+	/>
 
 	{#if data.categories}
 		<nav

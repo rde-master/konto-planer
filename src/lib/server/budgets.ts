@@ -5,6 +5,7 @@ import { audit, type Actor } from './audit.js';
 import { canEditAccount, type Viewer } from './account-rules.js';
 import { getAccountFor, listAccountsFor } from './accounts.js';
 import { reportBookings, reportCategories } from './reports.js';
+import { countTransfers } from './transfer-prefs.js';
 import type { FieldErrors } from './validation.js';
 import { budgetState, categoryFamily, spentIn, type BudgetState } from '../budgets.js';
 import { monthRange } from '../reports.js';
@@ -43,17 +44,21 @@ async function visibleBudgets(viewer: Viewer) {
 	return { rows, visible };
 }
 
-/** All visible budgets of a month with what was spent. */
+/**
+ * All visible budgets of a month with what was spent; transfers count where they leave only
+ * if the viewer counts transfers ("Umbuchungen mitzählen").
+ */
 export async function budgetsFor(viewer: Viewer, month: string): Promise<BudgetRow[]> {
 	const { rows, visible } = await visibleBudgets(viewer);
 	if (!rows.length) return [];
+	const transfers = await countTransfers(viewer.id);
 	const cats = await reportCategories();
 	const byId = new Map(cats.map((c) => [c.id, c]));
 	const { from, to } = monthRange(month);
 	const allIds = visible.filter((a) => !a.archivedAt).map((a) => a.id);
 	const bookingsOf = new Map<string, Awaited<ReturnType<typeof reportBookings>>>();
 	const load = async (key: string, ids: string[]) => {
-		if (!bookingsOf.has(key)) bookingsOf.set(key, await reportBookings(ids, from, to));
+		if (!bookingsOf.has(key)) bookingsOf.set(key, await reportBookings(ids, from, to, transfers));
 		return bookingsOf.get(key)!;
 	};
 	const out: BudgetRow[] = [];
