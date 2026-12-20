@@ -10,6 +10,8 @@ const ACCOUNT = 'Ordnungskonto';
 const BOOKS = 'Bücherstube Ordnung';
 const CIRCUS = 'Zirkus Ordnung';
 const KIOSK = 'Kiosk Ordnung';
+const GARDEN = 'Hutmacher Ordnung';
+const BAKERY = 'Uhrmacher Ordnung';
 
 async function login(page: Page) {
 	await page.context().clearCookies();
@@ -127,6 +129,30 @@ test('bookings without category are assigned, with suggestions and for all at on
 	await expect(
 		page.getByRole('main').getByRole('link', { name: /Bücherstube Ordnung.*15,00/ })
 	).toContainText('Einrichtung');
+
+	// Several bookings at once: tick them, then choose one category for all.
+	await book(page, GARDEN, '7');
+	await book(page, BAKERY, '8');
+	await page.goto('/buchungen/ohne-kategorie');
+	await page.getByRole('button', { name: 'Auswählen', exact: true }).click();
+	const bar = page.getByRole('group', { name: 'Auswahl' });
+	await expect(bar).toContainText('Nichts ausgewählt');
+	await expect(bar.getByRole('button', { name: 'Kategorie zuordnen' })).toBeDisabled();
+	await list(page).getByLabel(`${GARDEN} auswählen`).check();
+	await list(page).getByLabel(`${BAKERY} auswählen`).check();
+	await expect(bar).toContainText(/2 Buchungen ausgewählt · −15,00\s€/);
+	await bar.getByRole('button', { name: 'Kategorie zuordnen' }).click();
+	const many = page.getByRole('dialog', { name: 'Auswahl einordnen' });
+	await expect(many).toContainText('2 Buchungen');
+	await many.getByRole('button', { name: 'Lebensmittel › Getränke' }).click();
+	await expect(many).toBeHidden();
+	await expect(page.getByRole('status')).toHaveText(
+		'2 Buchungen → Lebensmittel › Getränke eingeordnet.'
+	);
+	// Selecting has ended, the two are gone.
+	await expect(bar).toBeHidden();
+	await expect(row(page, GARDEN, '7,00')).toHaveCount(0);
+	await expect(row(page, BAKERY, '8,00')).toHaveCount(0);
 
 	// Done with the account: archived, so later tests do not see its bookings.
 	await page.goto('/konten');

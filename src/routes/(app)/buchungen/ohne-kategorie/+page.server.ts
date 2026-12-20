@@ -11,6 +11,8 @@ import {
 } from '#lib/server/uncategorized.js';
 import { formString } from '#lib/server/validation.js';
 import {
+	MAX_BULK,
+	bulkIds,
 	matchesSuggestion,
 	parseSuggestionFilter,
 	suggestionOptions,
@@ -84,6 +86,22 @@ export const actions: Actions = {
 			const count = await categorizeBookings(user, ids, categoryId);
 			if (!count) return fail(400, { error: 'Diese Buchung hat schon eine Kategorie.' });
 			return { done: { count, categoryId } };
+		} catch (e) {
+			if (e instanceof BookingError) return fail(400, { error: e.message });
+			throw e;
+		}
+	},
+	/** "Auswählen": the ticked bookings (`id`, repeated) get one category. */
+	assignMany: async ({ request, locals }) => {
+		const data = await request.formData();
+		const ids = bulkIds(data.getAll('id'));
+		const categoryId = formString(data, 'categoryId');
+		if (ids === null) return fail(400, { error: `Höchstens ${MAX_BULK} Buchungen auf einmal.` });
+		if (!ids.length) return fail(400, { error: 'Bitte Buchungen auswählen.' });
+		if (!categoryId) return fail(400, { error: 'Bitte eine Kategorie wählen.' });
+		try {
+			const count = await categorizeBookings(locals.user!, ids, categoryId);
+			return { done: { count, categoryId }, many: true };
 		} catch (e) {
 			if (e instanceof BookingError) return fail(400, { error: e.message });
 			throw e;

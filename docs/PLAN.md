@@ -357,6 +357,7 @@ Jede Funktion kommt einzeln als eigene Unterversion 0.x.0, in dieser Reihenfolge
 | 0.122.0 | Konten als Kacheln zum An- und Ausschalten statt Auswahllisten; mehrere Konten in Buchungen, Auswertungen und offenen Zahlungen (aus den manuellen Tests) |
 | 0.123.0 | Gewähltes Jahr und Zeitraum bleiben beim Wechsel der Auswertungs-Reiter erhalten (aus den manuellen Tests) |
 | 0.124.0 | Auswahl-Blätter für Kategorie und Konto (Dauerposten), Dauerposten zuordnen als Liste mit Vorschlag (aus den manuellen Tests) |
+| 0.125.0 | „Ohne Kategorie“: mehrere Buchungen auswählen und auf einmal einordnen (aus den manuellen Tests) |
 | 1.0.0 | Abschluss: Freigabe erst nach den manuellen Tests des Repo-Besitzers und auf dessen Aufforderung |
 
 Abnahme je Version: Die Funktion läuft im Docker und ist am Handy bedienbar; Rechenlogik ist durch Tests abgedeckt.
