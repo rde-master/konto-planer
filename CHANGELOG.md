@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.123.0] – Gewähltes Jahr bleibt in den Auswertungen
+
+### Geändert
+
+- **Das gewählte Jahr bleibt stehen**: Wählst du in den Auswertungen ein Jahr oder einen Zeitraum – etwa im Vergleich das Vorjahr, im Kalender ein Jahr oder bei den Kategorien einen Monat –, bleibt die Wahl beim Wechsel zwischen den Reitern erhalten. Das Jahr gilt für alle Reiter: Kalender und Vergleich zeigen es, Kategorien und Empfänger das ganze Jahr, solange du dort nichts anderes wählst. Was du in einem Reiter gewählt hast (Monat, Tage), bleibt dort, solange es zum Jahr passt
+
 ## [0.122.0] – Konten als Kacheln wählen
 
 ### Geändert

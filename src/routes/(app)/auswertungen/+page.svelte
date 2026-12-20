@@ -43,13 +43,25 @@
 		return ids.map((id) => ['konto', id]);
 	}
 
-	/** Query for this page; keeps the account choice. */
+	/**
+	 * Query for this page; keeps the account choice and the chosen period (`carry`: the shared
+	 * year and each view's own choice – `params` take precedence).
+	 */
 	function q(params: Record<string, string | number | null>) {
-		return qs([...kontoPairs(), ...Object.entries(params)]);
+		const keys = Object.keys(params);
+		// A period of its own sets the year itself; the carried one would be stale.
+		const own = ['von', 'zeitraum', 'monat'].some((k) => keys.includes(k))
+			? [...keys, 'jahr']
+			: keys;
+		return qs([
+			...kontoPairs(),
+			...data.carry.filter(([k]) => !own.includes(k)),
+			...Object.entries(params)
+		]);
 	}
 
 	function account(ids: string[]) {
-		const query = qs([['ansicht', data.view], ...kontoPairs(ids)]);
+		const query = qs([['ansicht', data.view], ...kontoPairs(ids), ...data.carry]);
 		void gotoReplace(resolve(`auswertungen?${query}`), { reset: false });
 	}
 

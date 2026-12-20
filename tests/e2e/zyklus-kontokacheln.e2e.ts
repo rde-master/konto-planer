@@ -114,6 +114,28 @@ test('the reports take several accounts; the giro accounts are the default', asy
 	expect(new URL(page.url()).searchParams.getAll('konto')).toHaveLength(2);
 });
 
+test('the chosen year stays when switching report views', async ({ page }) => {
+	await login(page);
+	const year = Number(today.slice(0, 4));
+	const views = page.getByRole('navigation', { name: 'Ansicht' });
+	await page.goto('/auswertungen?ansicht=vergleich');
+	await page.getByRole('link', { name: 'Vorjahr' }).first().click();
+	await expect(page).toHaveURL(new RegExp(`jahr=${year - 1}`));
+	await views.getByRole('link', { name: 'Kalender' }).click();
+	await expect(page).toHaveURL(/ansicht=kalender/);
+	await expect(page.getByRole('list', { name: `Monate ${year - 1}` })).toBeVisible();
+	await views.getByRole('link', { name: 'Kategorien' }).click();
+	await expect(page).toHaveURL(/ansicht=kategorien/);
+	await expect(
+		page
+			.getByRole('navigation', { name: 'Zeitraum' })
+			.getByRole('link', { name: `Jahr ${year - 1}` })
+	).toHaveAttribute('aria-current', 'page');
+	// And back: the comparison shows the same year.
+	await views.getByRole('link', { name: 'Vergleich' }).click();
+	await expect(page).toHaveURL(new RegExp(`jahr=${year - 1}`));
+});
+
 test('cleanup: the accounts are archived', async ({ page }) => {
 	await login(page);
 	for (const name of [FIRST, SECOND]) {

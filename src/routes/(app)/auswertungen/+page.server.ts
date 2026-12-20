@@ -28,6 +28,14 @@ import {
 import { parsePayeeSort, parsePeriod, periodPresets, sortPayees } from '#lib/payees.js';
 import { formString } from '#lib/server/validation.js';
 import { countTransfers } from '#lib/server/transfer-prefs.js';
+import {
+	categoryPeriod,
+	payeeYearRange,
+	periodPairs,
+	readPeriodState,
+	viewYear,
+	type PeriodState
+} from '#lib/report-period.js';
 import { addMonths } from '#lib/recurring.js';
 import { todayBerlin } from '#lib/dates.js';
 import { fail } from '@sveltejs/kit';
@@ -45,7 +53,6 @@ const VIEWS = [
 ] as const;
 type View = (typeof VIEWS)[number];
 
-const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const YEAR = /^\d{4}$/;
 
 export const load: PageServerLoad = async ({ locals, url }) => {
@@ -57,36 +64,49 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const categories = await reportCategories();
 	// "Umbuchungen mitzählen": off leaves transfers between own accounts out of every figure.
 	const transfers = await countTransfers(user.id);
+	// The chosen period stays when switching views (`carry`: what the view links keep).
+	const state = readPeriodState(url.searchParams);
+	const carry = (s: PeriodState = state) => periodPairs(s, today);
 	const base = {
 		view,
 		today,
-		accounts: { chosen: accounts.chosen, options: accounts.options, allLabel: accounts.allLabel }
+		accounts: { chosen: accounts.chosen, options: accounts.options, allLabel: accounts.allLabel },
+		carry: carry()
 	};
 
 	if (view === 'kategorien') {
-		const asked = url.searchParams.get('zeitraum') ?? thisMonth;
-		const period = MONTH.test(asked) || YEAR.test(asked) ? asked : thisMonth;
+		const period = categoryPeriod(state, today);
 		const range = YEAR.test(period)
 			? { from: `${period}-01-01`, to: `${period}-12-31` }
 			: monthRange(period);
 		const rows = await reportBookings(accounts.ids, range.from, range.to, transfers);
+		const periods = [
+			...monthsBack(thisMonth, 12).reverse(),
+			thisMonth.slice(0, 4),
+			String(Number(thisMonth.slice(0, 4)) - 1)
+		];
 		return {
 			...base,
+			carry: carry({ ...state, period, year: Number(period.slice(0, 4)) }),
 			period,
 			range,
-			periods: [
-				...monthsBack(thisMonth, 12).reverse(),
-				thisMonth.slice(0, 4),
-				String(Number(thisMonth.slice(0, 4)) - 1)
-			],
+			// A year chosen elsewhere is offered, too.
+			periods: periods.includes(period) ? periods : [...periods, period],
 			categories: expensesByCategory(rows, categories)
 		};
 	}
 	if (view === 'empfaenger') {
-		const period = parsePeriod(url.searchParams, today);
+		const period = payeeYearRange(state) ?? parsePeriod(url.searchParams, today);
 		const sort = parsePayeeSort(url.searchParams);
+		const sameYear = period.from.slice(0, 4) === period.to.slice(0, 4);
 		return {
 			...base,
+			carry: carry({
+				...state,
+				from: period.from,
+				to: period.to,
+				year: sameYear ? Number(period.from.slice(0, 4)) : state.year
+			}),
 			payees: {
 				period,
 				sort,
@@ -134,8 +154,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	if (view === 'kennzahlen') return { ...base, metrics: await metricsFor(user, today, transfers) };
 	if (view === 'vergleich') {
 		const current = Number(today.slice(0, 4));
-		const asked = Number(url.searchParams.get('jahr'));
-		const year = Number.isInteger(asked) && asked > 1990 && asked <= current ? asked : current;
+		const year = Math.min(viewYear(state, today), current);
 		const periods = comparisonPeriods(year, today);
 		const [now, before] = await Promise.all([
 			reportBookings(accounts.ids, periods.now.from, periods.now.to, transfers),
@@ -153,6 +172,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		};
 		return {
 			...base,
+			carry: carry({ ...state, year }),
 			compareYear: year,
 			currentYear: current,
 			periods,
@@ -175,15 +195,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		};
 	}
 	// Kalender
-	const askedYear = Number(url.searchParams.get('jahr'));
-	const year =
-		Number.isInteger(askedYear) && askedYear > 1990 && askedYear < 2200
-			? askedYear
-			: Number(today.slice(0, 4));
+	const year = viewYear(state, today);
 	const items = await reportItems(user, accounts.ids, transfers);
-	const askedMonth = url.searchParams.get('monat');
-	const month =
-		askedMonth && MONTH.test(askedMonth) && askedMonth.startsWith(String(year)) ? askedMonth : null;
+	const month = state.month?.startsWith(String(year)) ? state.month : null;
 	let heat = null;
 	if (month) {
 		const range = monthRange(month);
@@ -194,7 +208,14 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 			today
 		);
 	}
-	return { ...base, year, calendar: yearCalendar(items, year), month, heat };
+	return {
+		...base,
+		carry: carry({ ...state, year, month }),
+		year,
+		calendar: yearCalendar(items, year),
+		month,
+		heat
+	};
 };
 
 /** Runs an action of the payee report; its errors become the form's message. */
