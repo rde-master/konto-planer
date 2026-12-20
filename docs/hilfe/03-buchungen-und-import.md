@@ -139,6 +139,8 @@ Oben in der Buchungsliste steht **Ohne Kategorie** mit der Anzahl der Buchungen,
 
 Tippst du auf eine Buchung, öffnet sich ein Blatt mit ihren Angaben und allen Kategorien zum Antippen; das Suchfeld grenzt sie ein. Ein Tipp auf eine Kategorie ordnet die Buchung sofort zu. Ist **Auch die gleichartigen Buchungen** eingeschaltet, bekommen alle anderen Buchungen desselben Empfängers ohne Kategorie sie mit.
 
+**Mehrere auf einmal:** Mit **Auswählen** oben rechts bekommt jede Buchung ein Kästchen. Hake die Buchungen an, die zusammengehören – auch von verschiedenen Empfängern –, oder nimm **Alle auswählen** (höchstens 500 auf einmal). Die Leiste über der Liste zeigt, wie viele es sind und was sie zusammen ausmachen. **Kategorie zuordnen** öffnet die Kategorien; ein Tipp ordnet alle ausgewählten Buchungen ein. Haben alle denselben Vorschlag, steht er oben zum direkten Übernehmen. **Fertig** beendet die Auswahl, ohne etwas zu ändern.
+
 **Vorschläge:** Die App schlägt eine Kategorie vor, wenn sie etwas über die Buchung weiß – in dieser Reihenfolge: eine Kategorie-Regel trifft zu, für den Empfänger ist eine Wahl gemerkt, frühere Buchungen desselben Empfängers haben meist diese Kategorie, oder es gibt eine eigene Kategorie mit dem Namen der Kategorie der Bank. Über der Liste filterst du nach Vorschlag: „Mit Vorschlag“, „Ohne Vorschlag“ oder eine vorgeschlagene Kategorie. Mit einer Kategorie gewählt übernimmt **Vorschlag für alle übernehmen** sie für alle angezeigten Buchungen; bei „Mit Vorschlag“ übernimmt **Alle Vorschläge übernehmen** jeden Vorschlag. Die gewählte Kategorie merkt sich die App für den Empfänger, damit der nächste Import sie selbst setzt.
 
 ## Papierkorb

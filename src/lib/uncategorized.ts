@@ -237,3 +237,41 @@ export function categorizedShare(total: number, uncategorized: number): number {
 	if (total >= 0) return 1;
 	return Math.max(0, Math.min(1, 1 - uncategorized / total));
 }
+
+// "Auswählen": several bookings get one category at once.
+
+/** At most this many bookings per sending. */
+export const MAX_BULK = 500;
+
+type Picked = { id: string; amount: number; suggestion: { categoryId: string } | null };
+
+/** The ticked ids that are still in the list, in list order, at most `MAX_BULK`. */
+export function pickedIds(items: { id: string }[], ticked: readonly string[]): string[] {
+	const set = new Set(ticked);
+	return items
+		.filter((i) => set.has(i.id))
+		.map((i) => i.id)
+		.slice(0, MAX_BULK);
+}
+
+/** Count and sum (cents with sign) of the chosen bookings. */
+export function selectionSummary(items: Picked[], ids: readonly string[]) {
+	const set = new Set(ids);
+	const chosen = items.filter((i) => set.has(i.id));
+	return { count: chosen.length, sum: chosen.reduce((s, i) => s + i.amount, 0) };
+}
+
+/** The suggestion every chosen booking shares, else null. */
+export function commonSuggestion(items: Picked[], ids: readonly string[]): string | null {
+	const set = new Set(ids);
+	const chosen = items.filter((i) => set.has(i.id));
+	const first = chosen[0]?.suggestion?.categoryId;
+	if (!first) return null;
+	return chosen.every((i) => i.suggestion?.categoryId === first) ? first : null;
+}
+
+/** The `id` fields of a form: unique, non-empty; null when there are more than `MAX_BULK`. */
+export function bulkIds(values: FormDataEntryValue[]): string[] | null {
+	const ids = [...new Set(values.filter((v): v is string => typeof v === 'string' && v !== ''))];
+	return ids.length > MAX_BULK ? null : ids;
+}

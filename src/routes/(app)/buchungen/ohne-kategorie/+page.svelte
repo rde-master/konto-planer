@@ -16,7 +16,14 @@
 	import { accountColorCss } from '#lib/colors.js';
 	import { formatEuro } from '#lib/money.js';
 	import { formatDay } from '#lib/dates.js';
-	import { categorizedShare, suggestionReason } from '#lib/uncategorized.js';
+	import {
+		MAX_BULK,
+		categorizedShare,
+		commonSuggestion,
+		pickedIds,
+		selectionSummary,
+		suggestionReason
+	} from '#lib/uncategorized.js';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -37,6 +44,33 @@
 		sheetKey++;
 		open = true;
 	}
+
+	/** "Auswählen": rows get checkboxes, the bar above the list gives all ticked one category. */
+	let selecting = $state(false);
+	let ticked = $state<string[]>([]);
+	let manyOpen = $state(false);
+	const picked = $derived(pickedIds(data.items, ticked));
+	const summary = $derived(selectionSummary(data.items, picked));
+	const shared = $derived(commonSuggestion(data.items, picked));
+	const allTicked = $derived(
+		data.items.length > 0 && data.items.slice(0, MAX_BULK).every((i) => picked.includes(i.id))
+	);
+
+	function toggleAll() {
+		ticked = allTicked ? [] : data.items.slice(0, MAX_BULK).map((i) => i.id);
+	}
+
+	function stopSelecting() {
+		selecting = false;
+		ticked = [];
+	}
+
+	function showMany() {
+		search = '';
+		manyOpen = true;
+	}
+
+	const countText = (n: number) => (n === 1 ? 'Eine Buchung' : `${n} Buchungen`);
 
 	const categoryLabel = (id: string) => data.categories[id]?.label ?? 'Kategorie';
 	const categoryColor = (id: string) => accountColorCss(data.categories[id]?.color ?? 'gray');
@@ -85,7 +119,76 @@
 	);
 </script>
 
+{#snippet categoryPicker(formId?: string)}
+	<label class="mb-4 flex items-center gap-2 rounded-[var(--radius-row)] bg-card px-4">
+		<SearchIcon class="size-5 shrink-0 text-label-3" />
+		<span class="sr-only">Kategorie suchen</span>
+		<input
+			type="search"
+			bind:value={search}
+			placeholder="Kategorie suchen"
+			class="min-w-0 flex-1 bg-transparent py-2.5 text-[17px] outline-none placeholder:text-label-3"
+		/>
+	</label>
+
+	<div role="group" aria-label="Kategorien">
+		{#each groups as m (m.id)}
+			<div class="mb-4">
+				<h3 class="mb-1.5 flex items-center gap-2 px-4 text-[13px] text-label-2 uppercase">
+					<span
+						class="size-2.5 rounded-full"
+						style:background-color={accountColorCss(m.color ?? 'gray')}
+						aria-hidden="true"
+					></span>
+					{m.name}
+				</h3>
+				<div class="flex flex-wrap gap-2">
+					<button
+						type="submit"
+						form={formId}
+						name="categoryId"
+						value={m.id}
+						disabled={pending}
+						aria-label="{m.name} (allgemein)"
+						class="rounded-full bg-card px-4 py-2 text-[15px] text-accent active:opacity-60 disabled:opacity-40"
+					>
+						{m.name} (allgemein)
+					</button>
+					{#each m.children as c (c.id)}
+						<button
+							type="submit"
+							form={formId}
+							name="categoryId"
+							value={c.id}
+							disabled={pending}
+							aria-label="{m.name} › {c.name}"
+							class="rounded-full bg-card px-4 py-2 text-[15px] text-accent active:opacity-60 disabled:opacity-40"
+						>
+							{c.name}
+						</button>
+					{/each}
+				</div>
+			</div>
+		{:else}
+			<p class="px-4 text-[15px] text-label-2">Keine Kategorie passt zur Suche.</p>
+		{/each}
+	</div>
+{/snippet}
+
 <Page title="Ohne Kategorie" back={{ path: 'buchungen', label: 'Buchungen' }}>
+	{#snippet actions()}
+		{#if data.items.length}
+			<button
+				type="button"
+				aria-pressed={selecting}
+				onclick={() => (selecting ? stopSelecting() : (selecting = true))}
+				class="h-11 rounded-full px-4 text-[17px] text-accent glass active:opacity-60"
+			>
+				{selecting ? 'Fertig' : 'Auswählen'}
+			</button>
+		{/if}
+	{/snippet}
+
 	{#if doneText}
 		<p role="status" class="mb-4 rounded-[var(--radius-row)] bg-card px-4 py-3 text-[15px]">
 			{doneText}
@@ -226,6 +329,87 @@
 			<p class="text-[17px] font-semibold">Keine Buchungen</p>
 			<p class="mt-1 text-[15px] text-label-2">Zu diesem Filter gibt es keine Buchung mehr.</p>
 		</div>
+	{:else if selecting}
+		<form
+			id="uncategorized-selection"
+			method="POST"
+			action="?/assignMany"
+			class="kp-span"
+			use:enhance={() => {
+				pending = true;
+				return async ({ result, update }) => {
+					pending = false;
+					if (result.type === 'success') {
+						manyOpen = false;
+						stopSelecting();
+					}
+					await update();
+				};
+			}}
+		>
+			<!-- Stays below the title bar while the list scrolls. -->
+			<div
+				class="sticky top-[calc(env(safe-area-inset-top)+3.75rem)] z-20 mb-4 rounded-[var(--radius-row)] bg-card px-4 py-2.5 shadow-md"
+				role="group"
+				aria-label="Auswahl"
+			>
+				<div class="flex items-center gap-3">
+					<p class="min-w-0 flex-1 text-[15px]" data-selection-summary>
+						{#if summary.count}
+							{countText(summary.count)} ausgewählt ·
+							<span class="tabular">{formatEuro(summary.sum)}</span>
+						{:else}
+							Nichts ausgewählt
+						{/if}
+					</p>
+					<button type="button" class="kp-text-button text-[15px] text-accent" onclick={toggleAll}>
+						{allTicked ? 'Keine auswählen' : 'Alle auswählen'}
+					</button>
+				</div>
+				<button
+					type="button"
+					disabled={pending || summary.count === 0}
+					onclick={showMany}
+					class="mt-2 rounded-full bg-accent px-4 py-1.5 text-[15px] font-semibold text-accent-contrast disabled:opacity-40"
+				>
+					Kategorie zuordnen
+				</button>
+			</div>
+			<section class="mb-6" aria-label="Buchungen ohne Kategorie">
+				<ul
+					class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card"
+				>
+					{#each data.items as b (b.id)}
+						<li>
+							<label
+								class="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-2 active:bg-fill"
+							>
+								<input
+									type="checkbox"
+									name="id"
+									value={b.id}
+									bind:group={ticked}
+									aria-label="{b.title} auswählen"
+									class="size-5 shrink-0 accent-[var(--color-accent)]"
+								/>
+								<Logo name={b.logoName ?? b.title} logo={b.logo} />
+								<span class="min-w-0 flex-1">
+									<span class="block truncate text-[17px]">{b.title}</span>
+									<span class="block truncate text-[13px] text-label-2">
+										{formatDay(b.bookingDate)} · {b.accountName}{b.suggestion
+											? ` · Vorschlag: ${categoryLabel(b.suggestion.categoryId)}`
+											: ''}
+									</span>
+								</span>
+								<span class={['shrink-0 text-[17px] tabular', b.amount > 0 && 'text-income']}>
+									{b.amount > 0 ? '+' : ''}{formatEuro(b.amount)}
+								</span>
+							</label>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		</form>
 	{:else}
 		<section class="kp-flow mb-6" aria-label="Buchungen ohne Kategorie">
 			<ul
@@ -378,57 +562,34 @@
 				</div>
 			{/if}
 
-			<label class="mb-4 flex items-center gap-2 rounded-[var(--radius-row)] bg-card px-4">
-				<SearchIcon class="size-5 shrink-0 text-label-3" />
-				<span class="sr-only">Kategorie suchen</span>
-				<input
-					type="search"
-					bind:value={search}
-					placeholder="Kategorie suchen"
-					class="min-w-0 flex-1 bg-transparent py-2.5 text-[17px] outline-none placeholder:text-label-3"
-				/>
-			</label>
-
-			<div role="group" aria-label="Kategorien">
-				{#each groups as m (m.id)}
-					<div class="mb-4">
-						<h3 class="mb-1.5 flex items-center gap-2 px-4 text-[13px] text-label-2 uppercase">
-							<span
-								class="size-2.5 rounded-full"
-								style:background-color={accountColorCss(m.color ?? 'gray')}
-								aria-hidden="true"
-							></span>
-							{m.name}
-						</h3>
-						<div class="flex flex-wrap gap-2">
-							<button
-								type="submit"
-								name="categoryId"
-								value={m.id}
-								disabled={pending}
-								aria-label="{m.name} (allgemein)"
-								class="rounded-full bg-card px-4 py-2 text-[15px] text-accent active:opacity-60 disabled:opacity-40"
-							>
-								{m.name} (allgemein)
-							</button>
-							{#each m.children as c (c.id)}
-								<button
-									type="submit"
-									name="categoryId"
-									value={c.id}
-									disabled={pending}
-									aria-label="{m.name} › {c.name}"
-									class="rounded-full bg-card px-4 py-2 text-[15px] text-accent active:opacity-60 disabled:opacity-40"
-								>
-									{c.name}
-								</button>
-							{/each}
-						</div>
-					</div>
-				{:else}
-					<p class="px-4 text-[15px] text-label-2">Keine Kategorie passt zur Suche.</p>
-				{/each}
-			</div>
+			{@render categoryPicker()}
 		</form>
 	{/if}
+</Sheet>
+
+<Sheet bind:open={manyOpen} title="Auswahl einordnen" large>
+	<div class="mb-4 rounded-[var(--radius-row)] bg-card px-4 py-3">
+		<p class="text-[17px] font-semibold">{countText(summary.count)}</p>
+		<p class="mt-1 text-[13px] text-label-2 tabular">zusammen {formatEuro(summary.sum)}</p>
+	</div>
+	{#if error}
+		<p role="alert" class="mb-4 px-4 text-[15px] text-danger">{error}</p>
+	{/if}
+	{#if shared}
+		<div class="mb-5">
+			<Button
+				type="submit"
+				form="uncategorized-selection"
+				name="categoryId"
+				value={shared}
+				disabled={pending}
+			>
+				Vorschlag: {categoryLabel(shared)}
+			</Button>
+			<p class="mt-1.5 px-4 text-center text-[13px] text-label-2">
+				Alle ausgewählten Buchungen haben diesen Vorschlag.
+			</p>
+		</div>
+	{/if}
+	{@render categoryPicker('uncategorized-selection')}
 </Sheet>

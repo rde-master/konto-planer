@@ -2,6 +2,12 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.125.0] – Mehrere Buchungen auf einmal einordnen
+
+### Neu
+
+- **Ohne Kategorie: mehrere auf einmal**: Mit **Auswählen** hakst du beliebige Buchungen ohne Kategorie an – auch von verschiedenen Empfängern – und gibst ihnen mit **Kategorie zuordnen** in einem Schritt dieselbe Kategorie. Die Leiste über der Liste zeigt Anzahl und Summe der Auswahl, **Alle auswählen** nimmt die ganze angezeigte Liste. Haben alle ausgewählten Buchungen denselben Vorschlag, lässt er sich direkt übernehmen
+
 ## [0.124.0] – Schöne Auswahl für Kategorie, Konto und Dauerposten
 
 ### Geändert

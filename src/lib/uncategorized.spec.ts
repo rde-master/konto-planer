@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+	MAX_BULK,
+	bulkIds,
+	commonSuggestion,
+	pickedIds,
+	selectionSummary,
 	categorizedShare,
 	historyIndex,
 	matchesSuggestion,
@@ -213,5 +218,33 @@ describe('categorizedShare', () => {
 		expect(categorizedShare(-1000, -250)).toBe(0.75);
 		expect(categorizedShare(0, 0)).toBe(1);
 		expect(categorizedShare(-1000, 0)).toBe(1);
+	});
+});
+
+describe('choosing several bookings', () => {
+	const items = [
+		{ id: 'a', amount: -1000, suggestion: { categoryId: 'food' } },
+		{ id: 'b', amount: -250, suggestion: { categoryId: 'food' } },
+		{ id: 'c', amount: 4000, suggestion: null }
+	];
+
+	it('keeps the list order and drops ids no longer shown', () => {
+		expect(pickedIds(items, ['c', 'x', 'a'])).toEqual(['a', 'c']);
+	});
+
+	it('counts and sums the chosen bookings', () => {
+		expect(selectionSummary(items, ['a', 'c'])).toEqual({ count: 2, sum: 3000 });
+		expect(selectionSummary(items, [])).toEqual({ count: 0, sum: 0 });
+	});
+
+	it('offers a suggestion only when all chosen share it', () => {
+		expect(commonSuggestion(items, ['a', 'b'])).toBe('food');
+		expect(commonSuggestion(items, ['a', 'c'])).toBeNull();
+		expect(commonSuggestion(items, [])).toBeNull();
+	});
+
+	it('reads the ids of the form, unique and limited', () => {
+		expect(bulkIds(['a', 'a', '', 'b'])).toEqual(['a', 'b']);
+		expect(bulkIds(Array.from({ length: MAX_BULK + 1 }, (_, i) => `id${i}`))).toBeNull();
 	});
 });
