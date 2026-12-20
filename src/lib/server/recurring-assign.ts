@@ -1,20 +1,35 @@
 // A booking the import did not recognise is assigned to its recurring item by hand – and
 // released again. The assignment fulfils the nearest open due date like an imported row.
-import { and, asc, desc, eq, gte, ilike, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import {
+	and,
+	asc,
+	desc,
+	eq,
+	exists,
+	gte,
+	ilike,
+	inArray,
+	isNull,
+	lte,
+	ne,
+	or,
+	sql
+} from 'drizzle-orm';
 import { db } from './db/index.js';
 import { bookings, dueItems, recurringAliases, recurringItems } from './db/schema.js';
 import { audit, type Actor } from './audit.js';
 import { canEditAccount, type Viewer } from './account-rules.js';
 import { getAccountFor } from './accounts.js';
 import { getBookingFor, type BookingSummary } from './bookings.js';
-import { getRecurringFor } from './recurring.js';
+import { counterSideOf, getRecurringFor } from './recurring.js';
 import { fulfilDue, learnAlias, loadContext } from './imports.js';
 import { syncDues } from './due.js';
 import { adoptCategories } from './recurring-category.js';
 import { syncInterest } from './interest.js';
 import { syncSettlements } from './credit-cards.js';
 import { analyzeRows, sideOf } from '../import-match.js';
-import { canBecomeRecurring } from '../recurring-from-booking.js';
+import { alias } from 'drizzle-orm/pg-core';
+import { canStartRecurring, itemTakesPair, type CounterSide } from '../recurring-from-booking.js';
 import { candidateFit, type AssignFilter, type CandidateFit } from '../assign-candidates.js';
 
 export class AssignError extends Error {}
@@ -28,9 +43,11 @@ export function canUnassign(b: Pick<BookingSummary, 'source' | 'recurringId' | '
 export async function assignOptions(
 	booking: Pick<BookingSummary, 'accountId' | 'amount' | 'source' | 'recurringId' | 'canTag'> & {
 		counterBookingId: string | null;
-	}
+	},
+	/** The other side when the booking is a transfer (`counterSideOf()`). */
+	counter: CounterSide | null = null
 ): Promise<{ value: string; label: string }[]> {
-	if (!booking.canTag || !canBecomeRecurring(booking)) return [];
+	if (!booking.canTag || !canStartRecurring(booking, counter)) return [];
 	const items = await db
 		.select()
 		.from(recurringItems)
@@ -45,7 +62,7 @@ export async function assignOptions(
 		);
 	const sign = booking.amount < 0 ? -1 : 1;
 	return items
-		.filter((i) => sideOf(i, booking.accountId) === sign)
+		.filter((i) => sideOf(i, booking.accountId) === sign && itemTakesPair(i, booking, counter))
 		.map((i) => ({ value: i.id, label: i.name }))
 		.sort((a, b) => a.label.localeCompare(b.label, 'de'));
 }
@@ -63,6 +80,54 @@ export async function assignedItem(
 }
 
 /**
+ * The counter booking of an assigned transfer side is the other side of the same due date (its
+ * provisional booking goes). Without a due date in reach both form a booked due date of their own,
+ * on the day of the paying side.
+ */
+async function takeCounter(
+	tx: Tx,
+	item: { id: string; accountId: string; categoryId: string | null },
+	booking: { id: string; accountId: string; bookingDate: string; amount: number },
+	counter: CounterSide,
+	dueId: string | null
+) {
+	await tx
+		.update(bookings)
+		.set({ recurringId: item.id, noRecurring: false, updatedAt: new Date() })
+		.where(eq(bookings.id, counter.id));
+	const counterKey = counter.accountId === item.accountId ? 'bookingId' : 'targetBookingId';
+	if (dueId) {
+		const [due] = await tx.select().from(dueItems).where(eq(dueItems.id, dueId));
+		const before = due?.[counterKey] ?? null;
+		await tx
+			.update(dueItems)
+			.set({ [counterKey]: counter.id, status: 'booked', updatedAt: new Date() })
+			.where(eq(dueItems.id, dueId));
+		if (before && before !== counter.id)
+			await tx
+				.delete(bookings)
+				.where(and(eq(bookings.id, before), eq(bookings.source, 'provisional')));
+		return;
+	}
+	const paying = booking.accountId === item.accountId ? booking.id : counter.id;
+	const [{ day }] = await tx
+		.select({ day: bookings.bookingDate })
+		.from(bookings)
+		.where(eq(bookings.id, paying));
+	await tx.insert(dueItems).values({
+		recurringId: item.id,
+		dueDate: day,
+		bookingDate: day,
+		amount: Math.abs(booking.amount),
+		status: 'booked',
+		bookingId: paying,
+		targetBookingId: paying === booking.id ? counter.id : booking.id
+	});
+}
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/**
  * "Dauerposten zuordnen": the booking belongs to the item from now on. The nearest open due
  * date (±31 days) counts as paid, its provisional booking goes, and the payee's name is
  * remembered for the next import.
@@ -74,7 +139,9 @@ export async function assignBooking(
 ): Promise<{ name: string; dueDate: string | null }> {
 	const booking = await getBookingFor(actor, bookingId);
 	if (!booking) throw new AssignError('Buchung nicht gefunden.');
-	if (!booking.canTag || !canBecomeRecurring(booking))
+	// One side of a transfer: both sides become the payment of a transfer item.
+	const counter = await counterSideOf(booking.counterBookingId);
+	if (!booking.canTag || !canStartRecurring(booking, counter))
 		throw new AssignError('Diese Buchung lässt sich keinem Dauerposten zuordnen.');
 	const result = await db.transaction(async (tx) => {
 		await tx.execute(sql`select id from accounts where id = ${booking.accountId} for update`);
@@ -101,7 +168,7 @@ export async function assignBooking(
 		const [analyzed] = analyzeRows([row], ctx);
 		const match = analyzed.recurring;
 		const item = match ? itemById.get(match.id) : undefined;
-		if (!match || !item || match.via !== 'manual')
+		if (!match || !item || match.via !== 'manual' || !itemTakesPair(item, booking, counter))
 			throw new AssignError('Dieser Dauerposten passt nicht zur Buchung.');
 		await tx
 			.update(bookings)
@@ -112,8 +179,12 @@ export async function assignBooking(
 				updatedAt: new Date()
 			})
 			.where(eq(bookings.id, booking.id));
-		if (match.due) await fulfilDue(tx, item, booking.accountId, booking.id, match.due);
-		await learnAlias(tx, actor, item, booking);
+		const dueId = match.due
+			? await fulfilDue(tx, item, booking.accountId, booking.id, match.due)
+			: null;
+		if (counter) await takeCounter(tx, item, booking, counter, dueId);
+		// A transfer names no payee worth remembering.
+		else await learnAlias(tx, actor, item, booking);
 		await audit(tx, {
 			actor,
 			entityType: 'booking',
@@ -124,6 +195,8 @@ export async function assignBooking(
 		});
 		return { name: item.name, dueDate: match.due?.dueDate ?? null };
 	});
+	// A transfer item books both sides: a missing other side follows at once.
+	if (counter) await syncDues([recurringId]);
 	// An item without a category takes that of the booking.
 	await adoptCategories();
 	// A provisional booking may be gone: balances that depend on it follow.
@@ -147,6 +220,12 @@ export async function unassignBooking(
 			'Diese Buchung gehört zu keinem Dauerposten, von dem sie sich lösen lässt.'
 		);
 	const recurringId = booking.recurringId;
+	// A transfer pair belongs to its item as a whole: both sides are released.
+	const counter = await counterSideOf(booking.counterBookingId);
+	const released = [
+		booking.id,
+		...(counter && counter.recurringId === recurringId ? [counter.id] : [])
+	];
 	const name = await db.transaction(async (tx) => {
 		const [item] = await tx
 			.select({ id: recurringItems.id, name: recurringItems.name })
@@ -155,25 +234,26 @@ export async function unassignBooking(
 		const dues = await tx
 			.select()
 			.from(dueItems)
-			.where(or(eq(dueItems.bookingId, booking.id), eq(dueItems.targetBookingId, booking.id)));
+			.where(
+				or(inArray(dueItems.bookingId, released), inArray(dueItems.targetBookingId, released))
+			);
 		for (const due of dues) {
-			const other = due.bookingId === booking.id ? due.targetBookingId : due.bookingId;
+			const keep = (id: string | null) => (id !== null && !released.includes(id) ? id : null);
+			const out = keep(due.bookingId);
+			const into = keep(due.targetBookingId);
 			// Without a booking on the other side the due date starts over.
-			if (other === null) await tx.delete(dueItems).where(eq(dueItems.id, due.id));
+			if (out === null && into === null) await tx.delete(dueItems).where(eq(dueItems.id, due.id));
 			else
 				await tx
 					.update(dueItems)
-					.set({
-						[due.bookingId === booking.id ? 'bookingId' : 'targetBookingId']: null,
-						updatedAt: new Date()
-					})
+					.set({ bookingId: out, targetBookingId: into, updatedAt: new Date() })
 					.where(eq(dueItems.id, due.id));
 		}
 		await tx
 			.update(bookings)
 			// Released by hand: the due sync must not take it for the payment again.
 			.set({ recurringId: null, noRecurring: true, updatedAt: new Date() })
-			.where(eq(bookings.id, booking.id));
+			.where(inArray(bookings.id, released));
 		await audit(tx, {
 			actor,
 			entityType: 'booking',
@@ -275,6 +355,27 @@ export async function assignCandidates(
 	const chosen = filter.account ? sides.filter((s) => s.id === filter.account) : sides;
 	if (!chosen.length) return { candidates: [], more: false, sides };
 	const like = `%${text.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+	// A transfer item also takes a transfer pair between its two accounts (both sides free).
+	const counter = alias(bookings, 'counter');
+	const pairWith = (other: string | null) =>
+		item.kind === 'transfer' && other
+			? or(
+					isNull(bookings.counterBookingId),
+					exists(
+						db
+							.select({ one: sql`1` })
+							.from(counter)
+							.where(
+								and(
+									eq(counter.id, bookings.counterBookingId),
+									eq(counter.accountId, other),
+									inArray(counter.source, ['manual', 'import']),
+									isNull(counter.recurringId)
+								)
+							)
+					)
+				)
+			: isNull(bookings.counterBookingId);
 	const rows = await db
 		.select({
 			id: bookings.id,
@@ -289,7 +390,6 @@ export async function assignCandidates(
 			and(
 				inArray(bookings.source, ['manual', 'import']),
 				isNull(bookings.recurringId),
-				isNull(bookings.counterBookingId),
 				ne(bookings.amount, 0),
 				filter.from ? gte(bookings.bookingDate, filter.from) : undefined,
 				filter.to ? lte(bookings.bookingDate, filter.to) : undefined,
@@ -297,7 +397,8 @@ export async function assignCandidates(
 					...chosen.map((s) =>
 						and(
 							eq(bookings.accountId, s.id),
-							s.sign < 0 ? sql`${bookings.amount} < 0` : sql`${bookings.amount} > 0`
+							s.sign < 0 ? sql`${bookings.amount} < 0` : sql`${bookings.amount} > 0`,
+							pairWith(s.id === item.accountId ? item.targetAccountId : item.accountId)
 						)
 					)
 				),
@@ -360,6 +461,12 @@ export async function assignMany(
 			assigned++;
 		} catch (e) {
 			if (!(e instanceof AssignError)) throw e;
+			// The other side of a transfer pair chosen before came with it.
+			const [now] = await db
+				.select({ recurringId: bookings.recurringId })
+				.from(bookings)
+				.where(eq(bookings.id, id));
+			if (now?.recurringId === recurringId) assigned++;
 		}
 	return { assigned, skipped: ids.length - assigned, name };
 }

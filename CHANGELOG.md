@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.120.5] – Umbuchungen richtig ihrem Dauerposten zuordnen
+
+### Behoben
+
+- **Umbuchung wird ihrem Dauerposten zugeordnet**: Eine Umbuchung zwischen deinen Konten, die schon vor dem Dauerposten da war – von Hand mit „Umbuchung auf/von“ erfasst oder vom Import an der IBAN eines eigenen Kontos erkannt –, zählt jetzt als Zahlung einer Umbuchung unter den Dauerposten zwischen denselben Konten. Bei gleichem Betrag (bis zu 10 Tage um die Fälligkeit) übernimmt die App Ab- und Gutschrift von selbst, die vorläufigen Buchungen verschwinden. Bisher blieb zum Beispiel eine Abbuchung von 700 € neben der vorläufigen Umbuchung stehen und wurde nicht mitgezählt
+- **Auf dem Empfängerkonto nur Gutschriften**: Zu einer regelmäßigen Umbuchung gehört auf dem empfangenden Konto nur der Eingang, auf dem zahlenden nur die Abbuchung. War ein Dauerposten vorher eine Ausgabe des Empfängerkontos, blieb dessen Abbuchung nach dem Umwandeln als „Eingang“ an der Umbuchung hängen. Solche Abbuchungen löst die App jetzt beim Umwandeln und beim nächsten Abgleich von selbst; die Fälligkeit wird wieder vorläufig gebucht, bis die echte Gutschrift da ist
+- **Von Hand zuordnen**: Solche Umbuchungen erscheinen jetzt auch unter **Buchungen suchen und zuordnen** und lassen sich an der Buchung mit **Dauerposten zuordnen** einer Umbuchung zuordnen – die Gegenseite kommt automatisch mit. **Zuordnung lösen** löst beide Seiten
+
 ## [0.120.4] – Sicherheitsupdate
 
 ### Behoben

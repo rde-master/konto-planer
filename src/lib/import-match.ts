@@ -210,6 +210,12 @@ export type PaidCandidate = {
 	purpose: string | null;
 	iban: string | null;
 	mandateReference: string | null;
+	/**
+	 * Account of the booking's counter booking: the booking is one side of a transfer between own
+	 * accounts. Only a transfer item between exactly these accounts takes it; null or missing = a
+	 * plain payment.
+	 */
+	pairAccountId?: string | null;
 };
 
 /** A booking with the planned amount this close to the due date paid it. */
@@ -222,30 +228,43 @@ export const PAID_NAMED_WINDOW = 10;
  * although the real payment is there (the item was created after the import, or the payment
  * was entered by hand). The rules of the import: the planned amount within ±3 days, or within
  * ±10 days when mandate, IBAN or name fit; an item with varying amounts needs the name only.
+ * A transfer item also takes one side of a transfer between its two accounts (`pairAccountId` =
+ * `side.otherAccountId`) – the pair of accounts names it like a payee does.
  */
 export function paidBy<T extends PaidCandidate>(
 	item: Pick<
 		MatchItem,
 		'name' | 'kind' | 'counterparty' | 'iban' | 'mandateReference' | 'variable' | 'aliases'
 	>,
-	side: { accountId: string; amount: number; date: string },
+	side: { accountId: string; amount: number; date: string; otherAccountId?: string | null },
 	candidates: T[]
 ): T | null {
+	const pairs = (c: T) =>
+		item.kind === 'transfer' &&
+		!!side.otherAccountId &&
+		(c.pairAccountId ?? null) === side.otherAccountId;
 	const fits = candidates
-		.filter((c) => c.accountId === side.accountId && Math.sign(c.amount) === Math.sign(side.amount))
+		.filter(
+			(c) =>
+				c.accountId === side.accountId &&
+				Math.sign(c.amount) === Math.sign(side.amount) &&
+				// A side of a transfer is no payment of another item.
+				((c.pairAccountId ?? null) === null || pairs(c))
+		)
 		.map((c) => ({
 			c,
 			gap: days(c.date, side.date),
 			exact: c.amount === side.amount,
 			named:
-				item.kind !== 'transfer' &&
-				// A payment service shares mandate and IBAN among all its merchants.
-				((!paymentService(c.counterparty) &&
-					((item.mandateReference !== null &&
-						c.mandateReference !== null &&
-						norm(item.mandateReference) === norm(c.mandateReference)) ||
-						(item.iban !== null && c.iban !== null && norm(item.iban) === norm(c.iban)))) ||
-					rowNamesItem(item, c))
+				pairs(c) ||
+				(item.kind !== 'transfer' &&
+					// A payment service shares mandate and IBAN among all its merchants.
+					((!paymentService(c.counterparty) &&
+						((item.mandateReference !== null &&
+							c.mandateReference !== null &&
+							norm(item.mandateReference) === norm(c.mandateReference)) ||
+							(item.iban !== null && c.iban !== null && norm(item.iban) === norm(c.iban)))) ||
+						rowNamesItem(item, c)))
 		}))
 		.filter((x) =>
 			x.exact
