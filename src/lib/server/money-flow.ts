@@ -87,7 +87,7 @@ export type FlowAccountRow = {
 
 export type FlowView = {
 	main: { id: string; name: string };
-	mainOptions: { value: string; label: string }[];
+	mainOptions: { value: string; label: string; color: string }[];
 	months: PastMonths;
 	/** Past period: "August – Oktober 2026"; `partial` = only the running month so far. */
 	period: { label: string; count: number; partial: boolean };
@@ -503,7 +503,7 @@ export async function flowFor(
 
 	return {
 		main: { id: main.id, name: main.name },
-		mainOptions: giro.map((a) => ({ value: a.id, label: a.name })),
+		mainOptions: giro.map((a) => ({ value: a.id, label: a.name, color: a.color })),
 		months,
 		period: {
 			label: periodLabel(period.months),

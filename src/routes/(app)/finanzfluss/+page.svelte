@@ -8,6 +8,7 @@
 	import { gotoReplace } from '#lib/back.svelte.js';
 	import Page from '#lib/components/Page.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
+	import AccountChips from '#lib/components/AccountChips.svelte';
 	import FlowChart from '#lib/components/FlowChart.svelte';
 	import HelpLink from '#lib/components/HelpLink.svelte';
 	import Sheet from '#lib/components/Sheet.svelte';
@@ -175,15 +176,15 @@
 		</nav>
 
 		{#if flow.mainOptions.length > 1}
-			<ul class="kp-span mb-4 overflow-hidden rounded-[var(--radius-row)] bg-card">
-				<SelectField
-					label="Hauptkonto"
-					name="konto"
-					options={flow.mainOptions}
-					value={flow.main.id}
-					onchange={pickMain}
-				/>
-			</ul>
+			<!-- One main account: choosing another replaces it. -->
+			<AccountChips
+				legend="Hauptkonto"
+				name="konto"
+				accounts={flow.mainOptions}
+				selected={[flow.main.id]}
+				multiple={false}
+				onchange={(ids: string[]) => ids[0] && pickMain(ids[0])}
+			/>
 		{/if}
 
 		<!-- Labelled segments: all choices fit on a phone (chips ran off the screen). -->

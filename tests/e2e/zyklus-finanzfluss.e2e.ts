@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { todayBerlin } from '../../src/lib/dates';
 import { addDays } from '../../src/lib/recurring';
+import { accountChip } from './account-chips';
 
 // "Finanzfluss": the salary arrives on the main account and is passed on by transfers; the
 // page shows the flow and whether what arrives on an account covers what leaves it.
@@ -55,8 +56,11 @@ async function createItem(
 
 async function open(page: Page) {
 	await page.goto('/finanzfluss');
-	await page.getByLabel('Hauptkonto').selectOption({ label: MAIN });
-	await expect(page).toHaveURL(/konto=/);
+	// A tap before the page is hydrated does not navigate yet: tap again then.
+	await expect(async () => {
+		await accountChip(page, MAIN).click();
+		await expect(page).toHaveURL(/konto=/, { timeout: 2000 });
+	}).toPass();
 }
 
 test('the plan shows the flow and that the transfer is too small', async ({ page }) => {

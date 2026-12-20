@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { openTab } from './reiter';
 import { todayBerlin } from '../../src/lib/dates';
 import { addDays } from '../../src/lib/recurring';
+import { accountChip } from './account-chips';
 
 // Runs after recurring (giro account "Alltagskonto"; lena may only view it, nina has no access).
 test.describe.configure({ mode: 'serial' });
@@ -121,7 +122,8 @@ test('deleting a booking; the account page links to its bookings; protocol', asy
 	await expect(link).toContainText('2');
 	await link.click();
 	await expect(page).toHaveURL(/\/buchungen\?konto=/);
-	await expect(page.locator('main').getByLabel('Konto').first()).toHaveValue(/[0-9a-f-]{36}/);
+	// The account's chip is on.
+	await expect(accountChip(page, ACCOUNT).getByRole('checkbox')).toBeChecked();
 	// Accounts with bookings can only be archived.
 	await page.goto('/konten');
 	await page.getByRole('link', { name: new RegExp(ACCOUNT) }).click();

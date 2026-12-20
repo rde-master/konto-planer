@@ -53,11 +53,15 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	const today = todayBerlin();
 	const thisMonth = today.slice(0, 7);
 	const view: View = VIEWS.find((v) => v === url.searchParams.get('ansicht')) ?? 'kategorien';
-	const accounts = await reportAccounts(user, url.searchParams.get('konto'));
+	const accounts = await reportAccounts(user, url.searchParams.getAll('konto'));
 	const categories = await reportCategories();
 	// "Umbuchungen mitzählen": off leaves transfers between own accounts out of every figure.
 	const transfers = await countTransfers(user.id);
-	const base = { view, today, accounts: { value: accounts.value, options: accounts.options } };
+	const base = {
+		view,
+		today,
+		accounts: { chosen: accounts.chosen, options: accounts.options, allLabel: accounts.allLabel }
+	};
 
 	if (view === 'kategorien') {
 		const asked = url.searchParams.get('zeitraum') ?? thisMonth;

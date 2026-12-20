@@ -10,12 +10,15 @@ const RANGES = [30, 90, 365] as const;
 export const load: PageServerLoad = async ({ locals, url }) => {
 	const user = locals.user!;
 	const [accounts, items] = await Promise.all([listAccountsFor(user), listRecurringFor(user)]);
-	const filter = url.searchParams.get('konto');
-	const accountId = accounts.some((a) => a.id === filter) ? filter : null;
+	// Chosen accounts (`konto`, repeated); none = all.
+	const known = new Set(accounts.map((a) => a.id));
+	const accountIds = [...new Set(url.searchParams.getAll('konto').filter((k) => known.has(k)))];
 	const days = RANGES.find((d) => String(d) === url.searchParams.get('tage')) ?? 30;
 	const today = todayBerlin();
 	const ids = new Set(
-		accounts.filter((a) => !a.archivedAt && (!accountId || a.id === accountId)).map((a) => a.id)
+		accounts
+			.filter((a) => !a.archivedAt && (!accountIds.length || accountIds.includes(a.id)))
+			.map((a) => a.id)
 	);
 	const names = new Map(accounts.map((a) => [a.id, a.name]));
 	// Today's due items are already booked provisionally; open ones start tomorrow.
@@ -39,7 +42,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		rows,
 		days,
 		ranges: RANGES,
-		accountId,
-		accountFilter: accounts.map((a) => ({ value: a.id, label: a.name }))
+		accountIds,
+		accountFilter: accounts
+			.filter((a) => !a.archivedAt)
+			.map((a) => ({ value: a.id, label: a.name, color: a.color }))
 	};
 };

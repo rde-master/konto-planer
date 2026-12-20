@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import SearchIcon from '@lucide/svelte/icons/search';
 	import Page from '#lib/components/Page.svelte';
+	import AccountChips from '#lib/components/AccountChips.svelte';
 	import {
 		ASSIGN_SHOW,
 		ASSIGN_SORT,
@@ -193,6 +194,27 @@
 			/>
 		</label>
 		<input type="hidden" name="zeigen" value={data.filter.show} />
+		{#if several}
+			<!-- One side of the transfer or both; the chosen chip is part of the form. -->
+			<AccountChips
+				legend="Konten"
+				accounts={data.sides.map((side) => ({
+					value: side.id,
+					label: `${side.name} (${side.sign < 0 ? 'Ausgang' : 'Eingang'})`
+				}))}
+				selected={data.filter.account ? [data.filter.account] : []}
+				multiple={false}
+				allLabel="Alle Konten"
+				onchange={(ids: string[]) =>
+					void gotoReplace(
+						resolve(
+							`dauerposten/${data.item.id}/zuordnen${assignQuery({ ...data.filter, account: ids[0] ?? null })}`
+						),
+						{ reset: false }
+					)}
+				class="mb-0"
+			/>
+		{/if}
 		<div
 			class="divide-y-[0.5px] divide-separator overflow-hidden rounded-[var(--radius-row)] bg-card text-[17px]"
 		>
@@ -209,22 +231,6 @@
 					{/each}
 				</select>
 			</label>
-			{#if several}
-				<label class="flex min-h-11 items-center gap-3 px-4">
-					<span class="flex-1">Nach Konto filtern</span>
-					<select
-						name="konto"
-						value={data.filter.account ?? ''}
-						onchange={apply}
-						class="min-w-0 bg-transparent text-right text-label-2 outline-none"
-					>
-						<option value="">Alle Konten</option>
-						{#each data.sides as s (s.id)}
-							<option value={s.id}>{s.name} ({s.sign < 0 ? 'Ausgang' : 'Eingang'})</option>
-						{/each}
-					</select>
-				</label>
-			{/if}
 			{#each [{ name: 'von', label: 'Gebucht ab', value: data.filter.from }, { name: 'bis', label: 'Gebucht bis', value: data.filter.to }] as d (d.name)}
 				<label class="flex min-h-11 items-center gap-3 px-4">
 					<span class="flex-1">{d.label}</span>

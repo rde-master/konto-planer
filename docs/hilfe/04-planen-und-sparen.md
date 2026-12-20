@@ -2,7 +2,7 @@
 
 ## Offene und geplante Zahlungen
 
-**Offene Zahlungen** listet alles, was in den nächsten Wochen fällig wird. Dazu gehört auch die nächste Kreditkartenabrechnung: als Ausgang beim Girokonto und als Eingang bei der Karte. Einmalige Ausgaben (z. B. Autoversicherung im März), Einnahmen und Umbuchungen zwischen zwei Konten trägst du unter **Geplante Zahlungen** ein; sie zählen in Mindestbestand und Vorschau. Eine geplante Umbuchung steht bei beiden Konten – mit Minus, wo das Geld abgeht, mit Plus, wo es ankommt.
+**Offene Zahlungen** listet alles, was in den nächsten Wochen fällig wird – für alle Konten oder die Konten, deren Kacheln du oben antippst. Dazu gehört auch die nächste Kreditkartenabrechnung: als Ausgang beim Girokonto und als Eingang bei der Karte. Einmalige Ausgaben (z. B. Autoversicherung im März), Einnahmen und Umbuchungen zwischen zwei Konten trägst du unter **Geplante Zahlungen** ein; sie zählen in Mindestbestand und Vorschau. Eine geplante Umbuchung steht bei beiden Konten – mit Minus, wo das Geld abgeht, mit Plus, wo es ankommt.
 
 Die **12-Monats-Vorschau** auf der Kontoseite zeigt den erwarteten Verlauf mit dem tiefsten Punkt.
 
@@ -51,7 +51,7 @@ Unter **Was wäre wenn** probierst du Änderungen aus, ohne echte Daten zu verä
 
 ## Auswertungen
 
-**Auswertungen** zeigen Ausgaben je Kategorie und je Empfänger, Ein- und Ausgaben je Monat, Fixkosten, Preisänderungen, einen Jahreskalender, den Jahresvergleich und Kennzahlen wie Fixkosten- und Sparquote. Umbuchungen zwischen eigenen Konten sind keine Ausgaben und zählen nicht mit (siehe unten). Nicht mit gezählt wird die Abbuchung einer Kreditkartenabrechnung, denn die Ausgaben sind schon die Umsätze der Karte. Die Sparquote rechnet weiter mit dem, was auf Sparbücher umgebucht wurde, geteilt durch die Einnahmen ohne Umbuchungen.
+**Auswertungen** zeigen Ausgaben je Kategorie und je Empfänger, Ein- und Ausgaben je Monat, Fixkosten, Preisänderungen, einen Jahreskalender, den Jahresvergleich und Kennzahlen wie Fixkosten- und Sparquote. Umbuchungen zwischen eigenen Konten sind keine Ausgaben und zählen nicht mit (siehe unten). Welche Konten zählen, wählst du über die **Kacheln** oben: zuerst die Girokonten (und Kreditkarten); tippe einzelne Konten an, um nur sie – auch mehrere zusammen, auch Sparbücher – auszuwerten, ein zweiter Tipp wählt ein Konto wieder ab. Nicht mit gezählt wird die Abbuchung einer Kreditkartenabrechnung, denn die Ausgaben sind schon die Umsätze der Karte. Die Sparquote rechnet weiter mit dem, was auf Sparbücher umgebucht wurde, geteilt durch die Einnahmen ohne Umbuchungen.
 
 ### Umbuchungen mitzählen
 
@@ -88,7 +88,7 @@ Die Zusammenfassung gilt für alle Benutzer und nur für diese Auswertung: Buchu
 
 ## Finanzfluss
 
-Der **Finanzfluss** (unter „Mehr“) zeigt, wie dein Geld wandert: Auf dem Hauptkonto geht das Gehalt ein, Umbuchungen verteilen es auf die anderen Konten, von dort gehen die Ausgaben ab. Das Hauptkonto ist das Girokonto mit dem Gehalt; hast du mehrere Girokonten, wählst du es oben aus.
+Der **Finanzfluss** (unter „Mehr“) zeigt, wie dein Geld wandert: Auf dem Hauptkonto geht das Gehalt ein, Umbuchungen verteilen es auf die anderen Konten, von dort gehen die Ausgaben ab. Das Hauptkonto ist das Girokonto mit dem Gehalt; hast du mehrere Girokonten, tippst du oben auf die Kachel des Kontos.
 
 Das Flussdiagramm rechnet in Beträgen je Monat. **Geplant** nimmt die Dauerposten und geplanten Zahlungen der nächsten zwölf Monate – Jahresbeiträge sind so auf die Monate verteilt – und dazu die Alltagsausgaben. **Tatsächlich** nimmt die Buchungen der letzten Monate; mit **Rückblick** stellst du drei, sechs oder zwölf Monate ein. „Bleibt übrig“ und „Gespart“ ist, was auf einem Konto liegen bleibt; „Aus dem Bestand“ ist, was ein Konto mehr ausgibt, als ankommt. Am Handy fließt das Geld von oben nach unten; unter **Alle Flüsse als Liste** stehen alle Beträge.
 

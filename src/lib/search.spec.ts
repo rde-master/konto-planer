@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EMPTY_FILTER, filterChips, filterQuery, isFiltered, parseFilter } from './search';
 
 const known = {
-	accountIds: new Set(['a1']),
+	accountIds: new Set(['a1', 'a2']),
 	categoryIds: new Set(['c1']),
 	tagIds: new Set(['t1'])
 };
@@ -17,7 +17,7 @@ describe('parseFilter', () => {
 		);
 		expect(f).toEqual({
 			text: 'Netflix',
-			accountId: 'a1',
+			accountIds: ['a1'],
 			from: '2026-01-01',
 			to: '2026-03-31',
 			min: 10_50,
@@ -38,11 +38,17 @@ describe('parseFilter', () => {
 		expect(filterQuery(EMPTY_FILTER)).toBe('');
 		expect(filterQuery(EMPTY_FILTER, { anzahl: '200' })).toBe('?anzahl=200');
 	});
+
+	it('takes several accounts, each once and only known ones', () => {
+		const f = parseFilter(new URLSearchParams('konto=a2&konto=x&konto=a1&konto=a2'), known);
+		expect(f.accountIds).toEqual(['a2', 'a1']);
+		expect(filterQuery(f)).toBe('?konto=a2&konto=a1');
+	});
 });
 
 describe('chips', () => {
 	it('one chip per active filter; the account alone is not a filter', () => {
-		expect(isFiltered({ ...EMPTY_FILTER, accountId: 'a1' })).toBe(false);
+		expect(isFiltered({ ...EMPTY_FILTER, accountIds: ['a1'] })).toBe(false);
 		const f = { ...EMPTY_FILTER, text: 'x', min: 1000, direction: 'in' as const, tagId: 't1' };
 		const chips = filterChips(f, { category: () => 'K', tag: () => 'Urlaub' });
 		expect(chips.map((c) => c.label.replace(/\s/g, ' '))).toEqual([

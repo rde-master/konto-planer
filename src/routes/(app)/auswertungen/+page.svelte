@@ -3,7 +3,7 @@
 	import { resolve } from '$app/paths';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Page from '#lib/components/Page.svelte';
-	import SelectField from '#lib/components/SelectField.svelte';
+	import AccountChips from '#lib/components/AccountChips.svelte';
 	import BarChart from '#lib/components/BarChart.svelte';
 	import PayeeReport from '#lib/components/PayeeReport.svelte';
 	import ReportDrill from '#lib/components/ReportDrill.svelte';
@@ -38,19 +38,18 @@
 			.join('&');
 	}
 
-	/** Query for this page; keeps the account choice. */
-	function q(params: Record<string, string | number | null>) {
-		return qs([
-			['konto', data.accounts.value !== 'giro' ? data.accounts.value : null],
-			...Object.entries(params)
-		]);
+	/** The chosen accounts as query pairs (none: giro accounts and cards). */
+	function kontoPairs(ids: string[] = data.accounts.chosen): [string, string][] {
+		return ids.map((id) => ['konto', id]);
 	}
 
-	function account(value: string) {
-		const query = qs([
-			['ansicht', data.view],
-			['konto', value !== 'giro' ? value : null]
-		]);
+	/** Query for this page; keeps the account choice. */
+	function q(params: Record<string, string | number | null>) {
+		return qs([...kontoPairs(), ...Object.entries(params)]);
+	}
+
+	function account(ids: string[]) {
+		const query = qs([['ansicht', data.view], ...kontoPairs(ids)]);
 		void gotoReplace(resolve(`auswertungen?${query}`), { reset: false });
 	}
 
@@ -85,17 +84,13 @@
 
 	// Tapping a category or a month shows the bookings behind it.
 	let drill = $state<Drill | null>(null);
-	/** One account chosen (not "giro"/"alle"): the booking list can filter by it. */
-	const single = $derived(
-		['giro', 'alle'].includes(data.accounts.value) ? null : data.accounts.value
-	);
-
 	function drillQuery(params: Record<string, string>) {
-		return qs([['konto', data.accounts.value], ...Object.entries(params)]);
+		return qs([...kontoPairs(), ...Object.entries(params)]);
 	}
 
+	/** The booking list with the chosen accounts (all accounts for the default choice). */
 	function listLink(patch: Partial<BookingFilter>) {
-		return filterQuery({ ...EMPTY_FILTER, accountId: single, ...patch });
+		return filterQuery({ ...EMPTY_FILTER, accountIds: data.accounts.chosen, ...patch });
 	}
 
 	function categoryDrill(
@@ -168,16 +163,14 @@
 		{/each}
 	</nav>
 
-	{#if data.view !== 'kennzahlen'}
-		<ul class="kp-span mb-6 overflow-hidden rounded-[var(--radius-row)] bg-card">
-			<SelectField
-				label="Konten"
-				name="konto"
-				options={data.accounts.options}
-				value={data.accounts.value}
-				onchange={account}
-			/>
-		</ul>
+	{#if data.view !== 'kennzahlen' && data.accounts.options.length > 1}
+		<AccountChips
+			legend="Konten"
+			accounts={data.accounts.options}
+			selected={data.accounts.chosen}
+			allLabel={data.accounts.allLabel}
+			onchange={account}
+		/>
 	{/if}
 	<!-- Payees and prices leave transfers out anyway. -->
 	<TransferToggle
@@ -279,11 +272,7 @@
 			period={data.payees.period}
 			sort={data.payees.sort}
 			presets={data.payees.presets}
-			account={data.accounts.options.some(
-				(o) => o.value === data.accounts.value && !['giro', 'alle'].includes(o.value)
-			)
-				? data.accounts.value
-				: null}
+			accounts={data.accounts.chosen}
 			query={q}
 			result={form}
 		/>

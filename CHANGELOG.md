@@ -2,6 +2,14 @@
 
 Alle nennenswerten Änderungen an Konto Planer. Versionen folgen [SemVer](https://semver.org/lang/de/); jede Funktion erscheint als eigene Unterversion 0.x.0.
 
+## [0.122.0] – Konten als Kacheln wählen
+
+### Geändert
+
+- **Konten als Kacheln statt Auswahlliste**: In der Buchungsliste, den Auswertungen, den offenen Zahlungen, der Dauerposten-Liste, beim Zuordnen von Buchungen und im Finanzfluss stehen die Konten jetzt als Kacheln mit ihrer Farbe über der Liste. Ein Tipp schaltet ein Konto ein, ein zweiter wieder aus
+- **Mehrere Konten auf einmal**: In der Buchungsliste, den Auswertungen und den offenen Zahlungen kannst du mehrere Konten zusammen einschalten – zum Beispiel zwei Girokonten oder Girokonto und Sparbuch. **Alle Konten** (in den Auswertungen **Girokonten**) hebt die Auswahl auf. Die Auswahl bleibt beim Wechsel der Ansicht und steht in der Adresse, Lesezeichen funktionieren also weiter
+- In der Dauerposten-Liste, beim Zuordnen und im Finanzfluss gilt weiter genau ein Konto (bzw. alle)
+
 ## [0.121.0] – Umbuchungen zählen nicht als Ausgaben
 
 ### Geändert

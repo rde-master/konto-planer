@@ -38,7 +38,7 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 	});
 	const limit = Math.min(Math.max(Number(url.searchParams.get('anzahl')) || PAGE, PAGE), 5000);
 	const { bookings, more, total } = await listBookingsFor(user, {
-		accountId: filter.accountId,
+		accountIds: filter.accountIds,
 		limit,
 		filter
 	});
@@ -49,8 +49,9 @@ export const load: PageServerLoad = async ({ locals, url }) => {
 		total,
 		limit,
 		filter,
-		accountId: filter.accountId,
-		accountFilter: accounts.map((a) => ({ value: a.id, label: a.name })),
+		/** The one chosen account (new bookings go there, rows need no account name). */
+		accountId: filter.accountIds.length === 1 ? filter.accountIds[0] : null,
+		accountFilter: accounts.map((a) => ({ value: a.id, label: a.name, color: a.color })),
 		categoryGroups: categoryGroups(buildTree(cats)),
 		categoryNames: Object.fromEntries(
 			cats.map((c) => {

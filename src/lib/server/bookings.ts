@@ -338,7 +338,11 @@ async function filterConditions(f: BookingFilter): Promise<SQL[]> {
 
 export async function listBookingsFor(
 	viewer: Viewer,
-	{ accountId, limit, filter }: { accountId?: string | null; limit: number; filter?: BookingFilter }
+	{
+		accountIds = [],
+		limit,
+		filter
+	}: { accountIds?: string[]; limit: number; filter?: BookingFilter }
 ): Promise<{
 	bookings: BookingSummary[];
 	more: boolean;
@@ -346,7 +350,9 @@ export async function listBookingsFor(
 	total: { count: number; sum: number } | null;
 }> {
 	const visible = await listAccountsFor(viewer);
-	const ids = visible.map((a) => a.id).filter((id) => !accountId || id === accountId);
+	const ids = visible
+		.map((a) => a.id)
+		.filter((id) => !accountIds.length || accountIds.includes(id));
 	if (!ids.length) return { bookings: [], more: false, total: null };
 	const where = and(
 		inArray(bookings.accountId, ids),
